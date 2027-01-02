@@ -1,6 +1,7 @@
-// The endgame's two reads (design/post-game/ENDGAME.md section 7; PROTOCOL.md section 12):
+// The endgame's reads (design/post-game/ENDGAME.md section 7; PROTOCOL.md section 12):
 // GET /games/{id}/keystrokes, the play log with every letter anyone typed, and
-// GET /games/{id}/picks, the few moments worth a sentence, letter-free. The server decides what
+// GET /games/{id}/picks, the few moments worth a sentence, letter-free; and the owners
+// out of GET /games/{id}/analysis, where there is no log to take them from. The server decides what
 // is told; this module only asks, checks the shape of the answer and names the state that
 // follows (section 3). The response types are declared here because the web app may not import
 // @crossy/endgame (the `endgame-only-in-api` boundary): a device that imports the picker has
@@ -11,6 +12,7 @@
 // completed, so a 403 there is an ordinary answer (a later joiner), never an error.
 import { authedFetch } from "../net/authedFetch";
 import type { Bearer } from "../net/authedFetch";
+import type { Owners } from "./owners";
 import { readTitles } from "./titles/reader";
 import type { WireTitle } from "./titles/reader";
 import { readPersonalities } from "./personalities/reader";
@@ -320,6 +322,24 @@ export function fetchPicks(
   options: FetchOptions = {},
 ): Promise<RouteResult<PicksBody>> {
   return read(path(apiBase, gameId, "picks"), bearer, readPicksBody, options);
+}
+
+/** Who was first right in each square, from the route the phones read too: all this page takes of it. */
+function readOwners(body: unknown): Owners | null {
+  if (!isObject(body) || !isObject(body["owners"])) return null;
+  const owners = new Map<number, string>();
+  for (const [cell, by] of Object.entries(body["owners"]))
+    if (typeof by === "string") owners.set(Number(cell), by);
+  return owners;
+}
+
+export function fetchOwners(
+  apiBase: string,
+  gameId: string,
+  bearer: Bearer,
+  options: FetchOptions = {},
+): Promise<RouteResult<Owners>> {
+  return read(path(apiBase, gameId, "analysis"), bearer, readOwners, options);
 }
 
 /** What the surface has to work with (ENDGAME.md section 3). */

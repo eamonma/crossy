@@ -17,7 +17,7 @@ import { HandsProvider, NO_HANDS } from "../grid/hands";
 import type { Hands } from "../grid/hands";
 import { A_HAND, handsOf } from "../grid/hands.test-util";
 import { handPath } from "../grid/parts/handPath";
-import { ContributionMosaic } from "./ContributionMosaic";
+import { BloomBoard } from "../endgame/BloomBoard";
 import { CrosswordGrid } from "./CrosswordGrid";
 
 (
@@ -157,12 +157,12 @@ describe("the solve board's hands (D54)", () => {
 describe("the finished boards' hands (D54)", () => {
   it("the bloom draws it in ink and moves it as it moves a letter", () => {
     const { host } = draw(
-      <ContributionMosaic
+      <BloomBoard
         puzzle={puzzle}
         letters={fills}
-        ownerMap={{}}
-        roster={{}}
-        behavior={{ kind: "static", state: "settled" }}
+        owners={new Map()}
+        colors={new Map()}
+        onSettled={() => {}}
         ariaLabel="board"
       />,
       MINE,

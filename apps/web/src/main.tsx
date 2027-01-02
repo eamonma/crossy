@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { loadConfig } from "./config/config";
 import { bridgeIdentityToAnalytics, createAnalytics } from "./analytics";
+import { forgetOptOut } from "./endgame/forgetOptOut";
 import { isExtensionEmailPath } from "./extensionEmail/route";
 import { createIdentity } from "./identity";
 import { isTvLocation } from "./party/tv/tvRoute";
@@ -42,6 +43,7 @@ async function boot(): Promise<void> {
     );
     return;
   }
+  forgetOptOut();
   const identity = createIdentity(config);
   const analytics = createAnalytics(config);
   bridgeIdentityToAnalytics(identity, analytics);

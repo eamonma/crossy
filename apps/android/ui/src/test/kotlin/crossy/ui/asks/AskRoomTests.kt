@@ -339,7 +339,7 @@ class AskRoomTests {
         }
     }
 
-    /** On a screen so short that the list is longer than the half of it that opens first. */
+    /** On a screen so short that the list is longer than the room under the clue. */
     @Test
     @Config(qualifiers = "w411dp-h480dp-xxhdpi")
     fun aRowOfTheClueList_hasDismissByName_onlyWhereSomebodyAsked_andTheRowItselfSaysSo_A26() {
@@ -351,13 +351,13 @@ class AskRoomTests {
         custom(offers()[0], dismiss)
         assertEquals(0, offers().fetchSemanticsNodes().size)
         assertTrue(asks.book.asks.isEmpty())
-        // Under the clue's own words, with its Undo, which is small in the clue bar behind the list for whoever closes it.
+        // Under the clue's own words. The clue bar, which is the list's header now, says it once the list is closed.
         val said = compose.onAllNodes(hasText(Copy.asking.dismiss.done(label = "2 Down")))
         assertEquals(1, said.fetchSemanticsNodes().size)
         val row = compose.onAllNodes(hasText("Tea, in Tours"), useUnmergedTree = true)
         val undo = compose.onAllNodes(hasText(Copy.asking.dismiss.undo))
         assertTrue(row.fetchSemanticsNodes().isNotEmpty())
-        undo[1].performScrollTo().performClick()
+        undo[0].performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(1, offers().fetchSemanticsNodes().size)
         assertEquals(0, undo.fetchSemanticsNodes().size)

@@ -33,7 +33,7 @@
 /* A VoiceOver action on the clue bar that opens or closes the list of every clue. Voice Control also answers to it. */
 "solve.clueList.name" = "Clue list";
 
-/* Title of the sheet that lists every clue, on a phone (web), and the spoken name of a finished room's clue list, a page beside the log (web). Also the tab beside Analysis once a game is solved, on every platform, which shows the same list. On iOS, also the spoken name of the bar button that opens the list in a finished room showing the endgame. */
+/* Title of the sheet that lists every clue, on a phone (web), and the spoken name of a finished room's clue list, a page beside the log (web). On iOS, also the spoken name of the bar button that opens the list in a finished room showing the endgame. */
 "solve.clueList.title" = "Clues";
 
 /* Spoken label of the menu in the room's bar on an iPad. It chooses how the board and the clues are arranged in a wide window, and its value is the name of the one there is. */

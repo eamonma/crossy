@@ -53,6 +53,7 @@ import crossy.store.GameStore
 import crossy.ui.CrossyTheme
 import crossy.ui.EndgameHost
 import crossy.ui.RoomScreen
+import crossy.ui.ShareCardAct
 import crossy.ui.copy.CopyRuntime
 import crossy.ui.groundFor
 import crossy.ui.pictures.RoomDressing
@@ -60,6 +61,7 @@ import crossy.ui.reactionNow
 import crossy.ui.show.puzzleWithShow
 import java.security.MessageDigest
 import java.time.Instant
+import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -96,7 +98,7 @@ class DressedLabActivity : ComponentActivity() {
             CrossyTheme(ground) {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.safeDrawing)) {
                     RoomScreen(
-                        server.store, puzzle, "A dressed puzzle", endgame = server.endgame, onShareCard = {}, onShare = {},
+                        server.store, puzzle, "A dressed puzzle", endgame = server.endgame, shareCard = remember { ShareCardAct(MainScope()) {} }, onShare = {},
                         dressing = RoomDressing(
                             readPicture = { files[it] },
                             askEnding = {

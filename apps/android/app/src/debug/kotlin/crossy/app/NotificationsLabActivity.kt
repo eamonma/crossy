@@ -5,7 +5,7 @@
 //   adb shell am start -n dev.crossy.android/crossy.app.NotificationsLabActivity --es show puzzle
 //     --es show   puzzle | unnamed | wait | crew   the notification, drawn by the app's own code
 //     --es room   left | alone | hour | solved      the room left running, at 34 of 78, or --ei filled 60
-//     --es ask    crew | invitation                the sheet
+//     --es ask    crew | invitation | left         the sheet
 //     --ez firebase true                           register, and log what came of it (tag CrossyFirebase)
 //   Allow notifications first: adb shell pm grant dev.crossy.android android.permission.POST_NOTIFICATIONS
 
@@ -51,6 +51,7 @@ class NotificationsLabActivity : ComponentActivity() {
                 val reason = when (ask) {
                     "crew" -> NotificationReason.InCrew(crews.first())
                     "invitation" -> NotificationReason.Invited
+                    "left" -> NotificationReason.LeftGame
                     else -> null
                 }
                 if (reason != null) NotificationAskSheet(reason, FixtureCrews.YOU, onTurnOn = ::finish, onNotNow = ::finish)

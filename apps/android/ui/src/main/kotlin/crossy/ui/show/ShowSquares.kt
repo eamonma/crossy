@@ -11,12 +11,14 @@ import crossy.ui.GridGeometry
 import crossy.ui.GridGround
 import crossy.ui.GridModule
 import crossy.ui.GridModule.UNIT
-import crossy.ui.RebusFace
 import crossy.ui.pictures.WrittenOutlines
 import crossy.ui.pictures.saved
 
-/** [letters] are outlines about the middle of each square's letters. */
-internal class ShowSquares(private val geometry: GridGeometry, private val letters: Map<Int, Path>, private val ground: GridGround) {
+/** What a square holds, as an outline about its own middle, since it may turn and grow. At rest that is [low] module units
+ *  under the middle of the square: print stands clear of the number, and a hand where it was written. */
+internal class ShowLetter(val outline: Path, val low: Float)
+
+internal class ShowSquares(private val geometry: GridGeometry, private val letters: Map<Int, ShowLetter>, private val ground: GridGround) {
     private val pen = ShowPen()
     private val cell = ground.board.cell.argb
     private val line = ground.board.gridLine.argb
@@ -47,8 +49,8 @@ internal class ShowSquares(private val geometry: GridGeometry, private val lette
             val letter = letters[one] ?: continue
             val at = square(one)
             canvas.saved {
-                translate(at.centerX(), at.top + RebusFace.BOARD_CENTRE)
-                drawPath(letter, pen.filling(ground.tokens.ink.argb))
+                translate(at.centerX(), at.centerY() + letter.low)
+                drawPath(letter.outline, pen.filling(ground.tokens.ink.argb))
             }
         }
     }

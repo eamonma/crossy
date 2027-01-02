@@ -43,12 +43,10 @@ object Presence {
             if (cursor.userId == selfUserId) continue
             val participant = roster[cursor.userId]
             if (participant?.role == Role.SPECTATOR) continue
-            val identity = IdentityRoster.colorForWireColor(participant?.color ?: "")
-                ?: IdentityRoster.color(cursor.userId)
             val mark = PresenceMark(
                 userId = cursor.userId,
                 initial = DisplayName.initialOf(participant?.displayName ?: ""),
-                color = ground.rosterColor(identity),
+                color = colorOf(cursor.userId, participant, ground),
                 isAcross = cursor.direction == crossy.protocol.Direction.ACROSS,
                 avatarUrl = participant?.avatarUrl,
             )
@@ -72,9 +70,14 @@ object Presence {
      *  welcome names us at all (at most a frame's worth of life). */
     fun selfColor(participants: List<Participant>, selfUserId: String?, ground: GridGround): RGBColor {
         if (selfUserId == null) return ground.rosterColor(IdentityRoster.violet)
-        val own = participants.firstOrNull { it.userId == selfUserId }
-        val identity = own?.let { IdentityRoster.colorForWireColor(it.color) ?: IdentityRoster.color(selfUserId) }
-            ?: IdentityRoster.color(selfUserId)
-        return ground.rosterColor(identity)
+        return colorOf(selfUserId, participants, ground)
     }
+
+    /** The colour of somebody in this room, or of somebody who has left it. */
+    fun colorOf(userId: String, participants: List<Participant>, ground: GridGround): RGBColor =
+        colorOf(userId, participants.firstOrNull { it.userId == userId }, ground)
+
+    /** The wire colour where the roster has them (authoritative), else the hash of the user id. */
+    private fun colorOf(userId: String, participant: Participant?, ground: GridGround): RGBColor =
+        ground.rosterColor(IdentityRoster.colorForWireColor(participant?.color ?: "") ?: IdentityRoster.color(userId))
 }

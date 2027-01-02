@@ -21,7 +21,7 @@ import crossy.ui.show.ShowSheet
 import crossy.ui.show.StagedShow
 
 internal class ShowEnding(val show: StageShow, private val solved: SolvedBoard, private val readFace: ReadFace) : EndingPiece {
-    private val staged = StagedShow(show, solved.geometry, solved.letters)
+    private val staged = StagedShow(show, solved.geometry, solved.letters, solved.hands)
 
     /** A show on one ground, and what of it is kept from frame to frame. */
     private class Scene(val ground: GridGround, val painter: ShowPainter, covers: RectF) {

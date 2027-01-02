@@ -1,5 +1,5 @@
 // The app's own question before the system's: what notifications are for, with the reader's crew over the
-// words. Turn on brings the system's question. Not now spends nothing, and the crew's page keeps the button.
+// words where a crew is the reason. Turn on brings the system's question. Not now spends nothing, and the crew's page keeps the button.
 // The twin of iOS NotificationAskSheet.
 
 package crossy.ui.crews
@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -18,6 +19,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,9 +50,11 @@ internal fun NotificationAskBody(reason: NotificationReason, you: String, onTurn
             when (reason) {
                 is NotificationReason.InCrew -> Copy.notifications.ask.crew
                 NotificationReason.Invited -> Copy.notifications.ask.invitation
+                NotificationReason.LeftGame -> Copy.notifications.ask.leftGame
             },
             fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, color = currentGround().tokens.ink.toColor(),
-            textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() },
+            // No word of it alone on a line.
+            style = LocalTextStyle.current.copy(lineBreak = LineBreak.Heading), textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() },
         )
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             CrewMainButton(Copy.notifications.turnOn, onClick = onTurnOn)

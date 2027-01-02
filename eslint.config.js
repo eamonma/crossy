@@ -10,6 +10,28 @@ const restFetchFence = {
     "Route REST through the authedFetch seam (src/net/authedFetch.ts) so a 401 gets one refresh-and-retry (INV-11). Raw fetch() belongs only in src/net/. The unauthenticated config load uses globalThis.fetch by design.",
 };
 
+// React calls whatever an effect or a ref callback returns when it is done with it, and a newer browser answers a scroll
+// with a promise, so `useEffect(() => el.scrollTo(0, 0))` takes the page down there. TypeScript refuses any other
+// promise in that place, and lets these by: its DOM types still say that they return nothing.
+const SCROLL =
+  "CallExpression[callee.property.name=/^scroll(To|By|IntoView)?$/]";
+const handedBack = [
+  `ArrowFunctionExpression > ${SCROLL}.body`,
+  `ArrowFunctionExpression > ChainExpression.body > ${SCROLL}`,
+  `:function ReturnStatement > ${SCROLL}`,
+  `:function ReturnStatement > ChainExpression > ${SCROLL}`,
+];
+const scrollHandedBack = [
+  "CallExpression[callee.name=/^use(Layout|Insertion)?Effect$/]",
+  "JSXAttribute[name.name='ref'] > JSXExpressionContainer",
+]
+  .flatMap((where) => handedBack.map((what) => `${where} > ${what}`))
+  .map((selector) => ({
+    selector,
+    message:
+      "Put the scroll in braces: () => { el.scrollTo(0, 0); }. A browser may return a promise, and React calls what this returns.",
+  }));
+
 // The copy ratchet (docs/design/copy-catalog.md, "The ratchet"): in a UI moved onto the copy
 // catalog, a user-facing string literal fails lint. Covered: JSX text and string children, the
 // attributes a person reads or hears (aria-label, aria-description, title, placeholder, alt),
@@ -108,7 +130,7 @@ export default tseslint.config(
       "apps/web/src/net/**",
     ],
     rules: {
-      "no-restricted-syntax": ["error", restFetchFence],
+      "no-restricted-syntax": ["error", restFetchFence, ...scrollHandedBack],
     },
   },
   // The copy ratchet on the surfaces already on the catalog: Settings (19.1), arrival and shell,
@@ -146,20 +168,21 @@ export default tseslint.config(
       "apps/web/src/ui/CrosswordGrid.tsx",
       "apps/web/src/ui/Keyboard.tsx",
       "apps/web/src/ui/checkVote/*.tsx",
-      "apps/web/src/ui/PanelTabs.tsx",
-      "apps/web/src/ui/AnalysisPanel.tsx",
-      "apps/web/src/ui/MomentumRibbon.tsx",
-      "apps/web/src/ui/CompletedMosaic.tsx",
-      "apps/web/src/ui/ContributionMosaic.tsx",
+      "apps/web/src/endgame/FinishBloom.tsx",
+      "apps/web/src/endgame/BloomBoard.tsx",
       "apps/web/src/ui/CopyButton.tsx",
-      "apps/web/src/share/ShareCardButton.tsx",
       "apps/web/src/crews/**/*.tsx",
       "apps/web/src/newGame/**/*.tsx",
     ],
 
     ignores: ["apps/web/src/**/*.test.tsx", "apps/web/src/**/*.test-util.tsx"],
     rules: {
-      "no-restricted-syntax": ["error", restFetchFence, ...copyRatchet],
+      "no-restricted-syntax": [
+        "error",
+        restFetchFence,
+        ...scrollHandedBack,
+        ...copyRatchet,
+      ],
     },
   },
   // The extension's copy ratchet: every source, since every surface it has reads the catalog

@@ -12,7 +12,7 @@
 // keeps its row and lights its squares with no sentence (`playPicks`), and in the list it has no
 // item (`renderPicks`).
 import { Copy } from "@crossy/copy/web";
-import { formatMSS } from "../ui/analysisReadout";
+import { formatDuration } from "../ui/gameTime";
 import { richParts } from "../ui/richText";
 import type { ClueRef, WirePick } from "./wire";
 
@@ -287,12 +287,12 @@ export const SENTENCE_KEYS: Readonly<
 /** A moment on the solve clock as clock digits: `M:SS` under an hour, `H:MM:SS` from an hour,
  * floored to a second (ENDGAME.md section 6.2). */
 export function clockDigits(seconds: number): string {
-  return formatMSS(seconds);
+  return formatDuration(seconds);
 }
 
 /** A span as clock digits, floored to a second and never under `0:01`. */
 export function spanDigits(seconds: number): string {
-  return formatMSS(Math.max(1, Math.floor(seconds)));
+  return clockDigits(Math.max(1, Math.floor(seconds)));
 }
 
 /** One piece of a rendered sentence: text as it is, or a person, who is drawn as their display
