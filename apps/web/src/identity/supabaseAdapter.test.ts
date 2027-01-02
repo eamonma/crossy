@@ -420,9 +420,10 @@ describe("supabase identity adapter", () => {
     user: fakeUser(over),
   });
 
-  it("onChange notifies on the first session so the needs-auth gate opens (null to a session)", () => {
+  it("onChange notifies on the first session so the needs-auth gate opens (null to a session)", async () => {
     const { deps, fireAuthChange } = makeDeps({});
     const identity = createSupabaseIdentity(deps);
+    await identity.load();
     const seen = vi.fn();
     identity.onChange(seen);
     fireAuthChange(session({ id: "u1" }));
@@ -492,9 +493,10 @@ describe("supabase identity adapter", () => {
     expect(seen).toHaveBeenCalledWith(null, "signed_out");
   });
 
-  it("onChange notifies when the user changes (account switch)", () => {
+  it("onChange notifies when the user changes (account switch)", async () => {
     const { deps, fireAuthChange } = makeDeps({});
     const identity = createSupabaseIdentity(deps);
+    await identity.load();
     fireAuthChange(session({ id: "u1" }));
     const seen = vi.fn();
     identity.onChange(seen);
