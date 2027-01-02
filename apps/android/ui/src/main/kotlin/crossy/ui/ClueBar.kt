@@ -442,6 +442,13 @@ private fun ClueBrowserSection(
     }
 }
 
+private val ROW_NUMBER = 13.sp
+
+/** The column of a list's numbers, the same on every row: twice as wide as the numbers are tall, which
+ *  holds three digits at any text size. */
+@Composable
+private fun numberColumn(): Dp = with(LocalDensity.current) { ROW_NUMBER.toDp() } * 2
+
 @Composable
 private fun ClueBrowserRowItem(
     row: ClueBrowserRow,
@@ -495,10 +502,12 @@ private fun ClueBrowserRowItem(
         Text(
             "${row.number}",
             color = tokens.number.toColor(),
-            fontSize = 13.sp,
+            fontSize = ROW_NUMBER,
             fontWeight = FontWeight.SemiBold,
             style = TextStyle.Default.withTabularNumerals(),
-            modifier = Modifier.size(width = 26.dp, height = 20.dp).alpha(strength),
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.width(numberColumn()).heightIn(min = 20.dp).alpha(strength),
             textAlign = androidx.compose.ui.text.style.TextAlign.End,
         )
         Column(Modifier.weight(1f)) {

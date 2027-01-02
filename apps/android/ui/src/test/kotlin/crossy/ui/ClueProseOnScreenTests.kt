@@ -8,12 +8,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -69,6 +67,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -173,6 +172,7 @@ class ClueProseOnScreenTests {
             solving(scale)
             openList()
             val bare = drawn(THREE_DOWN).map { it.laid() }
+            assertEquals(scale, bare.last().layoutInput.density.fontScale)
             for (clue in listOf(ONE_ACROSS, FOUR_ACROSS)) {
                 val rows = drawn(clue).map { it.laid() }
                 val row = rows.last()
@@ -223,10 +223,10 @@ class ClueProseOnScreenTests {
 
     private fun show(fontScale: Float = 1f, content: @Composable () -> Unit) {
         scenario?.close()
+        // The phone's own setting: the list is a window of its own, which a density given to the page does not reach.
+        RuntimeEnvironment.setFontScale(fontScale)
         scenario = ActivityScenario.launch(ComponentActivity::class.java).onActivity {
-            it.setContent {
-                CompositionLocalProvider(LocalDensity provides Density(1f, fontScale)) { CrossyTheme(GridGround.STUDIO) { content() } }
-            }
+            it.setContent { CrossyTheme(GridGround.STUDIO) { content() } }
         }
         compose.waitForIdle()
     }
