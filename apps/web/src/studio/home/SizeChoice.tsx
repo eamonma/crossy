@@ -1,5 +1,6 @@
 // One size a new puzzle can be, as a picture of its empty grid. The pictures are drawn at one scale, so a
 // big grid is big.
+import { ChoiceCard } from "@/components/ui/choice-card";
 import { GridPicture } from "./GridPicture";
 import { SIZES } from "./newPuzzle";
 
@@ -20,29 +21,26 @@ export function SizeChoice({
   note?: string;
 }) {
   return (
-    <label className="st-size focus-host">
-      <input
-        type="radio"
-        className="sr-only"
-        name={name}
-        checked={checked}
-        onChange={onChoose}
-      />
-      <span className="st-size-picture" aria-hidden>
-        {side === undefined ? (
-          <span className="st-size-any" />
-        ) : (
-          <span style={{ width: `${(100 * side) / SIZES.sunday}%` }}>
-            <GridPicture
-              puzzle={{ rows: side, cols: side, blocks: [], filled: [] }}
-            />
-          </span>
-        )}
-      </span>
-      <span className="text-ui font-medium">{label}</span>
-      {note !== undefined && (
-        <span className="text-caption text-text-muted">{note}</span>
-      )}
-    </label>
+    <ChoiceCard
+      name={name}
+      checked={checked}
+      onChange={onChoose}
+      says={note}
+      picture={
+        <span className="flex size-8 items-end justify-center">
+          {side === undefined ? (
+            <span className="size-full border border-dashed border-border-dashed" />
+          ) : (
+            <span style={{ width: `${(100 * side) / SIZES.sunday}%` }}>
+              <GridPicture
+                puzzle={{ rows: side, cols: side, blocks: [], filled: [] }}
+              />
+            </span>
+          )}
+        </span>
+      }
+    >
+      {label}
+    </ChoiceCard>
   );
 }

@@ -2,6 +2,7 @@
 // several, a collapsed panel's name, and a collapsed column's rail of names.
 import type { KeyboardEvent, ReactNode } from "react";
 import { Copy } from "@crossy/copy/studio";
+import { Tab, Tabs } from "@/components/ui/tabs";
 import type { PanelId } from "../contracts";
 import type { SolvedCell } from "../layout/solve";
 import { panelTab, panelTitle } from "../panels";
@@ -122,15 +123,11 @@ export function CellChrome({
         openMenuIn(e.currentTarget);
       }}
     >
-      <div role="tablist" aria-label={words.tabs} className="st-tabs">
+      <Tabs aria-label={words.tabs}>
         {cell.tabs.map((id) => (
-          <button
+          <Tab
             key={id}
-            type="button"
-            role="tab"
-            className="st-tab"
-            aria-selected={id === cell.on}
-            tabIndex={id === cell.on ? 0 : -1}
+            selected={id === cell.on}
             // A short name has the whole one behind it.
             title={
               cell.tabs.length > 1 && panelTab(id) !== panelTitle(id)
@@ -142,9 +139,9 @@ export function CellChrome({
             {...handle(id)}
           >
             {cell.tabs.length > 1 ? panelTab(id) : panelTitle(id)}
-          </button>
+          </Tab>
         ))}
-      </div>
+      </Tabs>
       {menuFor(
         cell.on,
         <button
