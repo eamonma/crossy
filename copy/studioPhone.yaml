@@ -6,7 +6,7 @@
 # Read from other surfaces: an entry's name is solve.clueName.
 # After an edit, run `pnpm copy:gen` and commit the outputs.
 surface: studioPhone
-platforms: [ios]
+platforms: [ios, android]
 banned:
   slot: Say entry. A slot is a word inside autofill's code.
   cell: Say square.
@@ -40,6 +40,26 @@ messages:
   studioPhone.justNow:
     text: just now
     note: In place of "0 minutes ago", as in "Published just now".
+
+  # The Studio's program runs in Android System WebView, which a phone can have an old one of
+  studioPhone.engine.old.title:
+    text: "Update {app} to open this puzzle."
+    args: { app: string }
+    platforms: [android]
+    note: In place of a puzzle, on a phone whose WebView is too old to run the Studio. app is the name Android gives the app that provides it, such as Android System WebView.
+  studioPhone.engine.old.body:
+    text: "The Studio needs a newer version. Your puzzles are saved."
+    platforms: [android]
+    note: Under that.
+  studioPhone.engine.old.action:
+    text: "Update {app}"
+    args: { app: string }
+    platforms: [android]
+    note: Button. Opens that app's page in the Play Store.
+  studioPhone.engine.broken:
+    text: "The Studio didn't start. Your puzzles are saved."
+    platforms: [android]
+    note: In place of a puzzle. The button under it is Try again.
 
   # The card under the grid
   studioPhone.noEntry:
@@ -150,6 +170,10 @@ messages:
     text: "{count, plural, one {# in the grid} other {# in the grid}}"
     args: { count: number }
     note: Beside Theme entries on the card, when every one of them is.
+  studioPhone.theme.placed:
+    text: In the grid
+    platforms: [android]
+    note: Heading over the theme entries that are in the grid. The others are under Not in the grid yet.
   studioPhone.theme.hint:
     text: Three letters or more. Spaces and capitals are kept for the answer.
     note: Under the empty field for a new theme entry.

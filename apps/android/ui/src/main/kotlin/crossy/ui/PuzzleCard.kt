@@ -293,7 +293,7 @@ internal fun RoomSilhouette(game: GameSummary, ground: GridGround, modifier: Mod
  *  absent (an older server), which yields an empty grid. Painted in the silhouette's own tones
  *  (SilhouetteTokens, iOS PuzzleSilhouetteView), not the board's, so the face reads on a dark card. */
 @Composable
-internal fun Silhouette(
+fun Silhouette(
     mask: List<String>,
     rows: Int,
     cols: Int,
