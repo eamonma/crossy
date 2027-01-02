@@ -95,8 +95,12 @@ class TestDesk(host: ScriptHost, files: StudioFiles, scope: CoroutineScope, rest
     val state: DeskState get() = desk.state.value
     val document: StudioDocument get() = changes.last()
 
-    override fun changed(document: StudioDocument) {
+    /** How long the phone takes to write a document down. */
+    var write: suspend () -> Unit = {}
+
+    override suspend fun changed(document: StudioDocument) {
         changes += document
+        write()
     }
 
     override fun show(panel: String, isField: Boolean) {

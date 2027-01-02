@@ -114,6 +114,34 @@ class OpenPuzzleTests {
         assertEquals("more", steps())
     }
 
+    /** What the desk waits for between two letters. */
+    @Test
+    fun whatWasChangedIsOnThePhoneOnceItIsWritten() = inWorld {
+        val phone = phone(nobody)
+        val id = phone.create("...")
+        val page = phone.page(id)
+        page.written()
+        page.run(letter(0, "C"))
+        assertEquals("...", phone.database.open(id)?.row)
+        page.written()
+        assertEquals("C..", phone.database.open(id)?.row)
+        page.run(letter(1, "A"))
+        page.run(letter(2, "T"))
+        page.written()
+        assertEquals("CAT", phone.database.open(id)?.row)
+    }
+
+    /** It is said, and typing goes on. */
+    @Test
+    fun aFullPhoneKeepsNobodyWaiting() = inWorld {
+        val phone = phone(nobody)
+        val page = phone.page(phone.create("..."))
+        phone.database.limit(pages = 1)
+        page.run(long)
+        page.written()
+        assertEquals(full, page.saving)
+    }
+
     /** They come after the document, and a letter typed is not kept waiting for them. */
     @Test
     fun undoStepsThatAreNotKnownYetAreSavedOnceTheyAre() = inWorld {

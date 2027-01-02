@@ -3,6 +3,7 @@ package crossy.studio.desk
 import crossy.studio.draw
 import crossy.studio.opened
 import crossy.studio.readJson
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -33,6 +34,23 @@ class StudioDeskTests {
         "ABCDEFGHIJKLMNOPQRST".forEach { desk.press(DeskPress.key("$it")) }
         desk.settle()
         assertEquals("ABCDEFGHIJKLMNOPQRST", document.grid.single())
+    }
+
+    /** So the app can be killed between two letters and the first of them is there. */
+    @Test
+    fun aLetterIsDrawnAtOnce_andWrittenDownBeforeTheNextOneIsTaken() = onDesk {
+        open("...")
+        val isWritten = CompletableDeferred<Unit>()
+        write = { isWritten.await() }
+        desk.press(DeskPress.key("A"))
+        desk.press(DeskPress.key("B"))
+        until("the first is drawn") { it.puzzle?.letters?.first() == "A" }
+        while (host.running.get() > 0) delay(5)
+        assertEquals(listOf("A.."), document.grid)
+        assertEquals("A", state.puzzle?.letters?.joinToString(""))
+        isWritten.complete(Unit)
+        desk.settle()
+        assertEquals(listOf("AB."), document.grid)
     }
 
     @Test

@@ -63,7 +63,8 @@ class NodeProcess : AutoCloseable {
     }
 
     private fun send(vararg fields: Pair<String, JsonPrimitive>): Boolean = try {
-        lines.write(JsonObject(mapOf(*fields)).toString())
+        // Node's reader of lines ends one at these two as well, and JSON leaves them as they are.
+        lines.write(JsonObject(mapOf(*fields)).toString().replace("\u2028", "\\u2028").replace("\u2029", "\\u2029"))
         lines.newLine()
         lines.flush()
         !hasEnded

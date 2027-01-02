@@ -45,10 +45,10 @@ class DeskOutside(
     internal val wait: suspend (Long) -> Unit = { delay(it) },
 )
 
-/** Who hears what the desk does, on its own thread, and before the next press is taken. */
+/** Who hears what the desk does, on its own thread. */
 interface DeskListener {
-    /** The puzzle is another one now, and it is to be saved. */
-    fun changed(document: StudioDocument)
+    /** The puzzle is another one now. The next press waits until this returns, which is when it is saved. */
+    suspend fun changed(document: StudioDocument)
 
     /** A command wants this on screen: "fill" or "clues", and the field in it. */
     fun show(panel: String, isField: Boolean)

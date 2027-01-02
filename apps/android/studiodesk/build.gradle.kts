@@ -17,7 +17,7 @@ android {
     }
     testOptions { unitTests.all { it.useJUnitPlatform() } }
     // The same scenarios are played with node for an engine and with Android's own.
-    sourceSets.getByName("test").kotlin.srcDir("src/sharedTest/kotlin")
+    sourceSets.getByName("test").kotlin.srcDirs("src/sharedTest/kotlin", "src/nodeHost/kotlin")
     sourceSets.getByName("androidTest") {
         kotlin.srcDir("src/sharedTest/kotlin")
         assets.srcDir(rootProject.file("../../vectors/studio/desk"))

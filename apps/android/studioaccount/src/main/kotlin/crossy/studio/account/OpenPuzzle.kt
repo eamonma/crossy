@@ -114,6 +114,12 @@ class OpenPuzzle internal constructor(stored: StoredPuzzle, document: StudioDocu
         sync?.edited()
     }
 
+    /** What has been changed so far is on the phone, or cannot be for now, which `state` says. */
+    suspend fun written() {
+        val mine = turn
+        while (saved < mine) (running ?: return).join()
+    }
+
     private fun turnTo(document: StudioDocument) {
         shown.update { it.copy(document = document) }
         turn += 1
