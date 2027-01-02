@@ -231,4 +231,14 @@ class ReactionFanModelTests {
         // 44 dp minimum tap target (the design-engineering floor); the hold-slide slack widens it.
         assertEquals(true, ReactionFanLayout.SLOT_SIZE >= 44.0)
     }
+
+    /** Whenever it was opened: three seconds added and taken away again are not always three. */
+    @Test
+    fun theStandingFanFolds_howeverItsOpeningRounds() {
+        val late = (1..20_000).map { it / 1_000.0 }.filter { opened ->
+            val fan = ReactionFanModel().holdBegan().holdEnded(over = null, onButton = true, now = opened).model
+            fan.idleExpired(now = opened + ReactionFanModel.TAP_OPEN_IDLE_SECONDS).isOpen
+        }
+        assertEquals(emptyList<Double>(), late)
+    }
 }
