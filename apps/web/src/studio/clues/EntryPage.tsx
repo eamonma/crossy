@@ -1,20 +1,10 @@
 // One entry: what its answer means, the clue in the field with its warnings beside it, its other
 // drafts, saved clues for the same answer, and what the maker notes about it.
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 import { Copy } from "@crossy/copy/studio";
-import {
-  ArrowUpIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  Cross2Icon,
-} from "@radix-ui/react-icons";
+import { ChevronLeftIcon, ChevronRightIcon } from "@radix-ui/react-icons";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { ListRow, ListRowText } from "@/components/ui/list-row";
-import { SegmentedOption, SegmentedTrack } from "@/components/ui/segmented";
-import { Switch } from "@/components/ui/switch";
 import { DefinitionStrip } from "../definitions/DefinitionStrip";
 import { isMacPlatform } from "../../shortcuts/chords";
 import { joinList } from "../../ui/listJoin";
@@ -24,29 +14,21 @@ import {
   isFinal,
   offeredClue,
   plainText,
-  readWrittenForm,
   recordOf,
   runsOf,
   seeClue,
   writtenForm,
 } from "@crossy/clues";
-import type {
-  AnswerRecord,
-  EntryView,
-  Letters,
-  WrittenForm,
-} from "@crossy/clues";
+import type { AnswerRecord, EntryView, Letters } from "@crossy/clues";
 import { ClueField, type ClueFieldHandle } from "./ClueField";
-import {
-  nameOf as entryName,
-  offersFrom,
-  themeReferences,
-} from "@crossy/studio-desk";
-import { ClueLine, difficultyText, StateMark } from "./marks";
+import { nameOf as entryName, offersFrom } from "@crossy/studio-desk";
+import { ClueLine } from "./marks";
 import { useNaming } from "./naming";
 import { SavedClueRow } from "./SavedClues";
 import { useClueDesk } from "./useClueDesk";
 import { Warnings } from "./Warnings";
+import { AboutAnswer } from "./AboutAnswer";
+import { Drafts } from "./Drafts";
 import { PanelHead, SectionHead } from "../parts/Head";
 import "./clues.css";
 
@@ -189,7 +171,7 @@ export function EntryPage({
           <Drafts record={record} onUse={() => field.current?.focus()} />
           <Saved letters={letters} record={record} />
           {beside}
-          <About
+          <AboutAnswer
             key={letters}
             index={current}
             entry={entry}
@@ -387,124 +369,6 @@ function RestOfAnswer({ entry }: { entry: EntryView }) {
   );
 }
 
-function DifficultyChoice() {
-  const { act, clue, editable } = useClueDesk();
-  const label = useId();
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <span id={label} className="text-ui font-medium">
-        {text.difficulty.label}
-      </span>
-      <SegmentedTrack
-        role="group"
-        aria-labelledby={label}
-        className="flex-wrap"
-      >
-        {([1, 2, 3] as const).map((level) => {
-          const on = clue?.difficulty === level;
-          return (
-            <SegmentedOption
-              key={level}
-              chosen={on}
-              aria-pressed={on}
-              disabled={!editable || clue === null}
-              onClick={() => act.setDifficulty(on ? null : level)}
-            >
-              {difficultyText(level)}
-            </SegmentedOption>
-          );
-        })}
-      </SegmentedTrack>
-    </div>
-  );
-}
-
-function Drafts({
-  record,
-  onUse,
-}: {
-  record: AnswerRecord | undefined;
-  onUse: () => void;
-}) {
-  const { clue, numbers, act, editable, startingDraft } = useClueDesk();
-  const all = record?.clues ?? [];
-  if (all.length + (startingDraft ? 1 : 0) < 2) return null;
-  return (
-    <section>
-      <SectionHead count={all.length + (startingDraft ? 1 : 0)}>
-        {text.drafts.title}
-      </SectionHead>
-      <ul className="m-0 mt-1 flex list-none flex-col p-0">
-        {all.map((draft, i) => {
-          const here = draft.id === clue?.id;
-          const words = plainText(draft.parts, numbers) || text.drafts.empty;
-          return (
-            <li key={draft.id} className="flex items-center gap-1">
-              <ListRow
-                aria-current={here || undefined}
-                onClick={() => {
-                  act.useDraft(draft.id);
-                  onUse();
-                }}
-                className="mr-0 w-auto flex-1"
-              >
-                <StateMark
-                  state={
-                    !draft.accepted
-                      ? "suggested"
-                      : isFinal(record, draft)
-                        ? "final"
-                        : "draft"
-                  }
-                />
-                <ListRowText className="wrap-anywhere">
-                  {hasText(draft) ? (
-                    <ClueLine clue={draft} numbers={numbers} />
-                  ) : (
-                    text.drafts.empty
-                  )}
-                </ListRowText>
-              </ListRow>
-              {i > 0 && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={text.drafts.moveUp({ clue: words })}
-                  disabled={!editable}
-                  onClick={() => act.moveDraft(draft.id, -1)}
-                >
-                  <ArrowUpIcon />
-                </Button>
-              )}
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={text.drafts.delete({ clue: words })}
-                disabled={!editable}
-                onClick={() => act.removeDraft(draft.id)}
-              >
-                <Cross2Icon />
-              </Button>
-            </li>
-          );
-        })}
-        {startingDraft && (
-          <li>
-            <ListRow asChild aria-current>
-              <div>
-                <StateMark state="noClue" spoken={false} />
-                <ListRowText>
-                  <span className="text-text-muted">{text.drafts.empty}</span>
-                </ListRowText>
-              </div>
-            </ListRow>
-          </li>
-        )}
-      </ul>
-    </section>
-  );
-}
-
 function Saved({
   letters,
   record,
@@ -532,149 +396,6 @@ function Saved({
           </SavedClueRow>
         ))}
       </ul>
-    </section>
-  );
-}
-
-/** What the maker says about the answer. */
-function About({
-  index,
-  entry,
-  letters,
-  record,
-  written,
-}: {
-  index: number;
-  entry: EntryView;
-  letters: Letters;
-  record: AnswerRecord | undefined;
-  written: WrittenForm | null;
-}) {
-  const { act, editable, entries, stars } = useClueDesk();
-  const ids = { form: useId(), note: useId(), hint: useId(), theme: useId() };
-  const revealerId = useId();
-  const saved = record?.answer ?? "";
-  const [form, setForm] = useState(saved);
-  const [wrong, setWrong] = useState(false);
-  // An undo, or the theme entry switch, can change it from elsewhere.
-  useEffect(() => {
-    setForm(saved);
-    setWrong(false);
-  }, [saved]);
-  const commit = (): void => {
-    const read = readWrittenForm(letters, form);
-    setWrong(!read.ok);
-    if (!read.ok) return;
-    if ((read.answer ?? "") !== saved) act.setWritten(read.answer);
-    else setForm(saved);
-  };
-  const known = written !== null && written.from !== "maker" ? written : null;
-  const guess = known?.from === "guess" && form === "" ? known.text : null;
-  const others = themeReferences(entries, index).filter((p) => "ref" in p);
-
-  return (
-    <section className="sc-about">
-      <DifficultyChoice />
-      <div className="flex flex-col gap-1">
-        <Label htmlFor={ids.form}>{text.written.label}</Label>
-        <Input
-          id={ids.form}
-          value={form}
-          // As it is taken to be written until the maker says otherwise.
-          placeholder={
-            known === null || known.from === "guess"
-              ? letters.toLowerCase()
-              : known.text
-          }
-          disabled={!editable}
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          aria-invalid={wrong}
-          aria-describedby={wrong || guess !== null ? ids.hint : undefined}
-          onChange={(event) => {
-            setForm(event.target.value);
-            setWrong(false);
-          }}
-          onBlur={commit}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") commit();
-          }}
-        />
-        {wrong ? (
-          <p
-            id={ids.hint}
-            role="alert"
-            className="m-0 text-caption text-danger-text"
-          >
-            {text.written.wrong({ answer: letters })}
-          </p>
-        ) : (
-          guess !== null && (
-            <p id={ids.hint} className="m-0 text-caption text-text-muted">
-              {text.written.guess({ form: guess })}
-              <Button
-                variant="quietLink"
-                className="ml-2"
-                disabled={!editable}
-                onClick={() => act.setWritten(guess)}
-              >
-                {text.written.useGuess}
-              </Button>
-            </p>
-          )
-        )}
-      </div>
-      <div className="flex flex-col gap-1">
-        <Label htmlFor={ids.note}>{text.note.label}</Label>
-        <Input
-          id={ids.note}
-          value={record?.note ?? ""}
-          disabled={!editable}
-          autoComplete="off"
-          onChange={(event) => act.setNote(event.target.value)}
-        />
-      </div>
-      <div className="sc-switches">
-        <Label htmlFor={ids.theme}>
-          <Switch
-            id={ids.theme}
-            checked={entry.themeEntry}
-            disabled={!editable}
-            onCheckedChange={act.setThemeEntry}
-          />
-          {text.themeEntry.toggle}
-        </Label>
-        <Label htmlFor={revealerId}>
-          <Switch
-            id={revealerId}
-            checked={entry.revealer}
-            disabled={!editable}
-            onCheckedChange={act.setRevealer}
-          />
-          {text.revealer.toggle}
-        </Label>
-        {entry.revealer && others.length > 0 && (
-          <Button
-            variant="secondary"
-            size="lg"
-            disabled={!editable}
-            onClick={act.addThemeReferences}
-          >
-            {text.revealer.addReferences({ count: others.length })}
-          </Button>
-        )}
-        {entry.revealer && stars.without.length + stars.starred.length > 0 && (
-          <Button
-            variant="secondary"
-            size="lg"
-            disabled={!editable}
-            onClick={() => act.setStars(stars.without.length > 0)}
-          >
-            {stars.without.length > 0 ? text.stars.add : text.stars.remove}
-          </Button>
-        )}
-      </div>
     </section>
   );
 }

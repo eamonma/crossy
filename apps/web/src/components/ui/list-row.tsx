@@ -26,10 +26,13 @@ function ListRow({
       {...(!asChild && { type: "button" as const })}
       data-slot="list-row"
       className={cn(
-        "-mx-2 flex min-h-[2rem] w-[calc(100%+2*var(--spacing-2))] flex-wrap items-baseline gap-x-2 rounded-3 px-2 py-1.5 text-left text-ui text-text outline-none [&:is(a,button):not(:disabled)]:hover:bg-text/5",
-        "focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-inset aria-[current=true]:bg-fill-gold-strong aria-[current=true]:hover:bg-fill-gold-strong pointer-coarse:min-h-[2.75rem] pointer-coarse:py-3",
-        tone === "problem" && "my-0.5 bg-red-3 font-medium hover:bg-red-4",
-        lit && "bg-fill-gold-strong hover:bg-fill-gold-strong",
+        "-mx-2 flex min-h-[2rem] w-[calc(100%+2*var(--spacing-2))] flex-wrap items-baseline gap-x-2 rounded-3 px-2 py-1.5 text-left text-ui text-text outline-none",
+        "focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-inset aria-[current=true]:bg-fill-gold-strong pointer-coarse:min-h-[2.75rem] pointer-coarse:py-3",
+        tone === "problem"
+          ? "my-0.5 bg-red-3 font-medium [&:is(a,button)]:hover:bg-red-4"
+          : lit
+            ? "bg-fill-gold-strong"
+            : "[&:is(a,button):not(:disabled,[aria-current=true])]:hover:bg-text/5",
         className,
       )}
       {...props}

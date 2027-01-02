@@ -75,7 +75,7 @@ export function useOpenFile({
             className="pointer-events-none fixed inset-3 z-(--z-dropdown) grid place-items-center rounded-5 border-2 border-dashed border-focus-ring bg-panel/90"
             aria-hidden
           >
-            <p className="m-0 text-center text-lead font-semibold text-text">
+            <p className="m-0 rounded-4 bg-panel px-5 py-3 text-center text-lead font-semibold text-text">
               {words.drop}
             </p>
           </div>
