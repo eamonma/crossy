@@ -172,53 +172,62 @@ function readPart(
   const sections = sectionsOf(source, firstLine);
   const [first] = sections;
   if (first === undefined) return null;
-  const title = first.lines[0]!.startsWith("## ")
-    ? first.lines[0]!.slice(3).trim()
+  const blocksOf = (from: readonly Section[]): readonly Block[] =>
+    from.flatMap((section) => readBlock(section, report) ?? []);
+  if (!first.lines[0]!.startsWith("## "))
+    return {
+      id: null,
+      title: null,
+      line: first.line,
+      flag: null,
+      platforms: null,
+      blocks: blocksOf(sections),
+    };
+
+  const title = first.lines.shift()!.slice(3).trim();
+  // The fields stand under the heading, with an empty line between when Prettier has been there.
+  const under = first.lines.length > 0 ? sections : sections.slice(1);
+  const fields = under[0]?.lines.every((line) => PART_FIELD.test(line))
+    ? under[0]
     : null;
-  let flag: Feature | null = null;
-  let own: readonly Device[] | null = null;
-  if (title !== null) {
-    // Prettier keeps an empty line after a heading, so the fields may be the section after it.
-    first.lines.shift();
-    if (first.lines.length === 0) sections.shift();
-    const fields = sections[0];
-    if (fields !== undefined && fields.lines.every((l) => PART_FIELD.test(l))) {
-      sections.shift();
-      for (const text of fields.lines) {
-        const [, name, value] = PART_FIELD.exec(text)!;
-        if (name === "flag") {
-          const read = flagOf(value);
-          if (read === undefined)
-            report("flag", fields.line, noSuchFeature(value));
-          flag = read ?? null;
-        } else if (name === "platform") {
-          own = devicesOf(value!.split(", "));
-          if (own === null || own.some((one) => !platforms.includes(one)))
-            report(
-              "platform",
-              fields.line,
-              "platform is one or more of the article's platforms, as ios, android.",
-            );
-        } else
-          report(
-            "part",
-            fields.line,
-            `A part has flag and platform, and no ${name}.`,
-          );
-      }
-    }
-  }
   return {
-    id: title === null ? null : addressOf(title),
+    id: addressOf(title),
     title,
     line: first.line,
-    flag,
-    platforms: own,
-    blocks: sections.flatMap((section) => {
-      const block = readBlock(section, report);
-      return block === null ? [] : [block];
-    }),
+    ...readPartFields(fields, platforms, report),
+    blocks: blocksOf(fields === null ? under : under.slice(1)),
   };
+}
+
+function readPartFields(
+  fields: Section | null,
+  platforms: readonly Device[],
+  report: Report,
+): Pick<Part, "flag" | "platforms"> {
+  let flag: Feature | null = null;
+  let own: readonly Device[] | null = null;
+  for (const text of fields?.lines ?? []) {
+    const { line } = fields!;
+    const [, name, value] = PART_FIELD.exec(text)!;
+    switch (name) {
+      case "flag":
+        flag = flagOf(value) ?? null;
+        if (flag === null) report("flag", line, noSuchFeature(value));
+        break;
+      case "platform":
+        own = devicesOf(value!.split(", "));
+        if (own === null || own.some((one) => !platforms.includes(one)))
+          report(
+            "platform",
+            line,
+            "platform is one or more of the article's platforms, as ios, android.",
+          );
+        break;
+      default:
+        report("part", line, `A part has flag and platform, and no ${name}.`);
+    }
+  }
+  return { flag, platforms: own };
 }
 
 interface Section {

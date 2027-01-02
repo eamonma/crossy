@@ -80,6 +80,14 @@ function deviceProblem(
 ): readonly Problem[] | null {
   const shown = DEVICES.filter((one) => message.platforms.includes(one));
   const without = devices.filter((one) => !shown.includes(one));
+  if (shown.length === 0)
+    return [
+      {
+        rule: "name-platform",
+        where,
+        message: `${key} is shown only by ${message.platforms.join(" and ")}, and an article speaks of ${DEVICES.join(", ")}.`,
+      },
+    ];
   if (without.length > 0)
     return [
       {
