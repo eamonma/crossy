@@ -1,6 +1,10 @@
 package crossy.ui.finishsound
 
 import crossy.finishsound.FinishGrid
+import crossy.stage.StageEvent
+import crossy.stage.StageShow
+import crossy.stage.StageSound
+import crossy.ui.reactionNow
 import java.time.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -9,23 +13,13 @@ import org.junit.jupiter.api.Test
 /** When a room's finish is heard (design/post-game/ENDGAME.md section 5.11): once, for a finish seen live with the app
  *  in front of somebody, and never with a TV in the room. The Kotlin of iOS FinishSoundTests. */
 class FinishSoundTests {
-    private val told = mutableListOf<String>()
-    private var grid: FinishGrid? = null
-    private val sound = FinishSound(object : FinishPlaying {
-        override fun ready() {
-            told += "ready"
-        }
-        override fun play(puzzle: FinishGrid, loud: Float, withinMs: Long) {
-            grid = puzzle
-            told += "play"
-        }
-        override fun stop() {
-            told += "stop"
-        }
-    })
+    private val player = ToldPlayer()
+    private val told get() = player.told
+    private val grid get() = player.grid
+    private val plays get() = player.plays
+    private val sound = FinishSound(player)
     private val puzzle = FinishGrid(5, 5, setOf(0, 24))
     private val noon = Instant.parse("2026-12-31T12:00:00Z")
-    private val plays get() = told.count { it == "play" }
 
     private fun solving(on: Boolean = true) {
         sound.stands(isOn = on, isSolving = true)
@@ -133,5 +127,92 @@ class FinishSoundTests {
         solving()
         assertNull(grid)
         assertEquals(listOf("ready"), told)
+    }
+
+    // A show.
+
+    /** Its first sound is a second in, and it comes home after four. */
+    private val show = StageShow(props = emptyList(), events = listOf(StageEvent(at = 1.0, sound = StageSound.BELL)), home = 3.1, still = 1.0)
+    private val whole = show.lengthMs / 1000.0 + 0.01
+
+    private fun show(seconds: Double, again: Boolean = false, finishedAt: Long = 60, screens: Int = 0) {
+        sound.showComes(show, screens)
+        sound.showBegins(show, startedAt = 100.0, again, noon.plusSeconds(finishedAt), screens)
+        sound.showEnds(100.0 + seconds)
+    }
+
+    @Test
+    fun `a show that is heard takes the finish's place, and its chord rings on`() {
+        solving()
+        show(whole)
+        finish()
+        assertEquals(listOf("ready", "make", "show", "rings", "rest"), told)
+    }
+
+    @Test
+    fun `a show that is skipped is gone in a breath, and still the finish has no piece`() {
+        solving()
+        show(2.0)
+        finish()
+        assertEquals(listOf("ready", "make", "show", "hushed", "rest"), told)
+    }
+
+    @Test
+    fun `a show skipped before its first sound leaves the finish its piece`() {
+        solving()
+        show(0.5)
+        finish()
+        assertEquals(listOf("hushed", "play"), told.takeLast(2))
+    }
+
+    @Test
+    fun `a show that could not be heard leaves the finish its piece`() {
+        player.sounds = false
+        solving()
+        show(whole)
+        finish()
+        assertEquals(listOf("hushed", "play"), told.takeLast(2))
+    }
+
+    @Test
+    fun `a show is silent with the switch off`() {
+        solving(on = false)
+        show(2.0)
+        assertEquals(emptyList<String>(), told)
+    }
+
+    @Test
+    fun `a show is silent with a TV in the room, again too`() {
+        solving()
+        show(2.0, screens = 1)
+        show(2.0, again = true, screens = 1)
+        assertEquals(listOf("ready"), told)
+    }
+
+    @Test
+    fun `a show is silent for whoever came back after the finish`() {
+        solving()
+        sound.goes()
+        sound.comes(noon.plusSeconds(90))
+        show(2.0)
+        assertEquals(0, told.count { it == "show" })
+    }
+
+    /** As on the website. */
+    @Test
+    fun `a show asked for again is heard again, and everything is let go after it`() {
+        sound.stands(isOn = true, isSolving = false)
+        sound.comes(noon)
+        show(whole, again = true)
+        show(2.0, again = true)
+        assertEquals(listOf("make", "show", "rings", "rest", "make", "show", "hushed", "rest"), told)
+    }
+
+    @Test
+    fun `leaving ends a show`() {
+        solving()
+        sound.showBegins(show, startedAt = reactionNow(), again = false, finishedAt = null, screens = 0)
+        sound.goes()
+        assertEquals(listOf("ready", "show", "hushed", "stop"), told)
     }
 }
