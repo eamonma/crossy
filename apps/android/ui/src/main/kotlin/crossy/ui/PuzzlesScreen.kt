@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -114,6 +115,8 @@ fun PuzzlesScreen(
     places: Places? = null,
     // Adding puzzles from files.
     files: FilesOnPage? = null,
+    // To the Studio, for an account that has it. Null draws nothing.
+    onStudio: (() -> Unit)? = null,
 ) {
     val hasSlop = slop != null && slop.slop.hasRow
     val lastId = puzzles.lastOrNull()?.puzzleId
@@ -146,19 +149,24 @@ fun PuzzlesScreen(
             ) {
                 item(key = "header") {
                     Column {
-                        Row(
+                        // In large text the buttons go under the title.
+                        FlowRow(
                             modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            itemVerticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
                                 Copy.shell.nav.puzzles,
                                 fontSize = 32.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f).pageTitle(places),
+                                modifier = Modifier.pageTitle(places),
                             )
-                            // Android's deliberate extra: the screen where a new room is given a name.
-                            TextButton(onClick = onCreate) { Text(Copy.shell.nav.newGame) }
+                            Row {
+                                if (onStudio != null) TextButton(onClick = onStudio) { Text(Copy.shell.nav.studio) }
+                                // Android's deliberate extra: the screen where a new room is given a name.
+                                TextButton(onClick = onCreate) { Text(Copy.shell.nav.newGame) }
+                            }
                         }
                         if (error != null && puzzles.isEmpty()) {
                             Text(

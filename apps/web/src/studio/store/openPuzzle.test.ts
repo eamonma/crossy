@@ -1,11 +1,11 @@
 // Two tabs, one device: who may edit, and that nothing typed is lost between them.
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@crossy/waits";
 import { drawing, drawn } from "../contracts/fakes";
 import { StorageFailed } from "../contracts";
 import type { Command, PuzzleRepository } from "../contracts";
 import { createDeviceRepository } from "../storage/deviceRepository";
-import { HAND_OVER_MS } from "../storage/editLock";
 import type { Locks } from "../storage/editLock";
 import { createUnsavedStore } from "../storage/unsaved";
 import { fakeLocks, tabRow } from "../storage/testTabs";
@@ -66,9 +66,9 @@ const letter = (square: number, value: string): Command => ({
 const row = (puzzle: OpenedPuzzle): string =>
   drawing(puzzle.store.read().document)[0]!;
 const editable = (puzzle: OpenedPuzzle): Promise<void> =>
-  vi.waitFor(() => expect(puzzle.store.read().editable).toBe(true));
+  waitFor(() => expect(puzzle.store.read().editable).toBe(true));
 const readOnly = (puzzle: OpenedPuzzle): Promise<void> =>
-  vi.waitFor(() => {
+  waitFor(() => {
     expect(puzzle.store.read().editable).toBe(false);
     expect(puzzle.notice.read().elsewhere).toBe(true);
   });
@@ -120,8 +120,8 @@ describe("an open puzzle", () => {
     await here.repository.save(id, drawn(["C.."]), 1);
     locks = fakeLocks(); // its lock went with it
     const again = await tab().open(id);
-    await vi.waitFor(() => expect(row(again)).toBe("CA."));
-    await vi.waitFor(() => expect(kept.size).toBe(0));
+    await waitFor(() => expect(row(again)).toBe("CA."));
+    await waitFor(() => expect(kept.size).toBe(0));
     expect(drawing((await here.repository.open(id))!.document)).toEqual([
       "CA.",
     ]);
@@ -136,14 +136,12 @@ describe("an open puzzle", () => {
     });
     await editable(full);
     full.store.run(letter(0, "C"));
-    await vi.waitFor(() =>
-      expect(full.store.read().save.status).toBe("failed"),
-    );
+    await waitFor(() => expect(full.store.read().save.status).toBe("failed"));
     // Back to the list, which the browser does not ask about.
     full.close();
     const again = await tab().open(id);
-    await vi.waitFor(() => expect(row(again)).toBe("C.."));
-    await vi.waitFor(() => expect(kept.size).toBe(0));
+    await waitFor(() => expect(row(again)).toBe("C.."));
+    await waitFor(() => expect(kept.size).toBe(0));
   });
 
   it("INV-S6: takes a new title from the list in another tab, and types on in the same puzzle", async () => {
@@ -158,7 +156,7 @@ describe("an open puzzle", () => {
     const { meta } = stored.document;
     const document = { ...stored.document, meta: { ...meta, title: "Pets" } };
     await list.save(id, document, stored.revision, stored.history);
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(puzzle.store.read().document.meta.title).toBe("Pets"),
     );
     puzzle.store.run(letter(1, "A"));
@@ -179,18 +177,16 @@ describe("an open puzzle", () => {
     });
     await editable(full);
     full.store.run(letter(0, "C"));
-    await vi.waitFor(() =>
-      expect(full.store.read().save.status).toBe("failed"),
-    );
+    await waitFor(() => expect(full.store.read().save.status).toBe("failed"));
     full.close();
     await here.repository.save(id, drawn(["DOG"]), 1);
     const puzzle = await tab().open(id);
-    await vi.waitFor(() => expect(puzzle.notice.read().copyId).not.toBeNull());
+    await waitFor(() => expect(puzzle.notice.read().copyId).not.toBeNull());
     expect(row(puzzle)).toBe("DOG");
     const copy = await here.repository.open(puzzle.notice.read().copyId!);
     expect(drawing(copy!.document)).toEqual(["C.."]);
     // Once is enough.
-    await vi.waitFor(() => expect(kept.size).toBe(0));
+    await waitFor(() => expect(kept.size).toBe(0));
     puzzle.close();
     const again = await tab().open(id);
     await editable(again);
@@ -207,7 +203,7 @@ describe("an open puzzle", () => {
         JSON.stringify({ after: [0], document }),
       );
       const puzzle = await here.open(id);
-      await vi.waitFor(() => expect(kept.size).toBe(0));
+      await waitFor(() => expect(kept.size).toBe(0));
       await editable(puzzle);
       expect(puzzle.notice.read().copyId).toBeNull();
       puzzle.close();
@@ -238,7 +234,7 @@ describe("an open puzzle", () => {
     );
     const create = vi.fn(() => Promise.reject(new StorageFailed("full")));
     const puzzle = await here.open(id, { ...here.repository, create });
-    await vi.waitFor(() => expect(create).toHaveBeenCalled());
+    await waitFor(() => expect(create).toHaveBeenCalled());
     await editable(puzzle);
     expect(kept.size).toBe(1);
   });
@@ -256,9 +252,7 @@ describe("an open puzzle", () => {
     const withSteps = () => save.mock.calls.filter((call) => call.length > 3);
     expect(save.mock.calls.length).toBeGreaterThan(1);
     expect(withSteps()).toHaveLength(0);
-    await vi.waitFor(() => expect(withSteps()).toHaveLength(1), {
-      timeout: PAUSE_MS + 500,
-    });
+    await waitFor(() => expect(withSteps()).toHaveLength(1));
     // What is kept is the document and its own steps, together.
     const [, document, , history] = withSteps()[0]! as [
       string,
@@ -270,7 +264,7 @@ describe("an open puzzle", () => {
     expect(history.undo).toHaveLength(6);
     puzzle.store.run(letter(0, "Z"));
     puzzle.leaving();
-    await vi.waitFor(() => expect(withSteps()).toHaveLength(2));
+    await waitFor(() => expect(withSteps()).toHaveLength(2));
   });
 
   it("lets one tab edit, and shows the other what it does", async () => {
@@ -282,7 +276,7 @@ describe("an open puzzle", () => {
     two.store.run(letter(0, "X"));
     expect(row(two)).toBe("...");
     one.store.run(letter(0, "C"));
-    await vi.waitFor(() => expect(row(two)).toBe("C.."));
+    await waitFor(() => expect(row(two)).toBe("C.."));
   });
 
   it("Edit here: the other tab saves first, then lets go", async () => {
@@ -299,7 +293,7 @@ describe("an open puzzle", () => {
     expect(two.notice.read().elsewhere).toBe(false);
     await readOnly(one);
     two.store.run(letter(2, "T"));
-    await vi.waitFor(() => expect(row(one)).toBe("CAT"));
+    await waitFor(() => expect(row(one)).toBe("CAT"));
     one.editHere();
     await editable(one);
     await readOnly(two);
@@ -327,9 +321,7 @@ describe("an open puzzle", () => {
     const two = await tab().open(id);
     await readOnly(two);
     two.editHere();
-    await vi.waitFor(() => expect(two.store.read().editable).toBe(true), {
-      timeout: HAND_OVER_MS + 1000,
-    });
+    await waitFor(() => expect(two.store.read().editable).toBe(true));
   });
 
   it("INV-S6: without locks, the version that lost is kept as a puzzle of its own", async () => {
@@ -342,7 +334,7 @@ describe("an open puzzle", () => {
     one.store.run(letter(0, "C"));
     await one.save();
     two.store.run(letter(0, "D"));
-    await vi.waitFor(() => expect(two.notice.read().copyId).not.toBeNull());
+    await waitFor(() => expect(two.notice.read().copyId).not.toBeNull());
     expect(row(two)).toBe("C..");
     const copy = await there.repository.open(two.notice.read().copyId!);
     expect(drawing(copy!.document)).toEqual(["D.."]);
@@ -364,7 +356,7 @@ describe("an open puzzle", () => {
     const puzzle = await here.open(id, { ...here.repository, save });
     await editable(puzzle);
     puzzle.store.run(letter(0, "C"));
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(puzzle.store.read().save).toEqual({
         status: "failed",
         reason: "full",
@@ -386,7 +378,7 @@ describe("an open puzzle", () => {
     await editable(puzzle);
     await tab().repository.remove(id);
     puzzle.store.run(letter(0, "C"));
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(puzzle.store.read().save).toMatchObject({ reason: "gone" }),
     );
     await puzzle.restore();

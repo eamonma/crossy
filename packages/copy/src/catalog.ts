@@ -70,6 +70,10 @@ export interface Surface {
   /** The iOS table name (`Settings` for `settings`). */
   readonly table: string;
   readonly file: string;
+  /** The feature the surface belongs to (PROTOCOL.md section 12, "Features"), or null for everybody's.
+   * The apps read nothing from this; the help does, so that no article gives a feature away
+   * (packages/help). Whether there is such a feature is checked there, since this package knows none. */
+  readonly feature: string | null;
   readonly platforms: readonly Platform[];
   readonly messages: readonly Message[];
 }
@@ -95,7 +99,13 @@ export const CLDR_CATEGORIES = [
 ] as const;
 
 const SEGMENT = /^[a-z][a-zA-Z0-9]*$/;
-const SURFACE_FIELDS = new Set(["surface", "platforms", "banned", "messages"]);
+const SURFACE_FIELDS = new Set([
+  "surface",
+  "feature",
+  "platforms",
+  "banned",
+  "messages",
+]);
 const ENTRY_FIELDS = new Set([
   "text",
   "note",
@@ -299,6 +309,11 @@ function parseSurface(
     return undefined;
   }
 
+  const featureNode = root.get("feature", true) as Node | undefined;
+  const feature = scalarString(featureNode) ?? null;
+  if (featureNode !== undefined && feature === null)
+    report("bad-feature", "feature is the name of one feature");
+
   const banned = bannedTerms(
     root.get("banned", true) as Node | undefined,
     (msg) => report("banned-term", msg),
@@ -329,7 +344,7 @@ function parseSurface(
     );
     if (message) messages.push(message);
   }
-  return { name, table: tableOf(name), file, platforms, messages };
+  return { name, table: tableOf(name), file, feature, platforms, messages };
 }
 
 /** Lines (1-based) where a comment follows content on the same line. */
@@ -713,7 +728,7 @@ function startsAWord(text: string, term: string): boolean {
 }
 
 /** "A square with something in it." A verb and it, as in "We solved it.", is plain English and fine. */
-const ENDS_LOOSELY =
+export const ENDS_LOOSELY =
   /\b(in|on|for|with|to|from|about|of|at|into|under|over) it[.?…:]["”’)]*(\s|$)/i;
 
 /** The house rules (docs/design/copy-catalog.md, "Lint"), on literal text only. */

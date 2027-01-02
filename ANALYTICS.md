@@ -65,8 +65,8 @@ on their device, or in their account, and stays out of analytics (INV-S11):
   before an event is sent, and the page's title never holds a puzzle's.
 - It sends no event of its own. One that does ship says that something was done, never what a
   puzzle holds: no letters, clues, titles, sizes or ids.
-- The iPhone app shows the Studio to the accounts this link is for, and to nobody else, since an app has no
-  address to open. It sends no event of its own either, and the app sends no screen views at all.
+- The iPhone and Android apps show the Studio to the accounts this link is for, and to nobody else, since an app
+  has no address to open. It sends no event of its own there either, and neither app sends a screen view of it.
 - The API's Studio routes send no event either. What they log of a failure is its kind, a code and
   where it was thrown, never a message, which can quote a puzzle.
 

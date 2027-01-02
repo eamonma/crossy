@@ -11,6 +11,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { waitFor } from "@crossy/waits";
 import type { Crew, Device, InvitationToSend } from "@crossy/protocol";
 import { devicesOf } from "../devices/repository";
 import { createInvitationNotifier } from "./notifying";
@@ -322,7 +323,7 @@ describe("a person invited to a crew", () => {
       questionWaitMs: 5,
     });
     quick.written([{ id, userId: theo!.id, kind: "crew" }]);
-    await vi.waitFor(() => expect(asked).toHaveLength(1), 20_000);
+    await waitFor(() => expect(asked).toHaveLength(1));
     expect(asked[0]!.invitation.crewId).toBe(crew.crewId);
     await quick.settled();
   });
@@ -340,10 +341,7 @@ describe("the session's answer", () => {
       });
     const { gameId } = await h.start(maya!, crew.crewId);
     expect((await h.invitations(theo!)).waiting[0]!.game!.gameId).toBe(gameId);
-    await vi.waitFor(
-      () => expect(asked.at(-1)!.invitation.gameId).toBe(gameId),
-      20_000,
-    );
+    await waitFor(() => expect(asked.at(-1)!.invitation.gameId).toBe(gameId));
     release();
     await notifier.settled();
     expect(said.join("\n")).not.toContain("SECRET");

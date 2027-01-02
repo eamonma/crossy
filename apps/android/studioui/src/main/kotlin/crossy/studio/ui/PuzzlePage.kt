@@ -39,22 +39,37 @@ import kotlinx.coroutines.launch
 
 /** One puzzle, from the phone or the account, or what to say when it does not open. */
 @Composable
-internal fun PuzzlePage(home: StudioHome, id: String, paint: StudioPaint, onBack: () -> Unit) {
+internal fun PuzzlePage(
+    home: StudioHome, id: String, paint: StudioPaint, onPuzzle: (String) -> Unit, onSignIn: () -> Unit, onBack: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
     var tries by remember(id) { mutableIntStateOf(0) }
     var opened by remember(id, tries) { mutableStateOf<OpenedStudio?>(null) }
     LaunchedEffect(id, tries) { opened = home.open(id) }
     when (val now = opened) {
         null -> Loading(paint)
-        is OpenedStudio.Open -> PuzzleScreen(now.puzzle, paint, onBack)
+        is OpenedStudio.Open -> {
+            val puzzle = now.puzzle
+            val ways = AccountWays(
+                onSignIn,
+                onRestore = { scope.launch { puzzle.restore() } },
+                onSaveToAccount = { scope.launch { puzzle.say(home.saveToAccount(id)) } },
+                onTryAgain = { scope.launch { puzzle.saveAgain() } },
+                onPuzzle,
+            )
+            PuzzleScreen(puzzle, paint, ways, onBack)
+        }
         else -> {
-            val scope = rememberCoroutineScope()
             val context = LocalContext.current
             val again = { tries += 1 }
-            val restore = {
-                scope.launch { if (home.restore(id) == null) again() }
-                Unit
+            var notRestored by remember(now) { mutableStateOf<ListTrouble?>(null) }
+            val restore: () -> Unit = {
+                scope.launch {
+                    notRestored = home.restore(id)
+                    if (notRestored == null) again()
+                }
             }
-            Trouble(troubleOf(now, context, again, restore), paint, onBack)
+            Trouble(troubleOf(now, context, again, restore, notRestored), paint, onBack)
         }
     }
 }
@@ -62,7 +77,7 @@ internal fun PuzzlePage(home: StudioHome, id: String, paint: StudioPaint, onBack
 /** Why a puzzle is not on screen, and what can be done about that. */
 private class Why(val title: String, val body: String? = null, val way: String? = null, val run: () -> Unit = {})
 
-private fun troubleOf(opened: OpenedStudio, context: Context, again: () -> Unit, restore: () -> Unit): Why {
+private fun troubleOf(opened: OpenedStudio, context: Context, again: () -> Unit, restore: () -> Unit, notRestored: ListTrouble?): Why {
     return when (opened) {
         is OpenedStudio.NoDesk -> when (opened.why) {
             EngineTrouble.BROKEN -> Why(Copy.studioPhone.engine.broken, way = Copy.studio.unreachable.action, run = again)
@@ -75,7 +90,7 @@ private fun troubleOf(opened: OpenedStudio, context: Context, again: () -> Unit,
         OpenedStudio.MadeByNewer -> Why(Copy.studio.newer.title)
         OpenedStudio.Unreachable -> Why(Copy.studio.unreachable.title, Copy.studio.unreachable.body, Copy.studio.unreachable.action, again)
         OpenedStudio.NotFound -> Why(Copy.studioPhone.notFound)
-        OpenedStudio.Deleted -> Why(Copy.studio.deleted.title, way = Copy.studio.gone.action, run = restore)
+        OpenedStudio.Deleted -> Why(Copy.studio.deleted.title, notRestored?.words, way = Copy.studio.gone.action, run = restore)
         OpenedStudio.Failed, is OpenedStudio.Open -> Why(Copy.studio.list.failed, way = Copy.studio.unreachable.action, run = again)
     }
 }

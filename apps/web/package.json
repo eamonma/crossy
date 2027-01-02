@@ -13,7 +13,8 @@
     "tokens": "tsx scripts/ds-theme.ts",
     "tokens:check": "tsx scripts/ds-theme.ts --check",
     "ds:validate": "tsx scripts/ds-validate.ts",
-    "android-boards": "tsx scripts/android-boards.ts"
+    "android-boards": "tsx scripts/android-boards.ts",
+    "help:shortcuts": "tsx scripts/help-shortcuts.ts"
   },
   "dependencies": {
     "@crossy/air-hockey": "workspace:*",
@@ -58,6 +59,7 @@
     "uqr": "^0.1.2"
   },
   "devDependencies": {
+    "@crossy/waits": "workspace:*",
     "@tailwindcss/vite": "^4.3.2",
     "@types/node": "^24.0.0",
     "@types/react": "^19.1.0",

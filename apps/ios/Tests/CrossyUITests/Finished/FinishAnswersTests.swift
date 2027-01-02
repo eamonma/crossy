@@ -62,7 +62,8 @@
             answers.ask(source(), analysis: analysis([:]))
             for _ in 0..<20 { await Task.yield() }
             XCTAssertEqual(server.asked, [])
-            XCTAssertTrue(answers.areOwnersToCome)
+            XCTAssertTrue(answers.areOwnersToCome(by: analysis([:])))
+            XCTAssertFalse(answers.areOwnersToCome(by: nil))
         }
 
         func test_aCompletedRoomAsksForEachOnce() async {
@@ -76,7 +77,7 @@
             XCTAssertEqual(answers.titles.count, fixture.titles.count)
             XCTAssertEqual(answers.personalities.count, fixture.personalities.count)
             XCTAssertEqual(answers.owners, [0: "ana"])
-            XCTAssertFalse(answers.areOwnersToCome)
+            XCTAssertFalse(answers.areOwnersToCome(by: analysis([:])))
         }
 
         func test_aRoomSaidToBeOverThatIsNot_putsItsReadsBack_andAsksAgainAtItsFinish() async {

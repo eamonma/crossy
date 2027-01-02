@@ -4,6 +4,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@crossy/waits";
 import { Copy } from "@crossy/copy/studio";
 import { NavPrefsProvider } from "../../ui/useNavPrefs";
 import { StudioBoard } from "../board";
@@ -51,7 +52,7 @@ afterEach(async () => {
 
 const text = (): string => document.body.textContent ?? "";
 const reads = (line: string): Promise<void> =>
-  vi.waitFor(async () => {
+  waitFor(async () => {
     await doing(() => {});
     expect(text()).toContain(line);
   });
@@ -60,7 +61,7 @@ const button = (label: string): HTMLElement | undefined =>
     (b) => b.textContent === label,
   );
 async function press(label: string): Promise<void> {
-  await vi.waitFor(async () => {
+  await waitFor(async () => {
     await doing(() => {});
     expect(button(label), label).toBeDefined();
   });
@@ -131,7 +132,7 @@ async function enter(label: string): Promise<void> {
   await doing(() => button(label)!.click());
 }
 const keyboardIn = (selector: string): Promise<void> =>
-  vi.waitFor(async () => {
+  waitFor(async () => {
     await doing(() => {});
     expect(document.activeElement?.closest(selector)).not.toBeNull();
   });
@@ -164,7 +165,7 @@ describe("the keyboard, when the button that was pressed goes", () => {
         .click(),
     );
     await enter(versions.use);
-    await vi.waitFor(() => expect(button(versions.use)).toBeUndefined());
+    await waitFor(() => expect(button(versions.use)).toBeUndefined());
     await keyboardIn(".sv-list");
   });
 
@@ -200,7 +201,7 @@ describe("the foot of Errors and warnings", () => {
     expect(server.editions.get(id)).toHaveLength(1);
     expect(filled()).toEqual([publish.room.start]);
     await press(publish.room.start);
-    await vi.waitFor(async () => {
+    await waitFor(async () => {
       await doing(() => {});
       expect(
         document.querySelector<HTMLInputElement>(
@@ -223,7 +224,7 @@ describe("the foot of Errors and warnings", () => {
     await reads(publish.published.changed);
     expect(filled()).toEqual([publish.published.publishChanges]);
     await press(publish.published.publishChanges);
-    await vi.waitFor(() => expect(server.editions.get(id)).toHaveLength(2));
+    await waitFor(() => expect(server.editions.get(id)).toHaveLength(2));
     await reads(publish.published.body);
   });
 
@@ -306,7 +307,7 @@ describe("where the puzzle stands", () => {
     return { ...opened, go };
   }
   const barReads = (name: string) =>
-    vi.waitFor(async () => {
+    waitFor(async () => {
       await doing(() => {});
       expect(bar().getAttribute("aria-label")).toBe(name);
     });
@@ -392,7 +393,7 @@ describe("the list of versions", () => {
     await press([...document.querySelectorAll(ROWS)].at(-1)!.textContent!);
     await reads(versions.nowIs({ text: "Pets" }));
     await press(versions.use);
-    await vi.waitFor(async () => {
+    await waitFor(async () => {
       await doing(() => {});
       expect(puzzle.store.read().document.meta.title).toBe("Old name");
       expect(puzzle.store.read().editable).toBe(true);
@@ -459,7 +460,7 @@ describe("a named version's menu", () => {
       `[aria-label="${Copy.studio.list.options({ title })}"]`,
     );
   async function choose(title: string, label: string): Promise<void> {
-    await vi.waitFor(async () => {
+    await waitFor(async () => {
       await doing(() => {});
       expect(options(title)).not.toBeNull();
     });
@@ -484,7 +485,7 @@ describe("a named version's menu", () => {
   const { rename, delete: remove } = Copy.studio.list;
   /** A box gives the keyboard back a moment after it has gone. */
   const hasKeyboard = (element: () => Element | null): Promise<void> =>
-    vi.waitFor(async () => {
+    waitFor(async () => {
       await doing(() => {});
       expect(document.activeElement).toBe(element());
     });
@@ -506,7 +507,7 @@ describe("a named version's menu", () => {
       field.dispatchEvent(new Event("input", { bubbles: true }));
     });
     await press(Copy.studio.rename.save);
-    await vi.waitFor(async () => {
+    await waitFor(async () => {
       await doing(() => {});
       expect(options("Flying mice")).not.toBeNull();
     });
@@ -525,7 +526,7 @@ describe("a named version's menu", () => {
 
     await choose("Bats", remove);
     await press(versions.delete.confirm);
-    await vi.waitFor(async () => {
+    await waitFor(async () => {
       await doing(() => {});
       expect(options("Bats")).toBeNull();
     });
@@ -574,7 +575,7 @@ describe("deleting a published puzzle", () => {
 
   it("withdraws it first when asked", async () => {
     const { onDelete, live } = await ask();
-    await vi.waitFor(() => expect(onDelete).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(onDelete).toHaveBeenCalledTimes(1));
     expect(live()).toBe(false);
   });
 

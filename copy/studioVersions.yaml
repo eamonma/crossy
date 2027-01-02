@@ -3,6 +3,7 @@
 # The words are design/studio/LANGUAGE.md's. Entry shape and the house rules the lint enforces:
 # docs/design/copy-catalog.md. After an edit, run `pnpm copy:gen` and commit the outputs.
 surface: studioVersions
+feature: studio
 platforms: [web]
 banned:
   edition: Say what you published, or the puzzle you published.

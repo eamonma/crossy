@@ -12,6 +12,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { waitFor } from "@crossy/waits";
 import type { Pool } from "pg";
 import { SLOP_LIMITS } from "@crossy/protocol";
 import { NEW_ENDING } from "@crossy/slop";
@@ -184,7 +185,7 @@ describe("the ending of a puzzle that is done", () => {
     const { askId, puzzleId } = await landed();
     start(fakeModel().model);
     await over(puzzleId);
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(lines.join("\n")).toMatch(/ending step .*next=done/),
     );
     const said = lines.join("\n");

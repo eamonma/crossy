@@ -120,9 +120,10 @@ internal fun rememberSlopModel(session: AppSession, plan: PlanModel): SlopModel 
 }
 
 /** What the app holds of whoever is signed in. */
-internal class AccountModels(private val crews: CrewsModel, private val plan: PlanModel, private val slop: SlopModel) {
+internal class AccountModels(private val crews: CrewsModel, private val plan: PlanModel, private val slop: SlopModel, private val studio: (MeResponse?) -> Unit) {
     /** Whose they are now, or nobody's: then all of them forget. */
     fun are(whose: MeResponse?) {
+        studio(whose)
         if (whose == null) {
             crews.forget()
             plan.forget()

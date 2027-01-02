@@ -38,6 +38,10 @@ import crossy.protocol.RouteResult
 import crossy.protocol.ServerMessage
 import crossy.protocol.Stats
 import crossy.protocol.WelcomeMessage
+import crossy.protocol.WireSentence
+import crossy.protocol.WireTitle
+import crossy.protocol.WireTitles
+import crossy.protocol.WireValue
 import crossy.store.GameStore
 import crossy.ui.copy.Copy
 import crossy.ui.copy.EnglishCopy
@@ -68,6 +72,7 @@ class OpensFinishedTests {
     private lateinit var analysis: CompletableDeferred<RoomAnalysis?>
     private var asked = 0
     private val felt = ArrayList<SolveHaptic>()
+    private var titles: WireTitles? = null
 
     @Before
     fun setUp() {
@@ -99,6 +104,20 @@ class OpensFinishedTests {
         assertEquals("nothing on the board changes with the welcome", drawn, squares())
         assertEquals("a finish nobody saw is not played", emptyList<SolveHaptic>(), felt.filter { it == SolveHaptic.COMPLETION })
         assertEquals(1, asked)
+    }
+
+    /** A square somebody has a title for stays a tile, whose letter is the room's, and before the welcome the log's. */
+    @Test
+    fun `a title's square has its letter before the welcome too`() {
+        val line = WireSentence("sprinter.line", mapOf("count" to WireValue.Count(2), "amount" to WireValue.Numeral(2), "span" to WireValue.Duration(3.0)))
+        titles = WireTitles(listOf(WireTitle("sprinter", listOf("ann"), 3.0, listOf(0, 1), WireSentence("sprinter.name", emptyMap()), line)))
+        open(GameEnding.Completed(AT), named())
+        play.complete(RouteResult.Ok(LOG))
+        repeat(4) { step() }
+        val drawn = pixels()
+        store.receiveOnMain(welcome(GameStatus.COMPLETED))
+        repeat(4) { step() }
+        assertTrue("the board is the same to the pixel", drawn.contentEquals(pixels()))
     }
 
     @Test
@@ -197,7 +216,7 @@ class OpensFinishedTests {
                 asked += 1
                 play.await()
             },
-            picks = { RouteResult.Ok(PicksResponse(emptyList(), null)) },
+            picks = { RouteResult.Ok(PicksResponse(emptyList(), titles)) },
         )
         scenario = ActivityScenario.launch(ComponentActivity::class.java).onActivity {
             it.setContent {
@@ -270,6 +289,18 @@ class OpensFinishedTests {
                 val hasLetter = (0..20).any { x -> (0..20).any { y -> ink(0.35f + x * 0.015f, 0.4f + y * 0.015f) != paper } }
                 out += if (paper == plain() && hasLetter) LETTER else paper
             }
+        }
+        return out
+    }
+
+    /** All of the board. */
+    private fun pixels(): IntArray {
+        lateinit var out: IntArray
+        scenario!!.onActivity {
+            val view = it.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0)
+            val all = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { b -> view.draw(Canvas(b)) }
+            val at = boardAt(all)
+            out = IntArray(at.width() * at.height()).also { to -> all.getPixels(to, 0, at.width(), at.left, at.top, at.width(), at.height()) }
         }
         return out
     }

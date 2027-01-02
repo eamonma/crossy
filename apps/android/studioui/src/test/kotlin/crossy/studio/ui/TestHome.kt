@@ -3,11 +3,10 @@ package crossy.studio.ui
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import crossy.studio.NodeProcess
 import crossy.studio.account.KeptWords
-import crossy.studio.account.MakerPuzzles
+import crossy.studio.account.MemoryAccount
+import crossy.studio.account.NoAnswer
 import crossy.studio.account.PuzzleDatabase
 import crossy.studio.account.ShownPuzzle
-import crossy.studio.account.StudioSession
-import crossy.studio.account.StudioTime
 import crossy.studio.desk.DeskNewPuzzle
 import crossy.studio.desk.DeskPress
 import crossy.studio.desk.DeskState
@@ -16,6 +15,7 @@ import crossy.studio.desk.NodeHost
 import crossy.studio.desk.ScriptEngine
 import crossy.studio.desk.ScriptHost
 import crossy.studio.desk.StudioFiles
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -38,21 +38,66 @@ private class MemoryWords : KeptWords {
     }
 }
 
-/** A phone with the Studio on it and nobody signed in, over the real storage and the real program. */
+/** A phone with the Studio on it, over the real storage and the real program. Nobody is signed in until a test says so. */
 class TestHome(private val folder: File, private val scope: CoroutineScope, host: ScriptHost, private val list: List<String>) {
     private val words = MemoryWords()
     var host: ScriptHost = host
     val faults = mutableListOf<String>()
 
-    private fun database() = PuzzleDatabase(folder, BundledSQLiteDriver(), System::currentTimeMillis) { UUID.randomUUID().toString() }
+    /** The accounts it reaches. Two phones can share them. */
+    var server = MemoryAccount(System::currentTimeMillis)
+    var signedIn: String? = null
 
-    /** As the app starts, over what the phone has. */
-    fun start(): StudioHome {
-        val time = StudioTime(scope, System::currentTimeMillis)
-        val session = StudioSession(account = { null }, profile = { null }, words, time)
-        val puzzles = MakerPuzzles(database(), Dispatchers.IO.limitedParallelism(1), session, { error("nobody is signed in") }, time)
-        return StudioHome(StudioPorts(scope, puzzles, session, { host.start() }, StudioFiles({ NodeProcess.PROGRAM }, ::putWords), words, { TYPING }, { faults += it }))
+    /** What the account answers to everything, when that is nothing. */
+    @Volatile
+    var unanswered: NoAnswer? = null
+
+    /** While this stands, calls wait for the end of it. */
+    @Volatile
+    var held: CompletableDeferred<Unit>? = null
+    var door = door()
+        private set
+
+    private fun door() = StudioDoor(
+        StudioPorts(
+            scope, { server.port(it, ::carry) },
+            { PuzzleDatabase(folder, BundledSQLiteDriver(), System::currentTimeMillis) { UUID.randomUUID().toString() } },
+            { host.start() }, StudioFiles({ NodeProcess.PROGRAM }, ::putWords), words, { TYPING }, { faults += it },
+        ),
+        { signedIn },
+    )
+
+    private suspend fun carry(deliver: () -> Unit): NoAnswer? {
+        held?.await()
+        unanswered?.let { return it }
+        deliver()
+        return null
     }
+
+    fun signIn(account: String, vararg features: String = arrayOf("studio"), isGuest: Boolean = false) {
+        signedIn = account
+        door.account(account, features.toList(), isGuest)
+    }
+
+    fun signOut() {
+        signedIn = null
+        door.forget()
+    }
+
+    /** The app starts again, over what the phone has. */
+    fun restart() {
+        door = door()
+        signedIn?.let(door::expect)
+    }
+
+    /** And somebody goes to the Studio. */
+    fun start(): StudioHome {
+        restart()
+        return door.enter()
+    }
+
+    /** Another phone. */
+    suspend fun beside(folder: File, test: suspend TestHome.() -> Unit) = TestHome(folder, scope, NodeHost(), list).test()
 
     /** Each with the same score. With none, the words are never read. */
     private fun putWords(engine: ScriptEngine) = if (list.isEmpty()) null else {

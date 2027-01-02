@@ -199,15 +199,23 @@ plays every scenario of `vectors/studio/desk` with node for an engine, and `Sand
 process in the middle of presses, a search and a save, and logs times and sizes. That one needs an emulator, and CI does not
 run it: `./gradlew :studiodesk:connectedDebugAndroidTest`.
 
-`:studioui` is the Studio's screens: the list of puzzles, and the open one with its steps. `StudioHome` is one visit, and
+`:studioui` is the Studio's screens: the list of puzzles, and the open one with its steps. `StudioDoor` is all there is of it
+before somebody goes in: who it is shown to, and whether their account is being deleted. `StudioHome` is one visit, and
 outlives the screens over it, so turning the phone closes no puzzle; `StudioPuzzle` is the open one, which joins the desk to
 the page that keeps it. A letter is drawn, then written down, and only then is the next press taken, so an app that is killed
-can lose the letter that is being written and no other. `KilledAppTests` kills one twelve times to hold that, on an emulator.
+can lose the letter that is being written and no other. `KilledAppTests` kills one twelve times to hold that, on an emulator, and
+twelve times more with a save to the account on its way.
 The grid draws from a `GridScene`, which `GridMotion` moves: autofill's letters become the puzzle's when the last of them is in
 the grid, or at once when nobody is looking any more.
 The keys are `:ui`'s own, at the solving room's frames on a phone that stands; `StudioLayout` has the grid beside the panel on a
 wide screen and lower keys on a small one, and the grid is there in all of them. The grid is its own, since a maker's square
-says more than a solver's, and `GridHands` is what a finger on it does. Until there is a button for it, only a debug build has it: `StudioLabActivity`.
+says more than a solver's, and `GridHands` is what a finger on it does. `StudioInApp` in `:app` gives it the account and a
+folder, and `StudioLabActivity` is the same screens over an account that is made up, in a debug build.
+
+The desk answers from another process, so a letter can be on its way when another device's changes arrive, and what comes back
+is the whole puzzle as it was. So an answer from the account waits until nothing is in the desk's line (`PuzzleEditor.isQuiet`),
+and the changes go into the line ahead of the next press. The iPhone and the website need no such wait: their desk answers in the
+same turn.
 
 `:ui`'s `crossy.ui.floor` draws the floor in OpenGL ES 3, with no library, on a surface under the page.
 `FloorStage` has the floor and belongs to the page: `:app` keeps it in `Screen.CrewFloor`, so a room opened over
@@ -248,18 +256,27 @@ is what lets token twins be snapshot-tested against the iOS/web values headlessl
 
 `RoomScreen` says where a room's features stand, and no more. Each feature has an owner in a file of its own. It is
 given what it needs by name, has all of the feature's state, decides, and can be driven in a test with no screen. One
-layer reads the owner and draws. Five are out so far: the check vote (`vote/RoomVote.kt`, which `rememberRoomVote` ties to
-the screen's life, and `VoteLayer`), reactions (`RoomReactions.kt`, with the fan in `VerbRow` and the stickers in
+layer reads the owner and draws. Ten are out so far: the check vote (`vote/RoomVote.kt`, which `rememberRoomVote` ties
+to the screen's life, and `VoteLayer`), reactions (`RoomReactions.kt`, with the fan in `VerbRow` and the stickers in
 `ReactionStickerLayer`), calls to the room (`RoomFlare.kt` and `FlareLayer.kt`, with the key in `VerbRow`), asking
-(`asks/RoomAsking.kt` and `AskLayer.kt`) and the words about a full board that is wrong (`fullboard/`, whose rule
-`vectors/full-board/says.json` pins and whose line is the clue bar's). What was asked, what waits and what was dismissed
-is `AskRoomModel`'s, which outlives the screen.
+(`asks/RoomAsking.kt` and `AskLayer.kt`), the words about a full
+board that is wrong (`fullboard/`, whose rule `vectors/full-board/says.json` pins and whose line is the clue bar's),
+Crosstopher on the board (`RoomWake.kt` with `BoardWakeLayer`), what a finish
+offers its people (`crews/FinishStand.kt`, whose rows are `FinishOffer.kt`'s), what a finished room asks the server for
+(`FinishAnswers.kt`, which draws nothing), the finish itself (`RoomFinish.kt` and `FinishBloom.kt`) and the finished
+page (`FinishedPage.kt`, which is there only while the room is solved). What was asked, what waits and what was
+dismissed is `AskRoomModel`'s, which outlives the screen.
 
 What else in the room cares about a feature reads a small value the owner publishes (`RoomVote.marks` for the board,
 `RoomVote.turn` for the keyboard, `RoomFlare.motion` for how far the board steps back). Who has the clue bar's words is
 decided in `DynamicClueBar`. Somebody else's call and an ask are in the room's own bar, and the ask waits while a call
 stands (`RoomFlare.isStanding`). A callback of the store that only one can listen to has one owner: the vote's five are
 set in `RoomVote.listen` and nowhere else.
+
+A finish is at one stage at a time (`RoomFinish.stage`): opened finished, waits, blooms or stands. It is read from the
+room's status and from what has been given here, so there is no frame between two of them, and nothing outside the file
+can set it. What the rest of the room needs to know of a finish is asked of the stage. The steps from one to the next
+are the table in `RoomFinishTests`.
 
 `scripts/room-screen-lines.mjs` has the number of lines `RoomScreen.kt` may have. It only goes down.
 

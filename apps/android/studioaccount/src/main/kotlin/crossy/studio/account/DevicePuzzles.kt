@@ -35,8 +35,9 @@ internal class DevicePuzzles(val database: PuzzleDatabase, private val turns: Co
         changed.tell()
     }
 
+    /** That the account has all of a puzzle is no news to the puzzles on the phone, and it is to a list that says what waits. */
     override suspend fun keep(id: String, at: Int, record: SyncRecord, allSaved: Boolean): Boolean =
-        ask { it.keep(id, at, record, allSaved) }
+        ask { it.keep(id, at, record, allSaved) }.also { isKept -> if (isKept && allSaved) changed.tell() }
 
     override suspend fun forgetAccount(id: String) = ask { it.forgetAccount(id) }
 }

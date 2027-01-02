@@ -5,6 +5,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@crossy/waits";
 import { Copy } from "@crossy/copy/studio";
 import { Copy as SiteCopy } from "@crossy/copy/web";
 import { ME, NOBODY, openBrowser } from "../account/browser.test-util";
@@ -87,13 +88,10 @@ async function show(path = at): Promise<void> {
   );
 }
 const until = (check: () => void | Promise<void>): Promise<void> =>
-  vi.waitFor(
-    async () => {
-      await doing(() => {});
-      await check();
-    },
-    { timeout: 10_000 },
-  );
+  waitFor(async () => {
+    await doing(() => {});
+    await check();
+  });
 const text = (): string => document.body.textContent ?? "";
 const reads = (what: string): Promise<void> =>
   until(() => expect(text()).toContain(what));

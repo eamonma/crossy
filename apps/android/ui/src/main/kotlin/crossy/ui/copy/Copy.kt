@@ -6752,6 +6752,12 @@ object Copy {
             val puzzles: String get() = CopyRuntime.string(R.string.shell_nav_puzzles)
 
             /**
+             * Studio
+             * Note: Names the part of Crossy for making crosswords. On web, the label of its sidebar item, and its tooltip. On a phone, the button beside the title of Puzzles that opens it. Only some accounts have it.
+             */
+            val studio: String get() = CopyRuntime.string(R.string.shell_nav_studio)
+
+            /**
              * New game
              * Note: Names the page for starting a game from a puzzle. The sidebar item and its tooltip on web, the buttons on the home page and the Puzzles page that open it, and the page's title. On Android, the buttons on the Rooms and Puzzles screens that open it, and its title. On iPad, the first row of the list beside everything else, which shows the puzzles to start one from.
              */
@@ -7823,6 +7829,32 @@ object Copy {
             val unreachable: String get() = CopyRuntime.string(R.string.studio_list_unreachable)
 
             /**
+             * On this phone only
+             * Note: On a puzzle in the list that is not in the person's account, when their other puzzles are. Save to your account is the button beside it on the web, and in the puzzle's menu on a phone.
+             */
+            val onlyHere: String get() = CopyRuntime.string(R.string.studio_list_only_here)
+
+            object refused {
+                /**
+                 * Too large for your account
+                 * Note: On a puzzle in the list that the person's account did not take because of its size. It is saved on this device only.
+                 */
+                val tooLarge: String get() = CopyRuntime.string(R.string.studio_list_refused_too_large)
+
+                /**
+                 * Your account is full
+                 * Note: On a puzzle in the list that is on this device only, because the person's account has as many puzzles as it takes.
+                 */
+                val tooMany: String get() = CopyRuntime.string(R.string.studio_list_refused_too_many)
+
+                /**
+                 * Can't be saved to your account
+                 * Note: On a puzzle in the list that the person's account did not take, for no reason the page can name. It is saved on this device only.
+                 */
+                val other: String get() = CopyRuntime.string(R.string.studio_list_refused_other)
+            }
+
+            /**
              * Your account is full. Delete a puzzle you don't need, then try again.
              * Note: A short message when a deleted puzzle can't be restored because the person's account has as many puzzles as it takes.
              */
@@ -8137,6 +8169,12 @@ object Copy {
              * Note: Button beside that line.
              */
             val action: String get() = CopyRuntime.string(R.string.studio_kept_action)
+
+            /**
+             * Dismiss
+             * Note: Button that puts that line away.
+             */
+            val dismiss: String get() = CopyRuntime.string(R.string.studio_kept_dismiss)
         }
 
         object gone {
@@ -8155,7 +8193,13 @@ object Copy {
             val save: String get() = CopyRuntime.string(R.string.studio_account_save)
 
             /**
-             * This puzzle was also changed on another device. The copy here is the one that was kept.
+             * This puzzle isn't in your account.
+             * Note: A line over the grid of a puzzle that was made before the person kept puzzles in their account. The button beside it is Save to your account.
+             */
+            val outside: String get() = CopyRuntime.string(R.string.studio_account_outside)
+
+            /**
+             * This puzzle was also changed on another device. The copy from this phone is open. The other copy is saved in your account.
              * Note: A line over the grid when two devices changed the same part. What is on screen stays, and the other copy is kept.
              */
             val clash: String get() = CopyRuntime.string(R.string.studio_account_clash)
@@ -8597,6 +8641,70 @@ object Copy {
              * Note: In place of the list. The button over it is New puzzle.
              */
             val empty: String get() = CopyRuntime.string(R.string.studio_phone_list_empty)
+
+            /**
+             * Your account can't be reached. Changes are saved on this phone, and go to your account later.
+             * Note: Line under the list, for a person whose puzzles go to their account, while there is no connection.
+             */
+            val offline: String get() = CopyRuntime.string(R.string.studio_phone_list_offline)
+
+            object waits {
+                /**
+                 * Saving to your account…
+                 * Note: On a puzzle in the list, once that takes more than a second. Nothing is said of a puzzle that is saved.
+                 */
+                val sending: String get() = CopyRuntime.string(R.string.studio_phone_list_waits_sending)
+
+                /**
+                 * Changes not in your account yet
+                 * Note: On a puzzle in the list with changes that are on this phone only, because there is no connection or the person has to sign in again. They go to the account by themselves.
+                 */
+                val changes: String get() = CopyRuntime.string(R.string.studio_phone_list_waits_changes)
+
+                /**
+                 * Update Crossy to save to your account
+                 * Note: On a puzzle in the list that a newer version of the app has changed in the account.
+                 */
+                val newer: String get() = CopyRuntime.string(R.string.studio_phone_list_waits_newer)
+
+                /**
+                 * Deleted on another device
+                 * Note: On a puzzle in the list that was deleted on another device while this phone had changes to send. Opening the puzzle offers to restore it.
+                 */
+                val deleted: String get() = CopyRuntime.string(R.string.studio_phone_list_waits_deleted)
+            }
+        }
+
+        /**
+         * Sign in
+         * Note: Button beside every line that asks the person to sign in again. After signing in they are back where they were.
+         */
+        val signIn: String get() = CopyRuntime.string(R.string.studio_phone_sign_in)
+
+        object account {
+            /**
+             * Also changed on another device
+             * Note: Over the foot of the grid, for studio.account.clash where that has no room. A press says all of it.
+             */
+            val clash: String get() = CopyRuntime.string(R.string.studio_phone_account_clash)
+
+            /**
+             * Your version is a separate puzzle
+             * Note: Over the foot of the grid, for studio.kept.body where that has no room. The button beside it is Open.
+             */
+            val keptApart: String get() = CopyRuntime.string(R.string.studio_phone_account_kept_apart)
+
+            /**
+             * Open
+             * Note: Button beside that line, for Open your version. A screen reader says Open your version.
+             */
+            val openYours: String get() = CopyRuntime.string(R.string.studio_phone_account_open_yours)
+
+            /**
+             * Save
+             * Note: Button beside On this phone only and Not in your account, for Save to your account. A screen reader says Save to your account.
+             */
+            val save: String get() = CopyRuntime.string(R.string.studio_phone_account_save)
         }
 
         /**

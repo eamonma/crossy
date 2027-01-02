@@ -562,6 +562,19 @@ module.exports = {
       to: { pathNot: "^packages/copy/generated" },
     },
     {
+      name: "help-is-made-not-shipped",
+      comment:
+        "packages/help reads help/ and copy/ and checks them (packages/help/README.md). It is run while the " +
+        "site is made, and by the checks: an app's own code never imports it, since with it would come the " +
+        "words of every feature and the catalogue's parser. A type is no import.",
+      severity: "error",
+      from: { path: "^apps/[^/]+/src/" },
+      to: {
+        path: "^(packages/help/|@crossy/help(/|$))",
+        dependencyTypesNot: ["type-only"],
+      },
+    },
+    {
       name: "studio-copy-stays-in-the-studio",
       comment:
         "The Studio's words are a table of their own so that someone who only solves never " +
@@ -594,14 +607,34 @@ module.exports = {
         "extension.ts, which imports nothing): wording, not puzzle logic " +
         "(docs/design/copy-catalog.md §6). Matches both the resolved packages/ path and the " +
         "bare @crossy/ specifier, like the vendor rules below, so an import added before its " +
-        "dependency is installed fails too.",
+        "dependency is installed fails too. The rule for its tests is the next one.",
       severity: "error",
-      from: { path: "^apps/extension/" },
+      from: { path: "^apps/extension/", pathNot: "\\.test\\.ts$" },
       to: {
         path: "^(packages/|@crossy/)",
         pathNot:
           "^(packages/protocol/|@crossy/protocol(/|$)|packages/copy/generated/extension\\.ts$|@crossy/copy/extension$)",
       },
+    },
+    {
+      name: "extension-tests-import-protocol-and-waits",
+      comment:
+        "The rule above, for the extension's tests, which may wait with packages/waits besides.",
+      severity: "error",
+      from: { path: "^apps/extension/.*\\.test\\.ts$" },
+      to: {
+        path: "^(packages/|@crossy/)",
+        pathNot:
+          "^(packages/(protocol|waits)/|@crossy/(protocol(/|$)|waits$)|packages/copy/generated/extension\\.ts$|@crossy/copy/extension$)",
+      },
+    },
+    {
+      name: "waits-are-for-tests",
+      comment:
+        "packages/waits is how a test waits. It imports vitest, which no page or service may ship.",
+      severity: "error",
+      from: { pathNot: "(\\.test(-util)?\\.tsx?$|^packages/waits/)" },
+      to: { path: "^(packages/waits/|@crossy/waits$)" },
     },
     {
       name: "no-app-cross-imports",

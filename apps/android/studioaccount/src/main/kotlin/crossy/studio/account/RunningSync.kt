@@ -8,6 +8,9 @@ import kotlinx.coroutines.Job
 internal interface WorkingCopy {
     val document: StudioDocument
 
+    /** Returns when nothing is on its way to `document`, and then `show` loses nothing. */
+    suspend fun quiet()
+
     /** Take a document with changes from another device in it. */
     fun show(document: StudioDocument)
 
@@ -116,6 +119,7 @@ internal class RunningSync(
                 if (from == null) port.create(id, document) else port.save(id, document, from, keepPrevious)
             }
         }
+        copy.quiet()
         put(SyncEvent.Answered(answer))
     }
 

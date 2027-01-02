@@ -9,6 +9,9 @@ import Observation
 @MainActor
 @Observable
 final class FinishAnswers {
+    /// One attempt at who was right first, where there is a way to ask.
+    typealias Analysis = () async -> RoomAnalysis?
+
     /// What the two reads added up to; loading until both answer.
     private(set) var data: EndgameData = .loading
     /// The titles the picks route carried (ENDGAME.md section 5.9); none before titles.
@@ -24,7 +27,7 @@ final class FinishAnswers {
 
     /// Ask for whatever a completed room has not asked for yet. They go out with the first word that the room is over,
     /// which may be before its socket's; a welcome that says otherwise puts the two reads back.
-    func ask(_ endgame: EndgameSource?, analysis fetch: (() async -> RoomAnalysis?)?) {
+    func ask(_ endgame: EndgameSource?, analysis fetch: Analysis?) {
         let isCompleted = store.status == .completed
         if isCompleted, let fetch { analysis.load(fetch) }
         guard isCompleted, let endgame else {
@@ -61,8 +64,10 @@ final class FinishAnswers {
     /// Whose each square is, as the analysis says it. Nil until it lands.
     var owners: [Int: String]? { analysis.bundle?.owners }
 
-    /// The analysis has not come and has not given up.
-    var areOwnersToCome: Bool { analysis.phase == .idle || analysis.phase == .loading }
+    /// Whose each square is can still be said: there is a way to ask, and it has not answered or given up.
+    func areOwnersToCome(by fetch: Analysis?) -> Bool {
+        fetch != nil && (analysis.phase == .idle || analysis.phase == .loading)
+    }
 
     /// The squares somebody was first right in, as the board is painted.
     func squares(of userId: String) -> Set<Int> {

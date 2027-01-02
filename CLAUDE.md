@@ -33,7 +33,7 @@ reproducibility is a launch gate (DESIGN.md §9).
 
 ## Tests that wait
 
-Wait for the result: `vi.waitFor` in Vitest, locator assertions or `expect.poll`
+Wait for the result: `waitFor` from `@crossy/waits` in Vitest, locator assertions or `expect.poll`
 in Playwright, `await waitForUI("the reply") { ... }` in CrossyUITests.
 Use `settle` before measuring moving elements. A timeout is a guard, not a speed test.
 Move a test clock when time matters. Count writes or draws to bound work.
@@ -55,6 +55,12 @@ counts going down, not up.
   checks; prose, help and PRs follow by hand.
 - Never quote the owner in this repo, which is public: not in docs, the brand log, comments,
   test names, commits or PRs. Say what was decided, in our own words.
+
+## Help changes with the product
+
+A change that somebody can see comes with its help in the same pull request, or with a reason for none
+in `help/coverage.yaml`, behind the same flag as the change. `pnpm help:check` runs in `pnpm lint`.
+Before touching `help/`, or when that check fails, use the `help` skill (`.claude/skills/help/SKILL.md`).
 
 ## Working model
 

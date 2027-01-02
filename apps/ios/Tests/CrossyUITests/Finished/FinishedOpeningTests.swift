@@ -14,13 +14,10 @@ final class FinishedOpeningTests: XCTestCase {
     /// A room's screen over its store, as SolveScreen folds the two.
     @MainActor private final class Screen {
         let store = GameStore()
-        let completion = CompletionModel()
-        func look() {
-            completion.observe(
-                status: store.status == .ongoing ? .ongoing : store.status == .completed ? .completed : .abandoned,
-                live: store.sync == .live, confettiEnabled: false)
-        }
-        var played: Bool { completion.celebrationFiredAt != nil }
+        private(set) lazy var finish = RoomFinish(
+            store: store, answers: FinishAnswers(store: store), sound: FinishSound(player: nil), hasConfetti: false)
+        func look() { finish.look(RoomFinish.Room(puzzle: GridPuzzle(rows: 1, cols: 1, blocks: []))) }
+        var played: Bool { finish.beganAt != nil }
     }
 
     private func welcome(_ status: GameStatus) -> ServerMessage {
@@ -46,7 +43,7 @@ final class FinishedOpeningTests: XCTestCase {
         screen.store.receive(welcome(.completed))
         screen.look()
         XCTAssertFalse(screen.played)
-        XCTAssertFalse(screen.completion.sawSolve)
+        XCTAssertFalse(screen.finish.sawSolve)
     }
 
     func test_INV3_norDoesOneThatEndedBetweenTheAnswerAndTheWelcome() {
@@ -64,7 +61,7 @@ final class FinishedOpeningTests: XCTestCase {
         screen.look()
         screen.store.receive(welcome(.ongoing))
         screen.look()
-        XCTAssertTrue(screen.completion.sawSolve, "before the finish, so its first frame knows")
+        XCTAssertTrue(screen.finish.sawSolve, "before the finish, so its first frame knows")
         screen.store.receive(finish)
         screen.look()
         XCTAssertTrue(screen.played)

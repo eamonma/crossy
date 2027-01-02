@@ -11,6 +11,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { waitFor } from "@crossy/waits";
 import type { Crew } from "@crossy/protocol";
 import { dismissToasts } from "@/components/ui/sonner";
 import { App } from "../App";
@@ -135,7 +136,7 @@ async function goTo(path: string): Promise<void> {
 const newCrew = () =>
   document.querySelector<HTMLElement>("#home-crews + button")!;
 const unsaid = (words: string) =>
-  vi.waitFor(async () => {
+  waitFor(async () => {
     await page!.settle();
     expect(page!.text()).not.toContain(words);
   });
@@ -213,7 +214,7 @@ describe("a new crew", () => {
     });
     const button = page.find("Copy crew link")!;
     await page.press(button);
-    await vi.waitFor(async () => {
+    await waitFor(async () => {
       await page.settle();
       expect(button.isConnected).toBe(true);
       expect(copied).toHaveBeenCalledWith(LINK);
@@ -287,14 +288,11 @@ describe("a new crew", () => {
             };
       },
     });
-    await vi.waitFor(
-      async () => {
-        await page.settle();
-        if (document.querySelector("textarea") === null)
-          throw new Error("still loading");
-      },
-      { timeout: 20_000 },
-    );
+    await waitFor(async () => {
+      await page.settle();
+      if (document.querySelector("textarea") === null)
+        throw new Error("still loading");
+    });
     await act(async () => {
       const field = document.querySelector("textarea")!;
       Object.getOwnPropertyDescriptor(

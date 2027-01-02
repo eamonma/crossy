@@ -103,6 +103,9 @@ class AppSession(
     )
     private val bearer = SwitchableTokenProvider()
 
+    /** For a client that is one maker's alone (StudioInApp). Nobody else asks for a token. */
+    internal val tokens: BearerTokenProvider get() = bearer
+
     /** The shared OkHttpClient, for the composition root's own public GETs that ride no bearer and no
      *  typed REST path: today the completion share card PNG (design/post-game/SHARE.md), a public,
      *  immutable-cached image. Reuses the one client's connection pool and config rather than minting a

@@ -25,6 +25,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { waitFor } from "@crossy/waits";
 import { WebSocket } from "ws";
 import type { Connection, GameActor } from "./actor";
 import { ActorRegistry } from "./registry";
@@ -387,7 +388,7 @@ describe("INV-5: a room that is put to sleep", () => {
     await client.query("begin");
     await client.query("lock table room_stays");
     const swept = process.sweep();
-    await vi.waitFor(async () => {
+    await waitFor(async () => {
       const waiting = await admin.query(
         "select from pg_locks where not granted and relation = 'room_stays'::regclass",
       );
@@ -425,16 +426,14 @@ async function socketOn(server: SessionServer, gameId: string) {
     close: () => socket.close(),
     got: (type: ServerMessage["type"]) =>
       frames.filter((frame) => frame.type === type),
-    closed: () => vi.waitFor(() => expect(closedWith).not.toBeNull()),
+    closed: () => waitFor(() => expect(closedWith).not.toBeNull()),
     closedWith: () => closedWith,
     /** Once the server has read everything sent before, or has closed the socket. */
     heard: async () => {
       let answered = false;
       socket.once("pong", () => (answered = true));
       socket.ping();
-      await vi.waitFor(() =>
-        expect(answered || closedWith !== null).toBe(true),
-      );
+      await waitFor(() => expect(answered || closedWith !== null).toBe(true));
     },
   };
 }
@@ -449,7 +448,7 @@ const hello = async (userId: string) => ({
 async function comeIn(server: SessionServer, gameId: string, userId: string) {
   const socket = await socketOn(server, gameId);
   socket.send(await hello(userId));
-  await vi.waitFor(() => expect(socket.got("welcome")).toHaveLength(1));
+  await waitFor(() => expect(socket.got("welcome")).toHaveLength(1));
   const { board } = socket.got("welcome")[0] as WelcomeMessage;
   return { ...socket, letters: board.cells.map((cell) => cell.v) };
 }
@@ -470,9 +469,7 @@ describe("INV-7: two servers on one database, with somebody on each", () => {
       const onOld = await comeIn(old, gameId, ana);
       const onNext = await comeIn(next, gameId, bo);
       onOld.send(letter(0, "A"));
-      await vi.waitFor(async () =>
-        expect((await kept(gameId)).lastSeq).toBe(1),
-      );
+      await waitFor(async () => expect((await kept(gameId)).lastSeq).toBe(1));
       onNext.send(letter(1, "X"));
 
       // 1001 is the close every client connects again after (PROTOCOL.md §2).
@@ -482,9 +479,7 @@ describe("INV-7: two servers on one database, with somebody on each", () => {
       const again = await comeIn(next, gameId, bo);
       expect(again.letters).toEqual(["A", null, null, null, null]);
       again.send(letter(1, "B"));
-      await vi.waitFor(async () =>
-        expect((await kept(gameId)).lastSeq).toBe(2),
-      );
+      await waitFor(async () => expect((await kept(gameId)).lastSeq).toBe(2));
 
       // The new server has the game now, so the old one is the second.
       onOld.send(letter(2, "Y"));
@@ -540,7 +535,7 @@ describe("INV-5: a server that is stopping loses no letter it told a room about"
     const late = await comeIn(server, held, bo);
     early.send(letter(0, "A"));
     late.send(letter(1, "B"));
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(early.got("cellSet")).toHaveLength(1);
       expect(late.got("cellSet")).toHaveLength(1);
     });
@@ -548,7 +543,7 @@ describe("INV-5: a server that is stopping loses no letter it told a room about"
     let stopped = Promise.resolve();
     await whileHeld(held, async () => {
       stopped = server.drain();
-      await vi.waitFor(async () => expect((await kept(saved)).lastSeq).toBe(1));
+      await waitFor(async () => expect((await kept(saved)).lastSeq).toBe(1));
       early.send(letter(1, "B"));
       await early.heard();
     });
@@ -565,7 +560,7 @@ describe("INV-5: a server that is stopping loses no letter it told a room about"
     const [fresh, held] = [await room(), await roomWithALetter()];
     const late = await comeIn(server, held, bo);
     late.send(letter(1, "B"));
-    await vi.waitFor(() => expect(late.got("cellSet")).toHaveLength(1));
+    await waitFor(() => expect(late.got("cellSet")).toHaveLength(1));
     // Their socket is open, and their hello is still on its way.
     const arriving = await socketOn(server, fresh);
 
@@ -573,7 +568,7 @@ describe("INV-5: a server that is stopping loses no letter it told a room about"
     await whileHeld(held, async () => {
       stopped = server.drain();
       arriving.send(await hello(ana));
-      await vi.waitFor(() =>
+      await waitFor(() =>
         expect(
           arriving.closedWith() ?? arriving.got("welcome").length,
         ).toBeTruthy(),

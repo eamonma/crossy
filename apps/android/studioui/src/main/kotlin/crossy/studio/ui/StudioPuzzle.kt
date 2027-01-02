@@ -38,6 +38,7 @@ class StudioPuzzle internal constructor(
     private val desk: StudioDesk,
     private val places: StudioPlaces,
     private val scope: CoroutineScope,
+    now: () -> Long,
 ) : PuzzleEditor {
     val id: String get() = page.id
     val state: StateFlow<DeskState> get() = desk.state
@@ -62,6 +63,12 @@ class StudioPuzzle internal constructor(
     private val puzzle: DeskPuzzle? get() = desk.state.value.puzzle
     private val entry: DeskPuzzle.Entry? get() = desk.state.value.run { place?.entry?.let { puzzle?.entries?.getOrNull(it) } }
 
+    private val news = AccountNews(now)
+
+    /** What there is to say of this puzzle and its maker's account. */
+    internal val notice: StateFlow<AccountNotice?> get() = news.notice
+    private val hearing = scope.launch { page.state.collect(news::hear) }
+
     private val keepingPlace = scope.launch {
         desk.state.map { it.place?.run { PuzzleToOpen.At(cursor, direction) } }.distinctUntilChanged().collect { keepPlace() }
     }
@@ -80,6 +87,7 @@ class StudioPuzzle internal constructor(
 
     /** News is about what was just done, so it goes at the press after. */
     fun press(press: DeskPress) {
+        news.isPressed()
         if (press.isKey) placeWaiting()
         val old = desk.state.value.says.filter { it.kind == DeskSaying.Kind.NEWS }
         desk.press(press)
@@ -239,10 +247,19 @@ class StudioPuzzle internal constructor(
         page.written()
     }
 
+    override suspend fun isQuiet() = desk.isQuiet()
     override fun took(document: StudioDocument) = desk.take(document)
     override val steps: String? get() = desk.steps
 
     suspend fun saveAgain() = page.save()
+
+    /** It was deleted on another device: bring it back with what is here. */
+    suspend fun restore() = page.restore()
+    internal fun putNoticeAway() = news.putAway()
+    internal fun say(trouble: ListTrouble?) {
+        if (trouble != null) news.say(AccountSays.Failed(trouble))
+    }
+    internal fun sayInFull(says: AccountSays) = news.say(says, inFull = true)
 
     /** The app is on screen, or is not. Off it nobody fills, and the word list goes after a while. */
     internal fun isInFront(isOn: Boolean) {
@@ -259,6 +276,7 @@ class StudioPuzzle internal constructor(
             // Everything typed is on the phone. It is only not tidied.
         }
         keepingPlace.cancel()
+        hearing.cancel()
         page.close()
     }
 

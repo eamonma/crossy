@@ -84,7 +84,7 @@ class SlopInAppTests {
         ).apply { restore() }
         val lately = SlopLately(SlopShelf.InMemory())
         val slop = SlopModel(RealSlop(session.api), scope, lately)
-        val models = AccountModels(CrewsModel(RealCrews(session.api), scope), PlanModel(RealPlan(session.api), scope), slop)
+        val models = AccountModels(CrewsModel(RealCrews(session.api), scope), PlanModel(RealPlan(session.api), scope), slop, studio = {})
 
         init {
             slop.account("me", listOf(AccountFeature.SLOP))

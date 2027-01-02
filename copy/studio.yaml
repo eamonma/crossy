@@ -6,6 +6,7 @@
 # After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
 # sentence case; a progress label ends in … and its entry says inProgress: true.
 surface: studio
+feature: studio
 platforms: [web, ios, android]
 banned:
   slot: Say entry. A slot is a word inside autofill's code.
@@ -38,19 +39,23 @@ messages:
     note: Shown when deleting, restoring or copying a puzzle that is only in the account fails.
   studio.list.onlyHere:
     text: In this browser only
-    platforms: [web]
-    note: On a puzzle in the list that is not in the person's account, when their other puzzles are. The button beside it is Save to your account.
+    platforms: [web, android]
+    note: On a puzzle in the list that is not in the person's account, when their other puzzles are. Save to your account is the button beside it on the web, and in the puzzle's menu on a phone.
+    overrides:
+      android:
+        text: "On this phone only"
+        why: The app keeps them on a phone, and has no browser.
   studio.list.refused.tooLarge:
     text: Too large for your account
-    platforms: [web]
+    platforms: [web, android]
     note: On a puzzle in the list that the person's account did not take because of its size. It is saved on this device only.
   studio.list.refused.tooMany:
     text: Your account is full
-    platforms: [web]
+    platforms: [web, android]
     note: On a puzzle in the list that is on this device only, because the person's account has as many puzzles as it takes.
   studio.list.refused.other:
     text: Can't be saved to your account
-    platforms: [web]
+    platforms: [web, android]
     note: On a puzzle in the list that the person's account did not take, for no reason the page can name. It is saved on this device only.
   studio.list.full:
     text: Your account is full. Delete a puzzle you don't need, then try again.
@@ -384,7 +389,7 @@ messages:
     note: Button beside that line.
   studio.kept.dismiss:
     text: Dismiss
-    platforms: [web]
+    platforms: [web, android]
     note: Button that puts that line away.
   studio.gone.body:
     text: This puzzle was deleted in another tab.
@@ -400,7 +405,7 @@ messages:
     note: Button and menu item that puts a puzzle that is on this device only in the person's account too.
   studio.account.outside:
     text: This puzzle isn't in your account.
-    platforms: [web]
+    platforms: [web, android]
     note: A line over the grid of a puzzle that was made before the person kept puzzles in their account. The button beside it is Save to your account.
   studio.account.clash:
     text: This puzzle was also changed on another device. That copy is saved as a version.
@@ -410,7 +415,7 @@ messages:
         text: "This puzzle was also changed on another device. The copy here is the one that was kept."
         why: The app has no list of versions yet, so it does not send anybody to one.
       android:
-        text: "This puzzle was also changed on another device. The copy here is the one that was kept."
+        text: "This puzzle was also changed on another device. The copy from this phone is open. The other copy is saved in your account."
         why: The app has no list of versions yet, so it does not send anybody to one.
   studio.account.deleted:
     text: This puzzle was deleted on another device. Your copy is still here.

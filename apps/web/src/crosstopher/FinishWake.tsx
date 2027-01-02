@@ -31,13 +31,25 @@ export interface DrawnWake {
   readonly gaze: readonly [number, number];
 }
 
-/** The board's frame on the page, or null while there is none. */
-function boardRect(): DOMRect | null {
-  for (const el of document.querySelectorAll(".board-fit")) {
+/** Reads the frame of the board on the page, or null while there is none. It keeps to one board until that is gone
+ * or hidden, so that following a board every frame does not search the page every frame. */
+function boardFrame(): () => DOMRect | null {
+  let board: Element | null = null;
+  const frameOf = (el: Element): DOMRect | null => {
     const r = el.getBoundingClientRect();
-    if (r.width > 0 && r.height > 0) return r;
-  }
-  return null;
+    return r.width > 0 && r.height > 0 ? r : null;
+  };
+  return () => {
+    const kept = board && frameOf(board);
+    if (kept) return kept;
+    for (const el of document.querySelectorAll(".board-fit")) {
+      const r = frameOf(el);
+      if (r === null) continue;
+      board = el;
+      return r;
+    }
+    return null;
+  };
 }
 
 function cellRect(
@@ -72,7 +84,7 @@ export default function FinishWake({
   const layer = useRef<HTMLDivElement>(null);
   // Tile or flat is chosen once, at the cell size the finish happened at.
   const [glazed] = useState(() => {
-    const b = boardRect();
+    const b = boardFrame()();
     return b !== null && b.width / cols >= GLAZE_AT;
   });
   const [ink] = useState(() =>
@@ -102,9 +114,10 @@ export default function FinishWake({
   // solve's grid hands over to the endgame's in the same rect.
   useLayoutEffect(() => {
     let raf = 0;
+    const frame = boardFrame();
     const place = (): void => {
       const el = layer.current;
-      const b = boardRect();
+      const b = frame();
       if (el && b) {
         const r = cellRect(b, cols, rows, wake.block);
         el.style.transform = `translate(${r.left}px, ${r.top}px)`;

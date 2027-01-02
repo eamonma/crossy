@@ -46,6 +46,19 @@ class StudioLayoutTests {
         assertTrue(layout.grid.width >= 280f, "$name: ${layout.grid}")
     }
 
+    /** One line under the bar, and nothing but the grid gives way. */
+    @Test
+    fun theSignHasALineOfItsOwn() = every { layout, screen, name ->
+        for (scale in scales) {
+            val signed = layout.withSign(scale)
+            assertEquals(layout.bar.bottom, signed.sign.top, name)
+            assertEquals(signed.sign.bottom, signed.grid.top, name)
+            assertTrue(signed.sign.height in 24f..32f, "$name: ${signed.sign}")
+            assertEquals(layout, signed.copy(sign = layout.sign, grid = layout.grid), name)
+            assertTrue(rows(signed.grid) >= if (screen in split || screen.height <= 640f) 2.5f else 11f, "$name: ${rows(signed.grid)} rows of the grid")
+        }
+    }
+
     /** Where a hand that solves here has learned them, on a phone that stands. */
     @Test
     fun theLettersAreWhereTheRoomHasThem() = every(phones) { layout, screen, name ->
