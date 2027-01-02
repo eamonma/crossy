@@ -48,7 +48,7 @@ class SandboxTests {
 
     private val isSandbox = Regex("js_sandbox")
     private val pid: String?
-        get() = shell("ps -A -o PID,NAME").lines().firstOrNull(isSandbox::containsMatchIn)?.trim()?.substringBefore(' ')
+        get() = shell("ps -A -o PID,NAME").lines().firstOrNull(isSandbox::containsMatchIn)?.let { Regex("\\d+").find(it)?.value }
     private fun kill() {
         shell("su 0 kill -9 ${checkNotNull(pid) { "there is no sandbox to kill" }}")
     }
