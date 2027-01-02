@@ -94,6 +94,7 @@ class LiveFinishTests {
     /** What the room asks for at a finish, answered when the test says so. */
     private val ending = CompletableDeferred<JsonElement?>()
     private val picks = CompletableDeferred<RouteResult<PicksResponse>>()
+    private var block = BLOCK
     private var played: RouteResult<KeystrokesResponse> = RouteResult.Absent
     private val analysis = CompletableDeferred<RoomAnalysis?>()
 
@@ -392,6 +393,26 @@ class LiveFinishTests {
         }
     }
 
+    /** The finished board is larger than the one that blooms, and he is the whole of his square on both. In a corner, the
+     *  size of the one on the other would leave some of it uncovered. */
+    @Test
+    @Config(instrumentedPackages = ["crossy.ui.PlayController"])
+    fun heIsAllOfHisSquare_onTheBoardThatBlooms_andOnTheFinishedOne() {
+        block = 24
+        played = RouteResult.Ok(whole())
+        open()
+        picks.complete(RouteResult.Ok(PicksResponse(emptyList(), null)))
+        ending.complete(null)
+        val solving = black()
+        finish()
+        step(1_500)
+        assertEquals(0, black())
+        step(12_500)
+        assertTrue("$solving and ${black()}", solving in 1..<black())
+        compose.onNode(hasContentDescription(Copy.endgame.play.start)).performTouchInput { down(center); up() }
+        until { black() == 0 }
+    }
+
     // MARK: Harness
 
     private fun open(again: Boolean = false, filled: IntRange = 0..24, screens: Int = 0) {
@@ -412,7 +433,7 @@ class LiveFinishTests {
                 CompositionLocalProvider(LocalFinishPlayer provides { player }) {
                     CrossyTheme(GridGround.STUDIO) {
                         RoomScreen(
-                            store, PUZZLE, "Room", onExit = { exits++ }, haptics = hand, gameId = game, me = "ann",
+                            store, puzzle(block), "Room", onExit = { exits++ }, haptics = hand, gameId = game, me = "ann",
                             endgame = remember { EndgameHost(keystrokes = { played }, picks = { picks.await() }) },
                             fetchAnalysis = { analysis.await() },
                             dressing = remember { RoomDressing(readPicture = { null }, askEnding = { ending.await() }) },
@@ -434,7 +455,7 @@ class LiveFinishTests {
             1, WelcomeMessage.SelfIdentity("ann", Role.SOLVER),
             Board(
                 seq = seq, status = status, firstFillAt = null, completedAt = completedAt, abandonedAt = null,
-                cells = List(25) { if (it in filled && it != BLOCK && (it != LAST || status == GameStatus.COMPLETED)) Cell("A", if (it % 5 < 2) "ann" else "bo") else Cell(null, null) },
+                cells = List(25) { if (it in filled && it != block && (it != LAST || status == GameStatus.COMPLETED)) Cell("A", if (it % 5 < 2) "ann" else "bo") else Cell(null, null) },
                 checkedWrongCells = emptyList(), checkCount = 0,
                 participants = listOf("ann" to "Ann", "bo" to "Bo").mapIndexed { i, (id, name) -> Participant(id, name, RoomColour.wire(i * 5), Role.SOLVER, connected = true) },
                 cursors = emptyList(), recentCommandIds = emptyList(), stats = null, screens = screens,
@@ -455,7 +476,7 @@ class LiveFinishTests {
 
     /** Every letter as it was written, the last one last. */
     private fun whole() = KeystrokesResponse(
-        24.0, ((0 until 25).filter { it != BLOCK && it != LAST } + LAST).mapIndexed { i, cell -> EndgameKeystroke(cell, if (i % 2 == 0) "ann" else "bo", "A", i.toDouble(), correct = true, first = true) }, emptyList(),
+        24.0, ((0 until 25).filter { it != block && it != LAST } + LAST).mapIndexed { i, cell -> EndgameKeystroke(cell, if (i % 2 == 0) "ann" else "bo", "A", i.toDouble(), correct = true, first = true) }, emptyList(),
     )
 
     private fun titled(): RouteResult<PicksResponse> = RouteResult.Ok(
@@ -554,14 +575,21 @@ class LiveFinishTests {
         return eyes > 40
     }
 
+    /** How much of the board is a black square's own black. */
+    private fun black(): Int {
+        val all = picture()
+        val black = GridGround.STUDIO.board.block.let { listOf(it.red, it.green, it.blue) }
+        return (board.top.toInt() - 20 until board.bottom.toInt() + 30).sumOf { y -> (0 until all.width).count { x -> channels(all.getPixel(x, y)) == black } }
+    }
+
     private companion object {
         /** A game's milestones are spent for as long as the app runs. */
         var games = 0
         const val BLOCK = 12
         const val LAST = 13
 
-        val PUZZLE = ClientPuzzle(
-            rows = 5, cols = 5, blocks = listOf(BLOCK), circles = emptyList(),
+        fun puzzle(block: Int) = ClientPuzzle(
+            rows = 5, cols = 5, blocks = listOf(block), circles = emptyList(),
             clues = Clues(
                 across = listOf(0, 1, 3, 4).map { row -> Clue(row + 1, "Across $row", List(5) { row * 5 + it }) } + listOf(Clue(8, "Left", listOf(10, 11)), Clue(9, "Right", listOf(13, 14))),
                 down = listOf(0, 1, 3, 4).map { col -> Clue(col + 11, "Down $col", List(5) { it * 5 + col }) } + listOf(Clue(18, "Over", listOf(2, 7)), Clue(19, "Under", listOf(17, 22))),
