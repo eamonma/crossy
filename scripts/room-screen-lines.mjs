@@ -11,11 +11,11 @@ const screens = [
   },
   {
     file: "apps/web/src/LiveApp.tsx",
-    lines: 2227,
+    lines: 2226,
   },
   {
     file: "apps/android/ui/src/main/kotlin/crossy/ui/RoomScreen.kt",
-    lines: 1372,
+    lines: 1371,
   },
 ];
 

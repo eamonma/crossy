@@ -44,16 +44,11 @@
     },
     "spacing": {
       "gap: 6px": 1,
-      "gap: 7px": 1,
       "margin-left: -10px": 1,
       "margin-left: -5px": 1,
       "margin-left: -7px": 1,
-      "margin-right: 5px": 1,
       "margin: 6px": 2,
-      "padding-left: 2.25rem": 2,
-      "padding: 10px": 1,
-      "padding: 5px": 1,
-      "padding: 8px": 1
+      "padding-left: 2.25rem": 2
     }
   },
   "apps/web/src/crews/crews.css": {
@@ -928,9 +923,6 @@
   "apps/web/src/ui/GameToolbar.tsx": {
     "deprecated-token": {
       "rounded-md": 1
-    },
-    "limit-per-view": {
-      "Button variant=\"default\"": 1
     },
     "raw-color": {
       "#21201c": 1,

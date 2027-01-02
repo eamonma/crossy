@@ -112,6 +112,32 @@ describe("PartyTv", () => {
     expect(html).not.toContain("tv-front-row");
   });
 
+  it("says that a full board is wrong beside it, with nothing to press, and gives the words' place to a vote", () => {
+    const wrong = {
+      cells: filled("ada"),
+      firstFillAt: "2026-12-15T20:00:00Z",
+      screenOptions: { openClues: true, joinCode: false },
+    };
+    const html = tv(wrong);
+    expect(html).toContain(Copy.check.full.notRight);
+    expect(html).toContain('data-mode="roll"');
+    expect(html).not.toContain(Copy.check.action);
+    const voting = tv({
+      ...wrong,
+      checkVote: {
+        openedSeq: 1,
+        by: "ada",
+        electorate: ["ada", "bo"],
+        approvals: ["ada"],
+        rejections: [],
+        needed: 2,
+        expiresAt: "2099-01-01T00:00:00Z",
+      },
+    });
+    expect(voting).not.toContain(Copy.check.full.notRight);
+    expect(voting).toContain("Ada");
+  });
+
   it("never says scan to join once the room is solved", () => {
     const html = tv({
       status: "completed",

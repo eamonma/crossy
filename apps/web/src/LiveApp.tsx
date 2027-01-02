@@ -96,6 +96,8 @@ import { useRoomVote } from "./ui/checkVote/useRoomVote";
 import { CheckVoteSurface, Proscenium } from "./ui/checkVote/CheckVoteSurface";
 import { VoteBoardOverlay } from "./ui/checkVote/VoteBoardOverlay";
 import { roomPlaces } from "./ui/roomPlaces";
+import { useFullBoard } from "./ui/fullBoard/useFullBoard";
+import { SaidAloud } from "./ui/SaidAloud";
 import { GROUP_PAST, buildRoster, cluePresence } from "./ui/roster";
 import type { SolverEntry } from "./ui/roster";
 import { referencedCells, referencedKeys } from "./ui/clueRefs";
@@ -899,6 +901,8 @@ export function LiveGame({
   const { prefs: navPrefs } = useNavPrefs();
   const flashNonce = useRef(0);
   const gridRef = useRef<HTMLDivElement>(null);
+  const focusBoard = (): void =>
+    gridRef.current?.focus({ preventScroll: true });
   // The room's own frame: everyone stands round the board in it (around/).
   const frameRef = useRef<HTMLDivElement>(null);
   // The board's stage: on a phone it scrolls, and follows the square you are on (boardFollow.ts).
@@ -1534,7 +1538,7 @@ export function LiveGame({
       atBoard.current();
       setSelection(next);
     },
-    focusBoard: () => gridRef.current?.focus({ preventScroll: true }),
+    focusBoard,
     squareBox: (cell) =>
       gridRef.current
         ?.querySelector(`[data-square="${cell}"]`)
@@ -1662,14 +1666,21 @@ export function LiveGame({
         : owners,
     [endgame, owners],
   );
-  const desk = useDesk();
+  const fullBoard = useFullBoard({
+    store,
+    puzzle,
+    cursor: isSpectator ? null : selection,
+    control: vote.control,
+    focusBoard,
+  });
   const lost = useConnectionLost(store.sync);
   const places = roomPlaces({
     lost,
     vote: vote.standing,
+    fullBoard: fullBoard.line !== null,
     called: flare.line !== null,
     asked: asks.line !== null,
-    desk,
+    desk: useDesk(),
     listOpen: sheetOpen,
     completed: boardCompleted,
     titlesPlaying,
@@ -1697,7 +1708,7 @@ export function LiveGame({
     },
     lineTaken: flare.line !== null || asks.line !== null,
     typed: handleKey,
-    focusBoard: () => gridRef.current?.focus({ preventScroll: true }),
+    focusBoard,
     leave: rebus.leave,
     api: admin,
     crew: ready.crew,
@@ -1719,7 +1730,7 @@ export function LiveGame({
     if (!menuRuns.current.rebus.canOpen) return;
     // The menu gives the keyboard back to whatever opened it, and the letters are the board's.
     atBoard.current();
-    gridRef.current?.focus({ preventScroll: true });
+    focusBoard();
     menuRuns.current.rebus.press();
   };
   const litBoard = useMemo(() => {
@@ -2116,22 +2127,16 @@ export function LiveGame({
                 and held like the grid until the first welcome, so its arrival never moves the
                 board: on a desk the stage centres the board and this row together. */}
                 <RoomTray
-                  line={
-                    places.overReactions &&
-                    {
-                      connection: <LostOnTray sync={store.sync} />,
-                      call: flare.line,
-                      vote: <Proscenium view={vote.view} />,
-                      ask: asks.line,
-                    }[places.overReactions]
-                  }
-                  covered={
-                    places.overReactions === "connection" ||
-                    places.overReactions === "vote" ||
-                    flare.covered ||
-                    asks.covered
-                  }
-                  small={asks.small}
+                  over={places.overReactions}
+                  lines={{
+                    connection: <LostOnTray sync={store.sync} />,
+                    call: flare.line,
+                    vote: <Proscenium view={vote.view} />,
+                    fullBoard: fullBoard.line,
+                    ask: asks.line,
+                  }}
+                  covered={places.covered || flare.covered || asks.covered}
+                  small={asks.small ?? fullBoard.small}
                 >
                   <ReactionTray
                     options={reactionSet.options}
@@ -2141,14 +2146,7 @@ export function LiveGame({
                     trailing={flare.button}
                   />
                 </RoomTray>
-                {/* What a screen reader hears of a call, quietly and after the person's own
-                typing (F18). */}
-                <p className="sr-only" aria-live="polite">
-                  {flare.announce}
-                </p>
-                <p className="sr-only" aria-live="polite">
-                  {asks.announce}
-                </p>
+                <SaidAloud of={[flare, asks, fullBoard]} />
               </div>
 
               <ClueColumns
@@ -2203,6 +2201,7 @@ export function LiveGame({
         {around.layer}
         <RemoveDialog remove={remove} />
         {inviteCrew.dialog}
+        {fullBoard.dialog}
 
         {boardCompleted && lost && <LostPill sync={store.sync} />}
       </div>

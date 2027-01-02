@@ -494,7 +494,6 @@ public struct SolveScreen: View {
         .onChange(of: chrome.reactionFanRequest) { _, _ in
             reactions.play(chrome.reactionFanStep)
         }
-        // A scripted endgame intent (evidence only), run as the matching touch would.
         // A scripted room intent (evidence only): the bar's clue list, or the Share… row.
         .onChange(of: chrome.roomScriptRequest) { _, _ in
             switch chrome.roomScriptAction {
@@ -513,6 +512,7 @@ public struct SolveScreen: View {
             if let choice = held.choice { hold.onChoose(choice, square.menu.clue) }
         }
         .modifier(VoteListens(vote: vote))
+        .modifier(FullBoardSays(store: store, vote: vote, notice: notice, puzzle: puzzle))
         .modifier(FlareListens(flare: flare, sight: flareSight))
         .modifier(
             WakeListens(

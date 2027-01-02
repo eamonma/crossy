@@ -374,6 +374,12 @@ public enum Copy {
         /// Note: What activating Check puzzle does for a screen reader, which proposes at once with no hold. TalkBack says it after "Double tap to".
         public static var propose: String { CopyTable.string("check.propose", "Check") }
 
+        public enum full {
+            /// The board is full, but something isn't right
+            /// Note: Shown once when the last square is filled and the puzzle isn't solved. Check puzzle (check.action) is the button beside the sentence. Says nothing of which squares are wrong or how many. Also spoken. On web over the reactions, on iOS and Android in the clue bar.
+            public static var notRight: String { CopyTable.string("check.full.notRight", "Check") }
+        }
+
         public enum confirm {
             /// Check the puzzle for everyone?
             /// Note: Title of the confirmation for checking the puzzle when the person is the only solver.

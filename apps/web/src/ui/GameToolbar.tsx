@@ -66,6 +66,7 @@ import {
 import type { ClockMark, PhaseSlot } from "./roomBar";
 import { identityColor } from "./identityRoster";
 import { Face, SelfSquare } from "./roomFaces";
+import { CheckConfirmDialog } from "./checkVote/CheckConfirmDialog";
 import { HoldButton } from "./checkVote/HoldButton";
 import type { CheckControl } from "./checkVote/useRoomVote";
 import { roomCommands } from "./roomCommands";
@@ -349,51 +350,6 @@ function EndGameDialog({
             {endGame.busy
               ? Copy.room.endGame.working
               : Copy.room.endGame.confirm}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-/** The solo check's confirmation: the end-game Dialog register exactly, non-destructive styling
- * (PROTOCOL.md §10: the command is the confirmed intent, so this dialog is the whole soft gate;
- * D27). Confirm re-derives fullness from sequenced state (R2) and the dialog closes quietly
- * either way: when stale, the disabled row and its remaining-cells hint are the explanation,
- * never a toast. */
-function CheckConfirmDialog({
-  open,
-  onOpenChange,
-  onCheckPuzzle,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onCheckPuzzle: () => boolean;
-}) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{Copy.check.confirm.title}</DialogTitle>
-          <DialogDescription>{Copy.check.confirm.body}</DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => onOpenChange(false)}
-          >
-            {Copy.check.confirm.cancel}
-          </Button>
-          <Button
-            variant="default"
-            size="sm"
-            onClick={() => {
-              onCheckPuzzle();
-              onOpenChange(false);
-            }}
-          >
-            {Copy.check.confirm.action}
           </Button>
         </DialogFooter>
       </DialogContent>

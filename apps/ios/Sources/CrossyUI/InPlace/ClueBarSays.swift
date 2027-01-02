@@ -80,6 +80,8 @@ struct ClueBarSays: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var ink: Color { Color(rgb: ground.tokens.ink) }
+    /// What a message is drawn as where its button's words have no room.
+    private static let mark = "checkmark.circle"
 
     var body: some View {
         let now = places.heading(inRoom: gameId)
@@ -135,9 +137,14 @@ struct ClueBarSays: View {
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onGoOn)
             if said.hasButton {
-                PlaceButton(places: places, place: place, said: said, font: PlaceType.clue(slotType)) {
-                    glide.travelled < 8
-                }
+                PlaceButton(
+                    places: places, place: place, said: said, font: PlaceType.clue(slotType),
+                    isPress: { glide.travelled < 8 }, holdFont: PlaceType.tag(slotType),
+                    // In the narrowest bar the words have the width.
+                    mark: said.opensFirst && slot.width < 260 ? Self.mark : nil
+                )
+                .padding(.vertical, said.isHeld ? 5 : 0)
+                .padding(.leading, said.isHeld ? 8 : 0)
             } else if let away = said.away {
                 AwayFaces(away: away, slotType: slotType, onFocus: { places.hold(place, $0, by: .focus) }) { person in
                     guard glide.travelled < 8 else { return }
@@ -148,7 +155,7 @@ struct ClueBarSays: View {
             }
         }
         .padding(.leading, ClueSlotContent.horizontalPadding)
-        .padding(.trailing, said.hasButton ? 2 : said.away != nil ? 6 : ClueSlotContent.horizontalPadding)
+        .padding(.trailing, said.isHeld ? 5 : said.hasButton ? 2 : said.away != nil ? 6 : ClueSlotContent.horizontalPadding)
         .accessibilityElement(children: .contain)
         .modifier(BarHeld(grab: { grab(place) }, drag: { drag($0, said) }, release: { release($0, said, place) }))
         // The words can go from under the finger, as somebody types with another.
@@ -157,12 +164,14 @@ struct ClueBarSays: View {
 
     private func tile(_ said: PlaceMessage, _ place: Place) -> some View {
         Button {
-            if said.hasButton { places.press(place) } else { bar.open(said) }
+            if said.hasButton, !said.opensFirst { places.press(place) } else { bar.open(said) }
         } label: {
             VStack(spacing: 2) {
                 Image(
                     systemName: said.hasUndo
-                        ? "arrow.uturn.backward" : said.way != nil ? "arrow.right" : "exclamationmark.triangle.fill")
+                        ? "arrow.uturn.backward"
+                        : said.opensFirst
+                            ? Self.mark : said.way != nil ? "arrow.right" : "exclamationmark.triangle.fill")
                 if said.hasUndo { Text(verbatim: place.undo) }
             }
             .font(PlaceType.tag(slotType))
@@ -178,8 +187,9 @@ struct ClueBarSays: View {
         .disabled(said.isTooLate)
         .opacity(said.isTooLate ? 0.4 : 1)
         .standsWhileFocused(places, place)
-        .accessibilityLabel(Text(verbatim: said.way ?? (said.hasUndo ? place.undo : said.text)))
-        .accessibilityHint(Text(verbatim: said.hasButton ? said.text : ""))
+        .accessibilityLabel(
+            Text(verbatim: said.opensFirst ? said.text : said.way ?? (said.hasUndo ? place.undo : said.text)))
+        .accessibilityHint(Text(verbatim: said.hasButton && !said.opensFirst ? said.text : ""))
     }
 
     // MARK: - A finger on the words

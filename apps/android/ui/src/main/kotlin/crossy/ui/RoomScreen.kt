@@ -80,6 +80,7 @@ import crossy.store.RenderModel
 import crossy.store.SyncState
 import crossy.store.endgame.RoomOpening
 import crossy.ui.asks.width
+import crossy.ui.fullboard.FullBoardSays
 import crossy.ui.inplace.ClueBarSays
 import crossy.ui.inplace.DynamicClueBar
 import crossy.ui.inplace.Place
@@ -400,6 +401,7 @@ fun RoomScreen(
     }
     // The room's check vote, all of it (vote/RoomVote.kt).
     val checkVote = rememberRoomVote(store, geometry.playableCellCount, clueBar, haptics, reduceMotion, tell = ::announceVote, takeWords = ::goOnFromMessage)
+    FullBoardSays(store, geometry.playableCellCount, roomNotices, checkVote, ground)
     // The person did something in the room, a key, a square or a swipe: whatever stands over the clue makes way for it
     // (design/solve/ASKING.md A27).
     fun actInRoom() {
@@ -899,13 +901,10 @@ fun RoomScreen(
                 ),
                 firstFillAt = render.firstFillAt,
                 freezeAt = render.completedAt ?: render.abandonedAt,
-                // The confirm-time race resolves in layers (design R2): fullness re-derives from
-                // SEQUENCED state at the confirm tap (a teammate emptying a cell between render and
-                // confirm quietly falls back to the disabled row), and a server GRID_NOT_FULL stays
-                // silent (§11 non-fatal). The send is the store's intent (R1, no overlay entry).
                 // Multiplayer proposes a public vote, so the check control holds to propose (U3, D32);
-                // solo auto-passes and keeps the confirm. The grid-full gate re-derives at the propose
-                // moment (R2); a GRID_NOT_FULL / VOTE_PENDING answer is non-fatal and silent (§11).
+                // solo auto-passes and keeps the confirm. Whether the board is full is looked at again
+                // at the propose moment (R2, RoomVote.propose), and a GRID_NOT_FULL or VOTE_PENDING
+                // answer is non-fatal and silent (§11).
                 isSolo = render.isSoloRoom,
                 onCheckPuzzle = checkVote::propose,
                 onEndGame = { onEndGame?.invoke() },

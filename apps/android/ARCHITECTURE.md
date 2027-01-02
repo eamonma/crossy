@@ -256,10 +256,12 @@ is what lets token twins be snapshot-tested against the iOS/web values headlessl
 
 `RoomScreen` says where a room's features stand, and no more. Each feature has an owner in a file of its own. It is
 given what it needs by name, has all of the feature's state, decides, and can be driven in a test with no screen. One
-layer reads the owner and draws. Nine are out so far: the check vote (`vote/RoomVote.kt`, which `rememberRoomVote` ties
+layer reads the owner and draws. Ten are out so far: the check vote (`vote/RoomVote.kt`, which `rememberRoomVote` ties
 to the screen's life, and `VoteLayer`), reactions (`RoomReactions.kt`, with the fan in `VerbRow` and the stickers in
 `ReactionStickerLayer`), calls to the room (`RoomFlare.kt` and `FlareLayer.kt`, with the key in `VerbRow`), asking
-(`asks/RoomAsking.kt` and `AskLayer.kt`), Crosstopher on the board (`RoomWake.kt` with `BoardWakeLayer`), what a finish
+(`asks/RoomAsking.kt` and `AskLayer.kt`), the words about a full
+board that is wrong (`fullboard/`, whose rule `vectors/full-board/says.json` pins and whose line is the clue bar's),
+Crosstopher on the board (`RoomWake.kt` with `BoardWakeLayer`), what a finish
 offers its people (`crews/FinishStand.kt`, whose rows are `FinishOffer.kt`'s), what a finished room asks the server for
 (`FinishAnswers.kt`, which draws nothing), the finish itself (`RoomFinish.kt` and `FinishBloom.kt`) and the finished
 page (`FinishedPage.kt`, which is there only while the room is solved). What was asked, what waits and what was

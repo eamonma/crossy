@@ -715,3 +715,150 @@ describe("arriving, leaving and coming back", () => {
     expect(heard()).toBe(V.proposal({ name: "Leon" }));
   });
 });
+
+describe("a full board that is wrong (design/check-vote/UX.md U12)", () => {
+  const F = Copy.check.full;
+  const letter = (
+    cell: number,
+    value: string | null,
+    over: object = {},
+    by = "mara",
+  ): ServerMessage => ({
+    type: "cellSet",
+    seq: ++seq,
+    cell,
+    value,
+    by,
+    commandId: "theirs",
+    at: at(),
+    ...over,
+  });
+  const WRONG = { fullButWrong: true } as const;
+  const tray = () => document.querySelector("[data-place=tray]")!;
+  const line = () => tray().querySelector("[data-part=full-board]");
+  const small = () =>
+    tray().querySelector<HTMLButtonElement>("[data-full-board-small]");
+  const aloud = () =>
+    [...document.querySelectorAll("p.sr-only[aria-live=polite]")]
+      .map((p) => p.textContent)
+      .join("");
+  const nothingSaid = () => {
+    expect([line(), small(), aloud()]).toEqual([null, null, ""]);
+  };
+  const button = () => byText(Copy.check.action, line()!)[0]!;
+
+  it("says so over the reactions with the last letter, and aloud once, and Check puzzle asks the room", async () => {
+    await open({ empty: [0] });
+    nothingSaid();
+    await hear(letter(0, "B", WRONG));
+    expect(line()!.textContent).toContain(F.notRight);
+    expect(aloud()).toBe(F.notRight);
+    expect(overReactions()).toBe(false);
+    // INV-6: nothing of which squares, or how many.
+    expect(tray().textContent).not.toMatch(/\d/);
+    expect(marked()).toEqual([]);
+
+    // Held, as in the clock's door: a thumb that is typing asks nobody anything.
+    expect(button().textContent).toContain(Copy.check.hold.cue);
+    await pointer(button(), "pointerdown");
+    await wait(300);
+    await pointer(button(), "pointerup");
+    await wait(1_000);
+    expect(sent("checkPuzzle")).toEqual([]);
+    expect(line()).not.toBeNull();
+    await pointer(button(), "pointerdown");
+    await wait(700);
+    expect(sent("checkPuzzle")).toHaveLength(1);
+    // Another before the room has answered asks nothing.
+    expect(button().disabled).toBe(true);
+    await hear(opened("me"));
+    nothingSaid();
+    expect(overReactions()).toBe(true);
+    await hear(closed("failed", "REJECTED"));
+    await wait(5_000);
+    nothingSaid();
+  });
+
+  it("never flashes over a right board, however long the finish takes to come", async () => {
+    await open({ empty: [0] });
+    await hear(letter(0, "B"));
+    await wait(10_000);
+    nothingSaid();
+  });
+
+  it("waits for what this person typed, and is small once they go on", async () => {
+    await open({ empty: [0] });
+    await act(async () => store.placeLetter(1, "C"));
+    await hear(letter(0, "B", WRONG));
+    nothingSaid();
+    const mine = (frames.at(-1) as { commandId: string }).commandId;
+    await hear(letter(1, "C", { ...WRONG, commandId: mine }, "me"));
+    expect(line()).not.toBeNull();
+
+    grid().focus();
+    await type("ArrowDown");
+    expect(line()).toBeNull();
+    expect(small()!.getAttribute("aria-label")).toBe(F.notRight);
+    // It is read out as it comes, and not again for being small or whole.
+    expect(aloud()).toBe(F.notRight);
+    await press(small()!);
+    expect(line()).not.toBeNull();
+    expect(sent("checkPuzzle")).toEqual([]);
+  });
+
+  it("goes as this person clears a square, before the room has said so, and comes again for the next full board", async () => {
+    await open({ empty: [0] });
+    await hear(letter(0, "B", WRONG));
+    await act(async () => store.clearCell(3));
+    nothingSaid();
+    const mine = (frames.at(-1) as { commandId: string }).commandId;
+    await hear(letter(3, null, { commandId: mine }, "me"));
+    nothingSaid();
+    await hear(letter(3, "D", WRONG));
+    expect(line()).not.toBeNull();
+  });
+
+  it("goes with the letter that puts the board right, and the finish finds nothing to cover", async () => {
+    await open({ empty: [0] });
+    await hear(letter(0, "B", WRONG));
+    await hear(letter(0, "A"));
+    nothingSaid();
+  });
+
+  it("gives its place to a lost connection", async () => {
+    await open();
+    expect(line()).not.toBeNull();
+    await act(async () => store.connectionLost());
+    await wait(3_000);
+    expect(line()).toBeNull();
+    expect(tray().querySelector("[data-part=connection]")).not.toBeNull();
+  });
+
+  it("is not for somebody who only watches", async () => {
+    await open({ role: "spectator" });
+    nothingSaid();
+  });
+
+  it("asks at once with a screen reader's press, which cannot hold", async () => {
+    await open();
+    await press(button());
+    expect(sent("checkPuzzle")).toHaveLength(1);
+  });
+
+  it("asks somebody who is alone before it checks, and their keys go back to the board", async () => {
+    await open({ people: ALONE });
+    expect(button().textContent).not.toContain(Copy.check.hold.cue);
+    button().focus();
+    await press(button());
+    expect(sent("checkPuzzle")).toEqual([]);
+    const dialog = document.querySelector<HTMLElement>("[role=dialog]")!;
+    await press(byText(Copy.check.confirm.action, dialog)[0]!);
+    expect(sent("checkPuzzle")).toHaveLength(1);
+    await hear(opened("me", ["me"]));
+    await hear(closed("passed"), checked([3]));
+    await wait(500);
+    nothingSaid();
+    expect(marked()).toEqual([3]);
+    expect(document.activeElement).toBe(grid());
+  });
+});

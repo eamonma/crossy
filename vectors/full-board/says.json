@@ -1,0 +1,521 @@
+[
+  {
+    "name": "the last square is filled and the board is wrong",
+    "intent": "Said with the letter itself: nothing is waited for.",
+    "when": [
+      {
+        "status": "ongoing",
+        "full": false,
+        "lastLetter": false,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      },
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": true,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      }
+    ],
+    "then": [false, true]
+  },
+  {
+    "name": "the last square is filled and the board is right",
+    "intent": "The letter says nothing, so nothing is said before the finish comes, however long that takes.",
+    "when": [
+      {
+        "status": "ongoing",
+        "full": false,
+        "lastLetter": false,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      },
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": false,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      },
+      {
+        "status": "completed",
+        "full": true,
+        "lastLetter": false,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      }
+    ],
+    "then": [false, false, false]
+  },
+  {
+    "name": "it waits for what this person has typed",
+    "intent": "A letter of theirs is still on its way, and may be the one that is missing or the one that puts the board right.",
+    "when": [
+      {
+        "status": "ongoing",
+        "full": false,
+        "lastLetter": false,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      },
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": true,
+        "waiting": true,
+        "vote": false,
+        "marks": false
+      },
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": true,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      }
+    ],
+    "then": [false, false, true]
+  },
+  {
+    "name": "it stays while this person goes on typing",
+    "intent": "Once said, a letter on its way does not take it back.",
+    "when": [
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": true,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      },
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": true,
+        "waiting": true,
+        "vote": false,
+        "marks": false
+      },
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": true,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      }
+    ],
+    "then": [true, true, true]
+  },
+  {
+    "name": "it goes as soon as a square is cleared",
+    "intent": "The board is not full.",
+    "when": [
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": true,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      },
+      {
+        "status": "ongoing",
+        "full": false,
+        "lastLetter": false,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      }
+    ],
+    "then": [true, false]
+  },
+  {
+    "name": "it is said again once the board has been full anew",
+    "intent": "A square was emptied and filled, and the board is still wrong.",
+    "when": [
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": true,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      },
+      {
+        "status": "ongoing",
+        "full": false,
+        "lastLetter": false,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      },
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": true,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      }
+    ],
+    "then": [true, false, true]
+  },
+  {
+    "name": "it goes with the letter that puts the board right, before the finish",
+    "intent": "The finish has nothing to take away.",
+    "when": [
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": true,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      },
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": false,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      },
+      {
+        "status": "completed",
+        "full": true,
+        "lastLetter": false,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      }
+    ],
+    "then": [true, false, false]
+  },
+  {
+    "name": "coming into a room whose board is full",
+    "intent": "A snapshot carries no letter. A full board in a game that goes on is a wrong one.",
+    "when": [
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": null,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      }
+    ],
+    "then": [true]
+  },
+  {
+    "name": "coming into a finished room",
+    "intent": "The board is full because it is right.",
+    "when": [
+      {
+        "status": "completed",
+        "full": true,
+        "lastLetter": null,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      }
+    ],
+    "then": [false]
+  },
+  {
+    "name": "a board that became full while the connection was away",
+    "intent": "The snapshot has it full, and the person has not been told.",
+    "when": [
+      {
+        "status": "ongoing",
+        "full": false,
+        "lastLetter": false,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      },
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": null,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      }
+    ],
+    "then": [false, true]
+  },
+  {
+    "name": "a lost connection does not say it twice",
+    "intent": "It was said, and the vote that followed is over. The snapshot finds the same full board.",
+    "when": [
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": true,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      },
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": true,
+        "waiting": false,
+        "vote": true,
+        "marks": false
+      },
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": true,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      },
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": null,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      }
+    ],
+    "then": [true, false, false, false]
+  },
+  {
+    "name": "a vote takes its place, and it does not come back after",
+    "intent": "The room was asked, which is what it was for.",
+    "when": [
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": true,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      },
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": true,
+        "waiting": false,
+        "vote": true,
+        "marks": false
+      },
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": true,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      },
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": true,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      }
+    ],
+    "then": [true, false, false, false]
+  },
+  {
+    "name": "a board that fills while the room votes",
+    "intent": "A vote is open only on a full board, so this is a snapshot. Nothing is said over a vote, or after it.",
+    "when": [
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": null,
+        "waiting": false,
+        "vote": true,
+        "marks": false
+      },
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": null,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      }
+    ],
+    "then": [false, false]
+  },
+  {
+    "name": "marks of a check stand",
+    "intent": "The wrong squares are to be seen.",
+    "when": [
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": null,
+        "waiting": false,
+        "vote": false,
+        "marks": true
+      },
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": true,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      }
+    ],
+    "then": [false, false]
+  },
+  {
+    "name": "a letter changed after the check, and still wrong",
+    "intent": "Not at every correction: only once the board has been emptied of a letter.",
+    "when": [
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": true,
+        "waiting": false,
+        "vote": true,
+        "marks": false
+      },
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": true,
+        "waiting": false,
+        "vote": false,
+        "marks": true
+      },
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": true,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      },
+      {
+        "status": "ongoing",
+        "full": false,
+        "lastLetter": false,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      },
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": true,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      }
+    ],
+    "then": [false, false, false, false, true]
+  },
+  {
+    "name": "put away",
+    "intent": "The person is done with the words. Another letter on the full board brings nothing back, and a cleared square makes it new.",
+    "when": [
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": true,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      },
+      "putAway",
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": true,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      },
+      {
+        "status": "ongoing",
+        "full": false,
+        "lastLetter": false,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      },
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": true,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      }
+    ],
+    "then": [true, false, false, false, true]
+  },
+  {
+    "name": "an older server",
+    "intent": "No letter says anything of a full board, so nothing is said as it fills. A snapshot still knows.",
+    "when": [
+      {
+        "status": "ongoing",
+        "full": false,
+        "lastLetter": false,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      },
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": false,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      },
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": null,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      }
+    ],
+    "then": [false, false, true]
+  },
+  {
+    "name": "a host ends the game",
+    "intent": "Nothing is left to check.",
+    "when": [
+      {
+        "status": "ongoing",
+        "full": true,
+        "lastLetter": true,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      },
+      {
+        "status": "abandoned",
+        "full": true,
+        "lastLetter": true,
+        "waiting": false,
+        "vote": false,
+        "marks": false
+      }
+    ],
+    "then": [true, false]
+  }
+]

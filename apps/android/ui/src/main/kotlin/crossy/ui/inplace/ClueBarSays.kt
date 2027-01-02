@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -209,7 +210,9 @@ private fun Words(
             Box(Modifier.weight(1f).fillMaxHeight().padding(start = pad, end = if (said.hasButton || said.called != null) 0.dp else pad), contentAlignment = Alignment.CenterStart) {
                 FittedWords(said.text, clueType(type), ground.tokens.ink.toColor())
             }
-            if (said.hasButton) {
+            if (said.isHeld) {
+                PlaceHold(places, place, said, clueType(type), tagType(type), ground, Modifier.padding(start = 8.dp, end = 5.dp, top = 5.dp, bottom = 5.dp))
+            } else if (said.hasButton) {
                 PlaceUndo(places, place, said, clueType(type), Modifier.padding(end = 2.dp).widthIn(max = 140.dp))
             } else if (said.called != null) {
                 AwayFaces(said.called, type, ground, avatars, onFocus = { places.hold(place, it, Places.Hold.FOCUS) }, Modifier.padding(end = 6.dp)) { person ->
@@ -225,12 +228,12 @@ private fun Words(
 private fun Tile(places: Places, place: Place, said: PlaceMessage, bar: DynamicClueBar, type: SlotTypeScale, ground: GridGround) {
     val ink = ground.tokens.ink.toColor()
     val label = said.button(place)
-    val spoken = label?.let { "$it. ${said.text}" } ?: said.text
+    val spoken = label?.takeUnless { said.opensFirst }?.let { "$it. ${said.text}" } ?: said.text
     Column(
         Modifier.width(DynamicClueBar.SMALL).fillMaxHeight().clip(RoundedCornerShape(SLOT_CORNER_RADIUS.dp - 5.dp))
             .background(ink.copy(alpha = if (ground.isDark) 0.14f else 0.08f))
             .standsWhileFocused(places, place)
-            .clickable(enabled = !said.isTooLate, role = Role.Button) { if (said.hasButton) places.press(place) else bar.open(said) }
+            .clickable(enabled = !said.isTooLate, role = Role.Button) { if (said.hasButton && !said.opensFirst) places.press(place) else bar.open(said) }
             .semantics(mergeDescendants = true) { contentDescription = spoken }
             .alpha(if (said.isTooLate) 0.4f else 1f),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
@@ -238,6 +241,7 @@ private fun Tile(places: Places, place: Place, said: PlaceMessage, bar: DynamicC
         val side = Modifier.size((type.tag * 1.35f).dp)
         when {
             said.hasUndo -> UndoGlyph(ink, side)
+            said.opensFirst -> Icon(Icons.Outlined.CheckCircle, contentDescription = null, side, tint = ink)
             said.way != null -> Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, side, tint = ink)
             else -> Icon(Icons.Filled.Warning, contentDescription = null, side, tint = ink)
         }

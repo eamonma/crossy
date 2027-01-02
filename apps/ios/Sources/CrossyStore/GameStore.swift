@@ -187,6 +187,9 @@ public final class GameStore {
     public private(set) var checkedWrong: Set<Int> = []
     /// The game's total accepted checks; permanent, never reset (PROTOCOL.md §10).
     public private(set) var checkCount: Int = 0
+    /// Whether the last letter left the board full and wrong (PROTOCOL.md §6). Nil: no letter has come since
+    /// the last snapshot, which says it by its board and its status.
+    public private(set) var lastLetterFullButWrong: Bool?
     /// The open check vote (PROTOCOL.md §4, §10; D32), nil when none is open. Created by
     /// `checkVoteOpened`, updated by `checkVoteCast`, cleared by `checkVoteClosed`, and
     /// reconstructed wholesale from every snapshot so a reconnect mid-vote heals fully. The
@@ -882,6 +885,7 @@ public final class GameStore {
             onLiveFill?(event.cell, event.value != nil, filledBefore)
         }
         lastSetCell = event.cell
+        lastLetterFullButWrong = event.fullButWrong
         // The first fill's cellSet carries firstFillAt, so the shared timer starts on
         // the delta instead of waiting for the next snapshot (PROTOCOL.md §6; D15).
         // Set-once: only the first fill's frame carries it, and a stale or redelivered
@@ -929,6 +933,7 @@ public final class GameStore {
     private func applySnapshot(_ board: Board) {
         lastSetCell = nil
         finalCell = nil
+        lastLetterFullButWrong = nil
         seq = board.seq
         status = board.status
         firstFillAt = board.firstFillAt

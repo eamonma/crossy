@@ -62,6 +62,7 @@ import {
   useEndingShow,
 } from "../../art/ending/EndingProvider";
 import { proposalLine } from "../../ui/checkVote/voteView";
+import { useSays } from "../../ui/fullBoard/useSays";
 import { formatDuration, useRoomClockSeconds } from "../../ui/gameTime";
 import { Logo } from "../../ui/primitives";
 import { visibleCheckMarks } from "../../ui/roomActions";
@@ -189,6 +190,8 @@ export function PartyTv({
   );
   const reduced = useReducedMotion();
   const unit = useTvUnit();
+  // Said for as long as it is so: nobody at a TV can press anything (design/check-vote/UX.md U12).
+  const fullAndWrong = useSays(store, puzzle);
 
   // The room's quiet, from when this TV began watching (phase.ts): a stall waits longer on a
   // bigger grid, and only sustained typing hands the board back after one.
@@ -284,7 +287,7 @@ export function PartyTv({
   // Mid-solve: Roll call, or the open clues through a stall or while the room asks for them.
   const options = store.screenOptions;
   // An ending needs the board.
-  const mode = solveMode(phase, options.openClues && !waits);
+  const mode = solveMode(phase, options.openClues && !waits, fullAndWrong);
   // The open clues carry no board, so only the lobby and a stall dim it.
   const dim =
     phase === "lobby"
@@ -566,7 +569,9 @@ export function PartyTv({
       say={
         phase === "vote"
           ? proposalLine({ self: false, name: proposerName })
-          : null
+          : fullAndWrong
+            ? Copy.check.full.notRight
+            : null
       }
       joinCode={joinCode}
       stickers={

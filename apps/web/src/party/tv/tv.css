@@ -1393,6 +1393,11 @@
   transition: none !important;
   animation: none !important;
 }
+/* A letter put over another flashes as it does for whoever solves: a fade, which moves nothing. The flash
+   goes when its fade ends, so without one it would hide the letter for good. */
+.tv-solve[data-reduced] .conflict-flash {
+  animation: conflict-flash 300ms var(--ease-out) forwards !important;
+}
 
 /* ---- The screening as a Page (ScreeningPage.tsx; owner ruling 2026-12-19) ------------------
    The board on the left, the screening's side or Story's page for a shown word on the right, the

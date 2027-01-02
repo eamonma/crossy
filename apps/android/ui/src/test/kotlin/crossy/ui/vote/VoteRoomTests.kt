@@ -30,6 +30,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import crossy.protocol.Board
 import crossy.protocol.Cell
+import crossy.protocol.CellSetMessage
 import crossy.protocol.CheckVoteCastMessage
 import crossy.protocol.CheckVoteClosedMessage
 import crossy.protocol.CheckVoteOpenedMessage
@@ -67,11 +68,13 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -208,7 +211,8 @@ class VoteRoomTests {
         room(isFull = true)
         facts().performClick()
         step(1_000)
-        val check = compose.onNode(hasContentDescription(Copy.check.action))
+        // The room's facts have it, and behind them the words over the full board, whose own is a Button to TalkBack.
+        val check = compose.onNode(hasContentDescription(Copy.check.action) and SemanticsMatcher.keyNotDefined(SemanticsProperties.Role))
         check.performTouchInput { down(center) }
         step(300)
         check.performTouchInput { up() }
@@ -790,6 +794,172 @@ class VoteRoomTests {
         text(Copy.check.vote.ended(reason = "rejected")).assertDoesNotExist()
     }
 
+    // MARK: A full board that is wrong (UX.md U12)
+
+    @Test
+    fun theLastLetterSaysTheBoardIsWrong_andCheckPuzzleAsksTheRoom_andAVoteTakesItsPlace() {
+        room()
+        fill(except = 8)
+        step(300)
+        text(FULL).assertDoesNotExist()
+        place(8, "B", isWrong = true)
+        step(600)
+        text(FULL).assertExists()
+        assertEquals("said once", listOf(FULL), announced)
+        check().performTouchInput { down(center) }
+        step(700)
+        assertEquals(1, proposals())
+        step(400)
+        text(FULL).assertDoesNotExist()
+        close(open(by = "me"), "failed", "REJECTED")
+        step(6_000)
+        text(FULL).assertDoesNotExist()
+    }
+
+    @Test
+    fun aShortPressBesideTheWordsAsksNobody_andTheWordsStay() {
+        room(isFull = true)
+        check().performClick()
+        step(1_000)
+        assertEquals(0, proposals())
+        text(FULL).assertExists()
+        check().performTouchInput { down(center) }
+        step(500)
+        check().performTouchInput { up() }
+        step(1_000)
+        assertEquals("let go before it filled", 0, proposals())
+        text(FULL).assertExists()
+    }
+
+    @Test
+    fun aScreenReadersOnePressAsksTheRoom() {
+        room(isFull = true)
+        check().performSemanticsAction(SemanticsActions.OnClick)
+        step(300)
+        assertEquals(1, proposals())
+    }
+
+    @Test
+    fun theButtonIsHeldOnlyWhileThereIsSomebodyToAsk() {
+        room(2, isFull = true)
+        receive(ServerMessage.PlayerDisconnected(PlayerDisconnectedMessage(people[1].first)))
+        step(600)
+        text(Copy.check.action).performClick()
+        step(600)
+        assertEquals(0, proposals())
+        compose.onNode(hasText(Copy.check.confirm.title)).assertExists()
+        assertEquals("the same words, and not said again", listOf(FULL), announced)
+    }
+
+    @Test
+    fun aRightBoardSaysNothing_howeverLongTheFinishTakes() {
+        room()
+        fill(except = 8)
+        place(8, "B")
+        step(10_000)
+        text(FULL).assertDoesNotExist()
+    }
+
+    @Test
+    fun aKeyGivesTheClueBack_andTheSmallOneOpensTheWords_andAsksNothing() {
+        room()
+        fill(except = 8)
+        place(8, "B", isWrong = true)
+        step(600)
+        letter("Q").performClick()
+        step(600)
+        text(FULL).assertDoesNotExist()
+        button(FULL).performClick()
+        step(600)
+        text(FULL).assertExists()
+        assertEquals(0, proposals())
+    }
+
+    /** Before the room has said so. */
+    @Test
+    fun aSquareClearedHereTakesTheWordsAway_andTheNextFullBoardSaysThemAgain() {
+        room()
+        fill(except = 8)
+        place(8, "B", isWrong = true)
+        step(600)
+        compose.runOnIdle { store.clearCell(8, commandId = "mine") }
+        step(600)
+        text(FULL).assertDoesNotExist()
+        place(8, null, by = "me", id = "mine")
+        place(8, "C", isWrong = true)
+        step(600)
+        text(FULL).assertExists()
+        place(8, "D")
+        step(600)
+        text(FULL).assertDoesNotExist()
+    }
+
+    @Test
+    fun somebodyAloneIsAskedBeforeTheCheck() {
+        room(1, isFull = true)
+        text(FULL).assertExists()
+        text(Copy.check.action).performClick()
+        step(600)
+        assertEquals(0, proposals())
+        compose.onNode(hasText(Copy.check.confirm.title)).assertExists()
+        compose.onNode(hasText(Copy.check.confirm.action)).performClick()
+        step(600)
+        assertEquals(1, proposals())
+    }
+
+    @Test
+    fun whoeverOnlyWatchesIsNotTold() {
+        room(isFull = true, seat = SeatRole.SPECTATOR)
+        text(FULL).assertDoesNotExist()
+    }
+
+    /** For a person to look at, where FULL_BOARD_PICTURES names a folder. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun pictures() {
+        val folder = System.getenv("FULL_BOARD_PICTURES")
+        assumeTrue(folder != null)
+        for ((name, phone, text) in listOf(
+            Triple("large-day", "w411dp-h860dp-notnight-xhdpi", 1f), Triple("large-night", "w411dp-h860dp-night-xhdpi", 1f),
+            Triple("small-day", "w320dp-h640dp-notnight-xhdpi", 1f), Triple("large-largest", "w411dp-h860dp-notnight-xhdpi", 2f),
+            Triple("small-largest", "w320dp-h640dp-notnight-xhdpi", 2f),
+        )) {
+            RuntimeEnvironment.setQualifiers(phone)
+            RuntimeEnvironment.setFontScale(text)
+            room()
+            fill(except = 8)
+            step(1_000)
+            picture(folder, "$name-before")
+            place(8, "B", isWrong = true)
+            step(1_500)
+            picture(folder, "$name-says")
+            check().performTouchInput { down(center) }
+            step(330)
+            picture(folder, "$name-held")
+            check().performTouchInput { up() }
+            step(300)
+            letter("Q").performClick()
+            step(1_500)
+            picture(folder, "$name-small")
+            scenario?.close()
+            compose.mainClock.autoAdvance = true
+        }
+    }
+
+    private fun picture(folder: String, name: String) = scenario!!.onActivity {
+        val view = it.findViewById<View>(android.R.id.content)
+        val drawn = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { to -> view.draw(Canvas(to)) }
+        java.io.File(folder, "$name.png").outputStream().use { to -> drawn.compress(Bitmap.CompressFormat.PNG, 100, to) }
+    }
+
+    /** Check puzzle beside the words, where it is held. */
+    private fun check() = button(Copy.check.action)
+
+    private fun place(cell: Int, value: String?, isWrong: Boolean = false, by: String = "leon", id: String = "theirs") =
+        receive(ServerMessage.CellSet(CellSetMessage(next(), cell, value, by, id, time(0.0), fullButWrong = isWrong)))
+
+    private fun fill(except: Int) = (0 until 9).filter { it != except }.forEach { place(it, "A") }
+
     // MARK: Harness
 
     private val people get() = VoteSample.people
@@ -804,12 +974,19 @@ class VoteRoomTests {
         override fun keyTick() = Unit
     }
 
-    private fun room(count: Int = 3, vote: CheckVoteSnapshot? = null, isFull: Boolean = false) {
+    private var seat = SeatRole.HOST
+
+    /** What the clue bar's messages told a screen reader. */
+    private val announced = mutableListOf<String>()
+
+    private fun room(count: Int = 3, vote: CheckVoteSnapshot? = null, isFull: Boolean = false, seat: SeatRole = SeatRole.HOST) {
+        this.seat = seat
         this.count = count
         this.isFull = isFull
         seq = vote?.openedSeq ?: 1
         store = GameStore().also { it.receive(ServerMessage.Welcome(welcomeMessage(vote))) }
-        notices = RoomNoticeModel(Places(scope), "g1")
+        announced.clear()
+        notices = RoomNoticeModel(Places(scope, announce = { announced += it }), "g1")
         scenario = ActivityScenario.launch(ComponentActivity::class.java).onActivity {
             it.setContent { RoomScreen(store, AskSample.puzzle, "Voting", notices = notices, supportsRoomCheck = true, haptics = hand) }
         }
@@ -819,10 +996,10 @@ class VoteRoomTests {
     }
 
     private fun welcomeMessage(vote: CheckVoteSnapshot?) = WelcomeMessage(
-        1, WelcomeMessage.SelfIdentity("me", SeatRole.HOST),
+        1, WelcomeMessage.SelfIdentity("me", seat),
         Board(
             seq = seq, status = GameStatus.ONGOING, firstFillAt = null, completedAt = null, abandonedAt = null, cells = List(9) { if (isFull) Cell("A", "leon") else Cell(null, null) }, checkedWrongCells = emptyList(), checkCount = 0,
-            participants = people.take(count).mapIndexed { i, (id, name) -> Participant(id, name, RoomColour.wire(i % 12), if (i == 0) SeatRole.HOST else SeatRole.SOLVER, connected = true) },
+            participants = people.take(count).mapIndexed { i, (id, name) -> Participant(id, name, RoomColour.wire(i % 12), if (i == 0) seat else SeatRole.SOLVER, connected = true) },
             cursors = emptyList(), recentCommandIds = emptyList(), stats = null, checkVote = vote,
         ),
     )
@@ -932,6 +1109,7 @@ class VoteRoomTests {
 
     private companion object {
         const val MARA = "Mara Lindqvist-Hughes"
+        val FULL get() = Copy.check.full.notRight
         const val INVITING = "Inviting Sunday crew"
         val VOTES = setOf(SolveHaptic.VOTE_OPENED, SolveHaptic.VOTE_BALLOT, SolveHaptic.VOTE_PASSED, SolveHaptic.VOTE_FAILED, SolveHaptic.CHECK_LANDED)
         val CHECK get() = Copy.check.vote.checkIt

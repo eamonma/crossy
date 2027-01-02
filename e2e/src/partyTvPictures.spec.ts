@@ -5,7 +5,8 @@
 //     and with no picture, or one that failed, the face is its colour and initial, the same size;
 //   - each way a face in the strip is lit keeps its look over a picture (strip.ts Glow);
 //   - during a check vote, a face still to vote is its initial in a dashed ring, its picture away until
-//     its person votes.
+//     its person votes;
+//   - with reduced motion, a letter put over another is seen once its flash is over.
 //
 // With TV_STILLS set to a folder, each state is captured at 1920 by 1080, with pictures and with none.
 
@@ -259,5 +260,30 @@ test("a face still to vote is its initial in a dashed ring, and its picture come
   );
   await votes("Eve", "keep");
   await expect(rollFace(page, "Eve").locator("img")).toBeVisible();
+  await page.close();
+});
+
+test("PROTOCOL.md section 8: with reduced motion the flash of a letter put over another goes, and the letter is seen", async () => {
+  const page = await tv("vote");
+  await page.evaluate(
+    () =>
+      new Promise<void>((seen) => {
+        new MutationObserver((_, all) => {
+          if (!document.querySelector(".conflict-flash")) return;
+          all.disconnect();
+          seen();
+        }).observe(document.body, { childList: true, subtree: true });
+        (window as Lab).partyTvLab!.receive({
+          type: "cellSet",
+          seq: 11,
+          cell: 0,
+          value: "Q",
+          by: "eve",
+          commandId: "eve-2",
+          at: new Date().toISOString(),
+        });
+      }),
+  );
+  await expect(page.locator(".conflict-flash")).toHaveCount(0);
   await page.close();
 });

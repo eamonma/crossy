@@ -58,6 +58,16 @@ messages:
         text: Proposes a check for the room.
         why: On iOS this is a VoiceOver hint, which describes the result in the third person and ends with a full stop, per Apple's guidelines.
 
+  # A full board that is wrong: said once, by itself, to somebody who is solving. design/check-vote/UX.md U12
+
+  check.full.notRight:
+    text: The board is full, but something isn't right
+    note: Shown once when the last square is filled and the puzzle isn't solved. Check puzzle (check.action) is the button beside the sentence. Says nothing of which squares are wrong or how many. Also spoken. On web over the reactions, on iOS and Android in the clue bar.
+  check.full.short:
+    text: Something isn't right
+    platforms: [web]
+    note: The same where there is no room for the whole sentence, as on a narrow phone with large text. A screen reader is always read the whole sentence.
+
   # Checking alone: the confirmation
 
   check.confirm.title:

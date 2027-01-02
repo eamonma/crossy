@@ -250,7 +250,8 @@ class OpensFinishedTests {
                 1, WelcomeMessage.SelfIdentity("ann", SeatRole.HOST),
                 Board(
                     seq = 1, status = status, firstFillAt = "2026-12-20T20:00:00.000Z", completedAt = AT.takeIf { done }, abandonedAt = null,
-                    cells = List(9) { Cell("A", if (it < 4) "ann" else "bo") }, checkedWrongCells = emptyList(), checkCount = 0,
+                    // A room that is still being solved has a square to fill.
+                    cells = List(9) { if (done || it > 0) Cell("A", if (it < 4) "ann" else "bo") else Cell(null, null) }, checkedWrongCells = emptyList(), checkCount = 0,
                     participants = named().map { it.copy(connected = true) }, cursors = emptyList(), recentCommandIds = emptyList(), stats = null,
                 ),
             ),

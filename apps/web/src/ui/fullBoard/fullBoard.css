@@ -1,0 +1,4 @@
+/* As narrow as the sentence can be in two small lines. With less room the line says it shorter. */
+.full-board-two {
+  min-width: 8.5rem;
+}

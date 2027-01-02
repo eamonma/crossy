@@ -562,6 +562,18 @@ export const check = {
      */
     spoken: "Asks the room to check the puzzle. With a keyboard, hold Enter or Space.",
   },
+  full: {
+    /**
+     * The board is full, but something isn't right
+     * Note: Shown once when the last square is filled and the puzzle isn't solved. Check puzzle (check.action) is the button beside the sentence. Says nothing of which squares are wrong or how many. Also spoken. On web over the reactions, on iOS and Android in the clue bar.
+     */
+    notRight: "The board is full, but something isn’t right",
+    /**
+     * Something isn't right
+     * Note: The same where there is no room for the whole sentence, as on a narrow phone with large text. A screen reader is always read the whole sentence.
+     */
+    short: "Something isn’t right",
+  },
   confirm: {
     /**
      * Check the puzzle for everyone?

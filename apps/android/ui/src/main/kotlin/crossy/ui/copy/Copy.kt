@@ -418,6 +418,14 @@ object Copy {
          */
         val propose: String get() = CopyRuntime.string(R.string.check_propose)
 
+        object full {
+            /**
+             * The board is full, but something isn't right
+             * Note: Shown once when the last square is filled and the puzzle isn't solved. Check puzzle (check.action) is the button beside the sentence. Says nothing of which squares are wrong or how many. Also spoken. On web over the reactions, on iOS and Android in the clue bar.
+             */
+            val notRight: String get() = CopyRuntime.string(R.string.check_full_not_right)
+        }
+
         object confirm {
             /**
              * Check the puzzle for everyone?

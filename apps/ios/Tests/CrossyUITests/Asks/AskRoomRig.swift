@@ -179,6 +179,21 @@
             return self
         }
 
+        /// A finger put down on the room, moved or taken off it.
+        func finger(_ type: NSEvent.EventType, at point: CGPoint) {
+            let event = NSEvent.mouseEvent(
+                with: type, location: CGPoint(x: point.x, y: phone.size.height - point.y), modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+                eventNumber: 0, clickCount: 1, pressure: type == .leftMouseUp ? 0 : 1)
+            guard let event else { return }
+            // Behind everything and off every screen: a window that was never put up hears no finger.
+            if !window.isVisible {
+                window.setFrameOrigin(CGPoint(x: -20_000, y: -20_000))
+                window.orderBack(nil)
+            }
+            window.sendEvent(event)
+        }
+
         func frame() async {
             try? await Task.sleep(for: .milliseconds(16))
             host.layoutSubtreeIfNeeded()

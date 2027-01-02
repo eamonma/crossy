@@ -11,6 +11,7 @@
 // ignored you (the fill used to snap straight back). It resets on unmount (the vote opened) or after
 // a short fallback window (a proposal that never echoed).
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Copy } from "@crossy/copy/web";
 
 const HOLD_MS = 600;
@@ -20,6 +21,8 @@ export function HoldButton({
   onComplete,
   disabled = false,
   label,
+  face,
+  cue = "beside",
   className = "",
   holdMs = HOLD_MS,
 }: {
@@ -28,6 +31,10 @@ export function HoldButton({
   /** The resting label, which is also the accessible name: Voice Control answers to what it sees
    * (ACCESSIBILITY.md A7). What a press does, and that a key is held, is the description. */
   label: string;
+  /** What is seen in place of the label. */
+  face?: ReactNode;
+  /** Where Hold stands: at the button's end, or on a line of its own under the label where room is short. */
+  cue?: "beside" | "under";
   className?: string;
   holdMs?: number;
 }) {
@@ -91,7 +98,9 @@ export function HoldButton({
       aria-description={Copy.check.hold.spoken}
       title={Copy.check.hold.tooltip}
 
-      className={`hold-btn relative isolate inline-flex h-[1.75rem] items-center gap-2 overflow-hidden rounded-3 border border-border bg-secondary px-3 text-caption font-medium text-text disabled:opacity-50 ${className}`}
+      className={`hold-btn relative isolate inline-flex items-center overflow-hidden rounded-3 border border-border bg-secondary px-3 text-caption font-medium text-text disabled:opacity-50 ${
+        cue === "under" ? "flex-col py-0.75" : "h-[1.75rem] gap-2"
+      } ${className}`}
       style={{ ["--hold-ms" as string]: `${holdMs}ms` }}
       onPointerDown={(e) => {
         // Primary button / touch only; keep the press even if the pointer wanders a little.
@@ -132,8 +141,10 @@ export function HoldButton({
         className="hold-fill absolute inset-0 -z-10 bg-gold-8"
       />
       {/* The label is in the middle while there is room for as much on its left as Hold takes. */}
-      <span className="flex-1" />
-      <span className="shrink-0 whitespace-nowrap">{label}</span>
+      {cue === "beside" && <span className="flex-1" />}
+      <span className="flex min-h-4 shrink-0 items-center whitespace-nowrap">
+        {face ?? label}
+      </span>
       {/* For the eye: a screen reader has the description. A button that is off says why under it. */}
       <span aria-hidden className="flex-1 text-right text-text-muted">
         {!disabled && Copy.check.hold.cue}
