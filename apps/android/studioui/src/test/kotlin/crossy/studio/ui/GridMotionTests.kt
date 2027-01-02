@@ -88,6 +88,62 @@ class GridMotionTests {
         assertFalse('.' in puzzle.letters)
     }
 
+    /** The letters go into the puzzle ahead of what was pressed, which is done to them, and the grid stops playing. */
+    private fun whileTheyArrive(press: DeskPress, holds: (before: String, after: String) -> Unit) = onGrid { puzzle, motion ->
+        puzzle.type("C")
+        motion.search(puzzle)
+        val found = "C" + puzzle.story(0)!!.let { story ->
+            FillPlay(3, emptySet()).run {
+                tell(story)
+                GridScene(9).also(::jump).letter.drop(1).joinToString("")
+            }
+        }
+        repeat(3) { motion.step(16f) }
+        assertEquals("C........", puzzle.letters, "they are still on their way")
+        puzzle.pressed(press)
+        motion.hear(puzzle.state.value)
+        repeat(300) { motion.step(16f) }
+        holds(found, puzzle.letters)
+        assertEquals(puzzle.letters, motion.shown())
+        assertFalse(motion.isAwake)
+    }
+
+    @Test
+    fun aLetterTypedWhileTheyArriveIsInTheGridWithAllOfThem() = whileTheyArrive(DeskPress.key("Z")) { found, letters ->
+        assertEquals(found.replaceRange(1, 2, "Z"), letters)
+    }
+
+    @Test
+    fun undoWhileTheyArriveTakesAllOfThemBack() = whileTheyArrive(DeskPress.command("history.undo")) { _, letters ->
+        assertEquals("C........", letters)
+    }
+
+    @Test
+    fun backspaceWhileTheyArriveTakesOutTheLetterInHandAndNoOther() = whileTheyArrive(DeskPress.key("Backspace")) { found, letters ->
+        assertEquals(found.replaceRange(1, 2, "."), letters)
+    }
+
+    @Test
+    fun stopWhileTheyArrivePutsThemAllIn() = whileTheyArrive(DeskPress.command("autofill.stop")) { found, letters -> assertEquals(found, letters) }
+
+    /** To look at another entry changes nothing, and they go on arriving. */
+    @Test
+    fun anotherEntryInHandLeavesThemOnTheirWay() = onGrid { puzzle, motion ->
+        motion.search(puzzle)
+        repeat(3) { motion.step(16f) }
+        puzzle.pressed(DeskPress.nextEntry())
+        motion.hear(puzzle.state.value)
+        assertEquals("........." to true, puzzle.letters to motion.isAwake)
+        var frames = 0
+        while (motion.isAwake && frames++ < 1_000) {
+            motion.step(16f)
+            puzzle.settle()
+            motion.hear(puzzle.state.value)
+        }
+        assertFalse('.' in puzzle.letters)
+        assertEquals(puzzle.letters, motion.shown())
+    }
+
     /** A letter typed by hand is there at the press. One that is accepted only darkens. */
     @Test
     fun whatAMakerTypesIsThereAtOnce() = onGrid { puzzle, motion ->

@@ -58,7 +58,7 @@ internal class FillPlay(private val cols: Int, private val own: Set<Int>) {
         at = steps.size
     }
 
-    /** The search is over: what is left is played in a time that grows with the letters in it. */
+    /** The search is over: what is left is played, and takes longer the more letters there are. */
     fun finish() {
         val left = settled.count { it >= at }
         dueFrom = at

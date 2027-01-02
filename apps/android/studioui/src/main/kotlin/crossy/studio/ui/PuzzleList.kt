@@ -1,5 +1,8 @@
 package crossy.studio.ui
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +13,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -43,9 +48,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -76,6 +86,9 @@ internal fun PuzzleList(home: StudioHome, paint: StudioPaint, onPuzzle: (String)
         }
     }
 
+    val list = rememberLazyListState()
+    var barHeight by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
         Modifier.nestedScroll(scroll.nestedScrollConnection),
@@ -95,7 +108,7 @@ internal fun PuzzleList(home: StudioHome, paint: StudioPaint, onPuzzle: (String)
                 Text(Copy.studio.list.new, Modifier.padding(start = 12.dp))
             }
         },
-        snackbarHost = { Snacks(snacks, paint) },
+        snackbarHost = { Snacks(snacks, paint, Modifier.onSizeChanged { with(density) { barHeight = it.height.toDp() } }) },
         containerColor = paint.canvas,
     ) { inside ->
         PullToRefreshBox(
@@ -109,7 +122,7 @@ internal fun PuzzleList(home: StudioHome, paint: StudioPaint, onPuzzle: (String)
             },
             Modifier.fillMaxSize().padding(top = inside.calculateTopPadding()),
         ) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = inside.calculateBottomPadding() + UNDER_BUTTON)) {
+            LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = inside.calculateBottomPadding() + UNDER_BUTTON)) {
                 items(listing.kept, key = { it.id }) { puzzle ->
                     PuzzleRow(
                         puzzle, paint, { onPuzzle(puzzle.id) }, { delete(puzzle) },
@@ -126,21 +139,35 @@ internal fun PuzzleList(home: StudioHome, paint: StudioPaint, onPuzzle: (String)
                     item { Text(Copy.studio.list.kept, Modifier.padding(16.dp), color = paint.quiet, fontSize = 14.sp) }
                 }
             }
-            if (listing.isRead && listing.kept.isEmpty()) {
-                // What to do stands at the button that does it.
-                Column(
-                    Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = inside.calculateBottomPadding() + UNDER_BUTTON),
-                    horizontalAlignment = Alignment.End,
-                ) {
-                    Text(Copy.studioPhone.list.empty, color = paint.quiet, fontSize = 15.sp)
-                    Text(Copy.studio.start.word, color = paint.ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-                }
-            }
+            if (listing.isRead && listing.kept.isEmpty()) NoPuzzles(list, paint, foot = inside.calculateBottomPadding() + UNDER_BUTTON, barHeight)
         }
     }
     if (isCreating) NewPuzzleSheet(home, paint, { isCreating = false }) {
         isCreating = false
         onPuzzle(it)
+    }
+}
+
+/**
+ * What to do stands at the button that does it, and makes way at once for the bar that says a puzzle was deleted. A low screen in
+ * large text has no room between that bar and the list, and then these words wait until the bar is gone.
+ */
+@Composable
+private fun NoPuzzles(list: LazyListState, paint: StudioPaint, foot: Dp, barHeight: Dp) {
+    val raised by animateDpAsState(barHeight, if (barHeight > BAR_GAP) snap() else spring())
+    Layout({
+        Column(horizontalAlignment = Alignment.End) {
+            Text(Copy.studioPhone.list.empty, color = paint.quiet, fontSize = 15.sp)
+            Text(Copy.studio.start.word, color = paint.ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End)
+        }
+    }, Modifier.fillMaxSize()) { content, room ->
+        val side = 20.dp.roundToPx()
+        val words = content.single().measure(room.copy(minWidth = 0, maxWidth = room.maxWidth - side * 2, minHeight = 0))
+        layout(room.maxWidth, room.maxHeight) {
+            val top = room.maxHeight - (foot + raised).roundToPx() - words.height
+            val listEnd = list.layoutInfo.visibleItemsInfo.lastOrNull()?.run { offset + size } ?: 0
+            if (top >= listEnd) words.placeRelative(room.maxWidth - side - words.width, top)
+        }
     }
 }
 
@@ -194,9 +221,10 @@ internal fun PuzzleFace(puzzle: ShownPuzzle, paint: StudioPaint, modifier: Modif
 
 /** What just happened, in the app's own ink. It stands clear of the button under it. */
 @Composable
-internal fun Snacks(snacks: SnackbarHostState, paint: StudioPaint) = SnackbarHost(snacks, Modifier.padding(bottom = 10.dp)) {
+internal fun Snacks(snacks: SnackbarHostState, paint: StudioPaint, modifier: Modifier = Modifier) = SnackbarHost(snacks, modifier.padding(bottom = BAR_GAP)) {
     Snackbar(it, containerColor = paint.ink, contentColor = paint.canvas, actionColor = paint.canvas)
 }
+private val BAR_GAP = 10.dp
 
 /** As a room's card draws one: a row of text for each row, with # for a black square. */
 private fun PuzzleSummary.mask(): List<String> {

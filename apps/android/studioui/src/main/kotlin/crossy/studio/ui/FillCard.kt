@@ -124,7 +124,7 @@ private fun Line(text: String, color: Color, modifier: Modifier = Modifier) =
 private val DeskState.standing: DeskSaying? get() = says.firstOrNull { it.kind == DeskSaying.Kind.NOW && it.way != null }
 
 /** It ended, and what it found is on its way into the grid. */
-private val DeskAutofill.Run.isArriving: Boolean get() = status == DeskAutofill.Run.Status.ENDED && !placed
+internal val DeskAutofill.Run.isArriving: Boolean get() = status == DeskAutofill.Run.Status.ENDED && !placed
 
 /** Its letters are in, if it had any, and the grid is as it left it. */
 private val DeskAutofill.Run.hasEnded: Boolean get() = status == DeskAutofill.Run.Status.ENDED && placed && !stale

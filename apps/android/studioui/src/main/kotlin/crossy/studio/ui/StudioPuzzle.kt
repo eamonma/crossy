@@ -80,6 +80,7 @@ class StudioPuzzle internal constructor(
 
     /** News is about what was just done, so it goes at the press after. */
     fun press(press: DeskPress) {
+        if (press.isKey) placeWaiting()
         val old = desk.state.value.says.filter { it.kind == DeskSaying.Kind.NEWS }
         desk.press(press)
         old.forEach { desk.press(DeskPress.dismiss(it.key)) }
@@ -92,6 +93,7 @@ class StudioPuzzle internal constructor(
 
     /** As `press`. What was refused, in words; null when it was done, or there is no desk to ask, which the state says. */
     suspend fun pressed(press: DeskPress): String? = try {
+        if (press.isKey) placeWaiting()
         desk.pressed(press).refused
     } catch (_: NoEngine) {
         null
@@ -114,7 +116,10 @@ class StudioPuzzle internal constructor(
     /** The letters a search found are in the grid on screen, and are the puzzle's now. */
     internal fun placed() = desk.press(DeskPress.placed())
 
-    /** They wait to be seen, and with nobody to see them there is nothing to wait for. */
+    /**
+     * They wait to be seen. With nobody looking they go in at once, and so they do at a key: a key is for the letters on screen,
+     * and Backspace has to find the one it is pressed for.
+     */
     private fun placeWaiting() {
         val run = desk.state.value.autofill?.run ?: return
         if (run.status == DeskAutofill.Run.Status.ENDED && !run.placed) placed()
