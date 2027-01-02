@@ -1026,7 +1026,7 @@ public struct SolveScreen: View {
                 default: pen.finish()
                 }
             }
-            .onChange(of: chrome.penRequest) { _, _ in pen.rehearse(chrome.penScript) }
+            .onChange(of: chrome.penRequest) { _, _ in pen.rehearse(chrome.penScript) { chrome.penDone += 1 } }
     }
 
     /// The window has a layout, and the room is not yet its story, which is the same in both.

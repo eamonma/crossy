@@ -12,7 +12,7 @@ struct PenScript: Equatable {
 }
 
 extension BoardPen {
-    func rehearse(_ script: [PenScript]) {
+    func rehearse(_ script: [PenScript], done: @escaping @MainActor () -> Void = {}) {
         Task {
             for (at, one) in script.enumerated() {
                 let corner = (x: Double(one.cell % max(1, cols)), y: Double(one.cell / max(1, cols)))
@@ -31,8 +31,9 @@ extension BoardPen {
                     draw(whole, .lifted)
                     goesUp(at: ProcessInfo.processInfo.systemUptime, wasPress: false)
                 }
-                try? await Task.sleep(for: .milliseconds(150))
+                if at + 1 < script.count { try? await Task.sleep(for: .milliseconds(150)) }
             }
+            done()
         }
     }
 
