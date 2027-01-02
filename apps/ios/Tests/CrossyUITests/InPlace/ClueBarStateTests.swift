@@ -8,8 +8,8 @@ import XCTest
 final class ClueBarStateTests: XCTestCase {
     private let bar = ClueBarState()
 
-    private func said(_ id: Int = 1, undo: Bool = false, fails: Bool = false) -> PlaceMessage {
-        PlaceMessage(id: id, text: "Said", hasUndo: undo, isFailure: fails)
+    private func said(_ id: Int = 1, undo: Bool = false, fails: Bool = false, way: String? = nil) -> PlaceMessage {
+        PlaceMessage(id: id, text: "Said", hasUndo: undo, isFailure: fails, way: way)
     }
 
     func testTheNextKeyGivesTheClueBack_andWordsWithNothingToPressAreOver() {
@@ -18,8 +18,8 @@ final class ClueBarStateTests: XCTestCase {
         XCTAssertTrue(bar.goOn(from: said()))
     }
 
-    func testAnUndoAndAFailureStaySmallAtTheEnd() {
-        for one in [said(undo: true), said(fails: true)] {
+    func testAButtonAndAFailureStaySmallAtTheEnd() {
+        for one in [said(undo: true), said(fails: true), said(way: "Puzzles")] {
             bar.stand(one)
             XCTAssertFalse(bar.goOn(from: one))
             XCTAssertFalse(bar.isSaying, "whoever types has their clue")

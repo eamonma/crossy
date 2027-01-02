@@ -6,6 +6,7 @@
 // URI is delivered into OAuthRedirects exactly once per intent. The other routes (the invite, the
 // magic-link confirm, the play hand-off) ride the same once-per-intent discipline through
 // DeepLinkRouter into PendingLinks; the two lanes never collide (the router excludes the auth host).
+// A puzzle file from another app comes the same way, and is no link (OpenedFiles).
 
 package crossy.app
 
@@ -16,6 +17,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import crossy.api.TurnstileMintPolicy
+import crossy.app.files.ContentFile
+import crossy.app.files.OpenedFiles
 import crossy.app.liveroom.LiveRoomPress
 import crossy.app.liveroom.LiveRoomsInApp
 import crossy.app.notifications.AskPress
@@ -78,6 +81,7 @@ class MainActivity : ComponentActivity() {
                 session = session, factory = factory, redirects = redirects, pendingLinks = pendingLinks,
                 phone = NotificationsInApp(app.notifications, app.phone),
                 away = LiveRoomsInApp(app.liveRooms, app.liveRoomPhone),
+                files = app.files,
                 pictures = app.pictures,
             )
         }
@@ -110,11 +114,21 @@ class MainActivity : ComponentActivity() {
      *  the URI: an invite carries a code, a magic link, a crew's link or a waiting room's a token (type-only logging, the
      *  standing policy). */
     private fun dispatchDeepLink(intent: Intent?) {
+        if (openFiles(intent)) return
         InvitationPress.of(intent)?.let { app.notifications.pressed(it) }
         AskPress.of(intent)?.let { app.notifications.pressed(it) }
         LiveRoomPress.of(intent)?.let { app.liveRooms.pressed(it) }
         deliverAuthRedirect(intent)
         deliverPendingLink(intent)
+    }
+
+    /** Start reading the files an intent brings, if it does, while they are lent, and lead to where they are added. */
+    private fun openFiles(intent: Intent?): Boolean {
+        val opened = OpenedFiles.of(intent, this)
+        if (opened.isEmpty()) return false
+        app.files.open(opened.map { ContentFile(it, app) })
+        pendingLinks.deliverFiles()
+        return true
     }
 
     /** Deliver an OAuth callback URI into [redirects], and nothing else: the launcher intent has

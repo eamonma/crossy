@@ -1,7 +1,7 @@
 # Create: starting a game. The web's New game page (the puzzle, the ways to add one, the room's name)
-# and its sign-in gate, the Android screen for starting a game from an uploaded puzzle, and why
-# starting a game or adding a puzzle failed, which the puzzle library's New game buttons on iOS and
-# Android show too.
+# and its sign-in gate, the Android screen for starting a game from an uploaded puzzle, opening a
+# puzzle file in the apps, and why starting a game or adding a puzzle failed, which Puzzles on iOS and
+# Android shows too.
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
 # After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
 # sentence case; a progress label ends in … and its entry says inProgress: true.
@@ -124,37 +124,63 @@ messages:
   create.add.adding:
     text: Adding puzzle…
     inProgress: true
-    platforms: [web]
-    note: Shown while a dropped, chosen or pasted puzzle is being added.
+    platforms: [web, ios, android]
+    note: Shown while a dropped, chosen, opened or pasted puzzle is being added.
   create.add.addingMany:
     text: "Adding puzzle {number} of {count}…"
     args: { number: number, count: number }
     inProgress: true
-    platforms: [web]
-    note: Shown while several dropped or chosen files are being added, one after another. number is the file being added now and count is how many files there are, always two or more.
+    platforms: [web, ios, android]
+    note: Shown while several dropped, chosen or opened files are being added, one after another. number is the file being added now and count is how many files there are, always two or more.
   create.add.added:
     text: "{count, plural, one {# puzzle added} other {# puzzles added}}"
     args: { count: number }
-    platforms: [web]
-    note: Heading over the files that need a word, after several files were dropped or chosen at once. count is how many of the files are now in the person's puzzles, ones that were there already included, one or more.
+    platforms: [web, ios, android]
+    note: Heading over the files that need a word, after several files were dropped, chosen or opened at once. In the apps also said by itself, for one file too, to somebody who is not looking at their puzzles, such as in a room. count is how many of the files are now in the person's puzzles, ones that were there already included, one or more.
   create.add.noneAdded:
     text: No puzzles added
-    platforms: [web]
+    platforms: [web, ios, android]
     note: The same heading when none of several files could be added.
   create.add.notAdded:
     text: "{count, plural, one {# file not added} other {# files not added}}"
     args: { count: number }
-    platforms: [web]
+    platforms: [web, ios, android]
     note: After the words about how many puzzles were added, with a dot between, when some of several files were not. count is one or more.
   create.add.without:
     text: "Added without {things}."
     args: { things: string }
-    platforms: [web]
+    platforms: [web, ios, android]
     note: Under a file's name, when the file had something Crossy doesn't keep. The puzzle was added all the same. things is one or more of the phrases under create.left, joined as a list, as in "Added without the pictures and the difficulty rating."
+  create.add.already:
+    text: Already in your puzzles.
+    platforms: [ios, android]
+    note: Under a file's name, when the person had the puzzle in the file already. Nothing was added twice, and the puzzle is shown.
+  create.add.waits:
+    text: "{count, plural, one {Sign in to add {file}.} other {Sign in to add # files.}}"
+    args: { count: number, file: string }
+    platforms: [ios, android]
+    note: On the sign-in screen, when somebody opened a puzzle file in Crossy while signed out. The files are kept, and are added once the person has signed in. file is the file's name, as "friday.puz", when there is one.
+  create.add.again:
+    text: Try again
+    platforms: [ios, android]
+    note: Button under the files that could not be added because of the network or the server. It sends those files again.
+  create.add.stop:
+    text: Stop adding puzzles
+    platforms: [ios, android]
+    note: Spoken label of the small × beside Adding puzzle. Puzzles that were added already stay.
   create.add.closeFiles:
     text: Close the list of files
-    platforms: [web]
-    note: Spoken label of the small × that puts away what was said about dropped or chosen files.
+    platforms: [web, ios, android]
+    note: Spoken label of the small × that puts away what was said about dropped, chosen or opened files.
+  create.add.openFile:
+    text: Open a file
+    platforms: [ios, android]
+    note: Button at the top of Puzzles in the apps. It opens the phone's own file chooser, where one puzzle file or several can be chosen.
+  create.add.fileKind:
+    text: Crossword
+    platforms: [ios]
+    manifest: true
+    note: What the phone calls a .puz or .ipuz file, where the Files app says what kind of file something is. iOS reads it from the app's Info.plist.
   create.add.file.choose:
     text: Choose puzzle files
     platforms: [web]
@@ -210,10 +236,6 @@ messages:
     text: optional
     platforms: [web]
     note: Beside the Room name label, in quieter type. Lowercase, since the word continues the label. The empty field shows the puzzle's title, which is the room's name when nothing is typed.
-  create.puzzleId:
-    text: Puzzle id
-    platforms: [android]
-    note: Floating label of the field for pasting a puzzle's id, the identifier a puzzle gets when uploaded. Tapping a puzzle in the list below fills it.
   create.cancel:
     text: Cancel
     platforms: [android]
@@ -233,8 +255,9 @@ messages:
     note: The New game page's main button. It starts the game and opens the room. A small ring turns beside the words while the game starts.
 
   # Why starting a game failed. Keyed on the server's error code. On iOS and Android the puzzle
-  # library's New game buttons show these too; the rejections of the puzzle itself also show in
-  # the browser extension, under its Play in Crossy button and in the tooltip of the one on the page.
+  # library's New game buttons show these too, and a file opened there the rejections of the puzzle
+  # itself. Those also show in the browser extension, under its Play in Crossy button and in the tooltip
+  # of the one on the page.
 
   create.error.fullAccountRequired:
     text: Sign in to start a game.
@@ -254,12 +277,12 @@ messages:
     note: Shown when starting a game failed for any other reason.
   create.error.notAdded:
     text: Couldn't add the puzzle. Try again.
-    platforms: [web]
-    note: Shown when adding a puzzle failed for a reason the page has no better sentence for.
+    platforms: [web, ios, android]
+    note: Shown when adding a puzzle failed for a reason there is no better sentence for.
   create.error.fileRead:
     text: Couldn't read the file. Choose the file again.
-    platforms: [web]
-    note: Shown when the browser could not read the dropped or chosen file, or when a folder was dropped.
+    platforms: [web, ios, android]
+    note: Shown when the browser or the phone could not read the dropped or chosen file, or when a folder was dropped.
   create.error.invalidPuzzle:
     text: Crossy couldn't find a crossword in the JSON. Check the JSON and try again.
     platforms: [web, extension]
@@ -270,29 +293,29 @@ messages:
         why: The extension sends the crossword it found on the page, so there is no JSON for the person to check.
   create.error.unsolvableSquare:
     text: The puzzle has a square no letter can fill, so the puzzle can't be solved in Crossy.
-    platforms: [web, extension]
+    platforms: [web, ios, android, extension]
     note: Shown when the crossword has a square whose answer cannot be typed.
   create.error.rebusTooLong:
     text: One square holds too many letters. Crossy allows {max, plural, one {# character} other {# characters}} in a square at most.
     args: { max: number }
-    platforms: [web, extension]
+    platforms: [web, ios, android, extension]
     note: Shown when one square's answer has more characters than Crossy allows. max is that limit (10 today).
   create.error.oversizeGrid:
     text: The grid is bigger than {size} by {size}, the largest size Crossy supports.
     args: { size: number }
-    platforms: [web, extension]
+    platforms: [web, ios, android, extension]
     note: Shown when the crossword is wider or taller than Crossy allows. size is the limit in squares on each side (25 today).
   create.error.ambiguousSolution:
     text: The puzzle has more than one answer for a square, which Crossy doesn't support yet.
-    platforms: [web, extension]
+    platforms: [web, ios, android, extension]
     note: Shown when a square in the crossword has more than one accepted answer.
   create.error.degenerateGrid:
     text: The grid has no squares to fill.
-    platforms: [web, extension]
+    platforms: [web, ios, android, extension]
     note: Shown when the crossword has no squares to fill.
   create.error.diagramless:
     text: The puzzle is diagramless, which Crossy doesn't support yet.
-    platforms: [web, extension]
+    platforms: [web, ios, android, extension]
     note: Shown for a diagramless crossword, one printed without its black squares, which the solver must place.
   create.error.solutionMissing:
     text: The crossword's answers aren't published yet, so Crossy can't add the crossword.
@@ -307,101 +330,101 @@ messages:
         text: Crossy can't read the kind of crossword in the JSON yet.
         why: On web the crossword comes from a file or pasted text, so there is no site to name.
 
-  # Why a dropped or chosen file was not added, on web. Each stands under the file's own name, and says
+  # Why a dropped, chosen or opened file was not added. Each stands under the file's own name, and says
   # what is wrong with the file and what to do about the file. The rejections above are said of a file too,
   # where a file has none of its own here.
 
   create.file.otherFormat:
     text: "Crossy can't open {kind} files. Choose a .puz, .ipuz or JSON file."
     args: { kind: string }
-    platforms: [web]
+    platforms: [web, ios, android]
     note: 'kind is the end of the file''s name with its dot, as ".pdf". The names of the formats stay as they are.'
   create.file.notAPuzzle:
     text: Crossy couldn't find a crossword in the file. Choose a .puz, .ipuz or JSON file of a crossword.
-    platforms: [web]
+    platforms: [web, ios, android]
     note: The file's name or contents promised a puzzle, and there is none in the file. The names of the formats stay as they are.
   create.file.tooBig:
     text: The file is too big to be a crossword. Choose the puzzle's own file.
-    platforms: [web]
+    platforms: [web, ios, android]
     note: Shown for a file over one megabyte, a hundred times the size of a crossword.
   create.file.damaged:
     text: The file is damaged. Download the file again.
-    platforms: [web]
+    platforms: [web, ios, android]
     note: The file is a puzzle, and part of the file is missing or has changed since the file was made.
   create.file.cutShort:
     text: "The file stops after {count, plural, one {# clue} other {# clues}}. Download the file again."
     args: { count: number }
-    platforms: [web]
+    platforms: [web, ios, android]
     note: The file ends in the middle of its clues. count is how many whole clues there are, one or more.
   create.file.locked:
     text: The answers are locked. Ask the maker for an unlocked file.
-    platforms: [web]
+    platforms: [web, ios, android]
     note: The maker locked the answers in the file with a code. Crossy never unlocks a file.
   create.file.noAnswers:
     text: The file has no answers, and Crossy needs the answers to check the grid. Ask the maker for a file with answers.
-    platforms: [web]
+    platforms: [web, ios, android]
     note: The file has the grid and the clues, and some or all of the answers are missing.
   create.file.otherKind:
     text: "{kind, select, sudoku {The file is a sudoku. Crossy plays crosswords.} wordsearch {The file is a word search. Crossy plays crosswords.} acrostic {The file is an acrostic. Crossy plays crosswords.} arrowword {The file is an arrowword. Crossy plays crosswords with numbered clues.} other {The file isn't a crossword Crossy can play. Crossy plays crosswords with across and down clues.}}"
     args: { kind: string }
-    platforms: [web]
+    platforms: [web, ios, android]
     note: The file holds another kind of puzzle. kind is a fixed word from the server and is never shown.
   create.file.barred:
     text: The grid has bars between squares. Crossy plays grids with black squares.
-    platforms: [web]
+    platforms: [web, ios, android]
     note: In a barred grid, thick lines between squares end an answer, where most crosswords have a black square.
   create.file.clues:
     text: The clues don't match the grid. Ask the maker for a file with one clue for each answer.
-    platforms: [web]
+    platforms: [web, ios, android]
     note: The file has more or fewer clues than the grid has answers, or a clue with no answer.
 
   # What a file had and Crossy doesn't keep: phrases, joined as a list into create.add.without.
 
   create.left.letters:
     text: the letters already filled in
-    platforms: [web]
+    platforms: [web, ios, android]
     note: 'In "Added without …". Somebody had started solving the puzzle in the file.'
   create.left.shades:
     text: the different colours of squares
-    platforms: [web]
+    platforms: [web, ios, android]
     note: 'In "Added without …". Crossy shades all the colored squares alike.'
   create.left.areas:
     text: the outlines around squares
-    platforms: [web]
+    platforms: [web, ios, android]
     note: 'In "Added without …". Heavy lines round groups of squares.'
   create.left.marks:
     text: the marks in squares
-    platforms: [web]
+    platforms: [web, ios, android]
     note: 'In "Added without …". Small letters, pictures or lines in or on a square.'
   create.left.gaps:
     text: the gaps in the grid, now black squares
-    platforms: [web]
+    platforms: [web, ios, android]
     note: 'In "Added without …". The puzzle''s shape had holes, and Crossy draws a black square in each.'
   create.left.numbers:
     text: the maker's own numbering
-    platforms: [web]
+    platforms: [web, ios, android]
     note: 'In "Added without …". Crossy numbers the grid the usual way.'
   create.left.pictures:
     text: the pictures
-    platforms: [web]
+    platforms: [web, ios, android]
     note: 'In "Added without …". Pictures in the clues, or the picture on the board.'
   create.left.sounds:
     text: the sounds in clues
-    platforms: [web]
+    platforms: [web, ios, android]
     note: 'In "Added without …".'
   create.left.explanations:
     text: the maker's explanation of the answers
-    platforms: [web]
+    platforms: [web, ios, android]
     note: 'In "Added without …". Words to read after the puzzle is solved.'
   create.left.difficulty:
     text: the difficulty rating
-    platforms: [web]
+    platforms: [web, ios, android]
     note: 'In "Added without …".'
   create.left.words:
     text: the end of a very long note
-    platforms: [web]
+    platforms: [web, ios, android]
     note: 'In "Added without …".'
   create.left.other:
     text: some details of the puzzle
-    platforms: [web]
-    note: 'In "Added without …". Said once for anything the page has no phrase for.'
+    platforms: [web, ios, android]
+    note: 'In "Added without …". Said once for anything there is no phrase for.'

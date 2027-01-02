@@ -6,6 +6,7 @@
 
 package crossy.ui
 
+import androidx.compose.ui.text.AnnotatedString
 import crossy.ui.copy.Copy
 import crossy.ui.copy.EnglishCopy
 import crossy.ui.inplace.Place
@@ -38,7 +39,7 @@ class RoomNoticeTests {
     // The website's times for the same words (useLiveFlare.tsx, ShowOnTv.tsx).
     @Test
     fun theCallsLinesAndTheTvsStandAsLongAsOnTheWeb_F3_F5() {
-        val clue = FlareClue(12, isAcross = true, text = "", cells = listOf(0))
+        val clue = FlareClue(12, isAcross = true, prose = AnnotatedString(""), cells = listOf(0))
         assertEquals(RoomNotice(FlareWords.sent(clue), 2_500), RoomNotice.flareSent(clue))
         assertEquals(RoomNotice(Copy.room.flare.holdHint, 2_500), RoomNotice.FLARE_HOLD_HINT)
         assertEquals(4_000, RoomNotice.TV_CONNECTED.durationMs)

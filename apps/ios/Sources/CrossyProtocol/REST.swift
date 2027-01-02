@@ -38,6 +38,16 @@ public enum APIErrorCode: String, Codable, Sendable, Equatable, CaseIterable {
     case ambiguousSolution = "AMBIGUOUS_SOLUTION"
     case degenerateGrid = "DEGENERATE_GRID"
     case diagramless = "DIAGRAMLESS"
+    // What else can be wrong with a document, and with a person's own file (§12, "Puzzle files"). Two carry
+    // more than the message: `clues` and `kind` on the envelope.
+    case unknownFormat = "UNKNOWN_FORMAT"
+    case solutionMissing = "SOLUTION_MISSING"
+    case fileTooBig = "FILE_TOO_BIG"
+    case fileDamaged = "FILE_DAMAGED"
+    case puzzleLocked = "PUZZLE_LOCKED"
+    case notACrossword = "NOT_A_CROSSWORD"
+    case barredGrid = "BARRED_GRID"
+    case cluesMismatch = "CLUES_MISMATCH"
     // Named display-name rejections (§12; docs/design/name-onboarding.md §7.2). All 422:
     // the body is well-formed JSON (a malformed body is 400 VALIDATION) but the name
     // violates a domain rule the person can read and fix.
@@ -101,11 +111,13 @@ public enum APIErrorCode: String, Codable, Sendable, Equatable, CaseIterable {
         case .slopDayFull: return 429
         case .slopBusy, .slopClosed: return 503
         case .notTogether, .crewFull, .crewLimit: return 422
-        case .validation: return 400
+        case .validation, .unknownFormat, .fileDamaged: return 400
+        case .fileTooBig: return 413
         case .internalError: return 500
         case .rateLimited: return 429
         case .unsolvableCell, .rebusTooLong, .oversizeGrid, .ambiguousSolution,
-            .degenerateGrid, .diagramless, .nameRequired, .nameTooLong, .nameInvalid,
+            .degenerateGrid, .diagramless, .solutionMissing, .puzzleLocked, .notACrossword, .barredGrid,
+            .cluesMismatch, .nameRequired, .nameTooLong, .nameInvalid,
             .reactionSetLength, .reactionSetInvalid, .reactionSetDuplicate,
             .screenCodeInvalid, .screenLimit:
             return 422
@@ -137,13 +149,18 @@ public struct APIErrorEnvelope: Sendable, Equatable, Codable {
     public let nextAt: String?
     /// `COLOUR_TAKEN` (§12g): the caller's colour and the free ones as they are now.
     public let colour: RoomColour?
+    /// `FILE_DAMAGED` (§12): how many whole clues there are, of a file that is cut short among them.
+    public let clues: Int?
+    /// `NOT_A_CROSSWORD` (§12): what the file holds. An open list, so a name nobody knows is kept.
+    public let kind: String?
 
     /// The typed code, nil for a code this client does not know.
     public var code: APIErrorCode? { APIErrorCode(rawValue: error) }
 
     public init(
         error: String, message: String, crewId: String? = nil, how: String? = nil, waitingRoomId: String? = nil,
-        puzzleId: String? = nil, no: String? = nil, nextAt: String? = nil, colour: RoomColour? = nil
+        puzzleId: String? = nil, no: String? = nil, nextAt: String? = nil, colour: RoomColour? = nil,
+        clues: Int? = nil, kind: String? = nil
     ) {
         self.colour = colour
         self.error = error
@@ -154,19 +171,22 @@ public struct APIErrorEnvelope: Sendable, Equatable, Codable {
         self.puzzleId = puzzleId
         self.no = no
         self.nextAt = nextAt
+        self.clues = clues
+        self.kind = kind
     }
 
     public init(
         code: APIErrorCode, message: String, crewId: String? = nil, how: String? = nil, waitingRoomId: String? = nil,
-        puzzleId: String? = nil, no: String? = nil, nextAt: String? = nil, colour: RoomColour? = nil
+        puzzleId: String? = nil, no: String? = nil, nextAt: String? = nil, colour: RoomColour? = nil,
+        clues: Int? = nil, kind: String? = nil
     ) {
         self.init(
             error: code.rawValue, message: message, crewId: crewId, how: how, waitingRoomId: waitingRoomId,
-            puzzleId: puzzleId, no: no, nextAt: nextAt, colour: colour)
+            puzzleId: puzzleId, no: no, nextAt: nextAt, colour: colour, clues: clues, kind: kind)
     }
 
     private enum CodingKeys: String, CodingKey {
-        case error, message, crewId, how, waitingRoomId, puzzleId, no, nextAt
+        case error, message, crewId, how, waitingRoomId, puzzleId, no, nextAt, clues, kind
     }
 
     /// `slot` and `free` ride beside the code, as the 200 has them.
@@ -180,6 +200,8 @@ public struct APIErrorEnvelope: Sendable, Equatable, Codable {
         try container.encodeIfPresent(puzzleId, forKey: .puzzleId)
         try container.encodeIfPresent(no, forKey: .no)
         try container.encodeIfPresent(nextAt, forKey: .nextAt)
+        try container.encodeIfPresent(clues, forKey: .clues)
+        try container.encodeIfPresent(kind, forKey: .kind)
         try colour?.encode(to: encoder)
     }
 
@@ -194,24 +216,49 @@ public struct APIErrorEnvelope: Sendable, Equatable, Codable {
         puzzleId = try? container.decode(String.self, forKey: .puzzleId)
         no = try? container.decode(String.self, forKey: .no)
         nextAt = try? container.decode(String.self, forKey: .nextAt)
+        clues = try? container.decode(Int.self, forKey: .clues)
+        kind = try? container.decode(String.self, forKey: .kind)
         colour = try? RoomColour(from: decoder)
     }
 }
 
 // MARK: - Puzzles (PROTOCOL.md §12: POST /puzzles, GET /puzzles)
 
-/// The `POST /puzzles` (201) response: the ingested puzzle's id and its client view.
-/// `puzzle` is `ClientPuzzle`: no solution field, structurally (INV-6). Twin of
-/// `PuzzleView` (apps/api/src/puzzles/routes.ts). The request body is not modeled here:
-/// it is a third-party XWord Info document owned by ingestion's ACL (§12: the full
-/// puzzle schema is "ingestion's to pin"), which a client uploads verbatim.
+/// The `POST /puzzles` response: the puzzle's id and its client view. `puzzle` is `ClientPuzzle`: no solution
+/// field, structurally (INV-6). Twin of `PuzzleView` (apps/api/src/puzzles/routes.ts). What is sent is
+/// somebody else's document, whole (`PuzzleDocument`): the full puzzle schema is ingestion's to pin.
 public struct PuzzleView: Sendable, Equatable, Codable {
     public let puzzleId: String
     public let puzzle: ClientPuzzle
+    /// The caller had this puzzle already, and this is that one. The wire has it only when it is so.
+    public let duplicate: Bool
+    /// What the document had and the puzzle does not, by kind (`LeftOut`). An open list: a name that is not
+    /// known here is still something that was left out. Absent when there is nothing.
+    public let leftOut: [String]
 
-    public init(puzzleId: String, puzzle: ClientPuzzle) {
+    public init(puzzleId: String, puzzle: ClientPuzzle, duplicate: Bool = false, leftOut: [String] = []) {
         self.puzzleId = puzzleId
         self.puzzle = puzzle
+        self.duplicate = duplicate
+        self.leftOut = leftOut
+    }
+
+    private enum CodingKeys: String, CodingKey { case puzzleId, puzzle, duplicate, leftOut }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        puzzleId = try container.decode(String.self, forKey: .puzzleId)
+        puzzle = try container.decode(ClientPuzzle.self, forKey: .puzzle)
+        duplicate = try container.decodeIfPresent(Bool.self, forKey: .duplicate) ?? false
+        leftOut = try container.decodeIfPresent([String].self, forKey: .leftOut) ?? []
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(puzzleId, forKey: .puzzleId)
+        try container.encode(puzzle, forKey: .puzzle)
+        if duplicate { try container.encode(duplicate, forKey: .duplicate) }
+        if !leftOut.isEmpty { try container.encode(leftOut, forKey: .leftOut) }
     }
 }
 

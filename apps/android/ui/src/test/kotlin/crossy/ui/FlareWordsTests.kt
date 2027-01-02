@@ -5,6 +5,7 @@
 
 package crossy.ui
 
+import androidx.compose.ui.text.AnnotatedString
 import crossy.ui.copy.Copy
 import crossy.ui.copy.EnglishCopy
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -15,7 +16,7 @@ class FlareWordsTests {
     @BeforeEach
     fun install() = EnglishCopy.install()
 
-    private val clue = FlareClue(number = 12, isAcross = true, text = "Giver, no strings", cells = listOf(1, 2, 3))
+    private val clue = FlareClue(number = 12, isAcross = true, prose = AnnotatedString("Giver, no strings"), cells = listOf(1, 2, 3))
     private val names = mapOf("mara" to "Mara", "jun" to "Jun")
 
     private fun words(vararg callers: String) =
@@ -50,7 +51,7 @@ class FlareWordsTests {
     @Test
     fun theLineGoesToTheClueByItsSpokenName_F12() {
         assertEquals("Go to 12 Across", words("mara").goTo)
-        assertEquals("Back to 3 Down", FlareWords.back(FlareClue(3, false, "Column", listOf(2, 7))))
+        assertEquals("Back to 3 Down", FlareWords.back(FlareClue(3, false, AnnotatedString("Column"), listOf(2, 7))))
     }
 
     @Test

@@ -3,7 +3,9 @@
 // GameStore; the pencil key in the verb row turns pencil on. Not a product surface: the
 // release build never carries it. Dark follows the system (`adb shell cmd uimode night yes`).
 //
-//   adb shell am start -n party.crossy.app/crossy.app.PencilLabActivity [--es state solved]
+//   adb shell am start -n party.crossy.app/crossy.app.PencilLabActivity [--es state solved] [--es clues styled]
+//
+// `clues styled` gives the same words clues in italics, bold, superscript and subscript (PROTOCOL.md section 12).
 
 package crossy.app
 
@@ -26,6 +28,7 @@ import crossy.protocol.Board
 import crossy.protocol.Cell
 import crossy.protocol.ClientPuzzle
 import crossy.protocol.Clue
+import crossy.protocol.ClueRun
 import crossy.protocol.Clues
 import crossy.protocol.GameStatus
 import crossy.protocol.Participant
@@ -44,6 +47,7 @@ class PencilLabActivity : ComponentActivity() {
         CopyRuntime.install(this)
         enableEdgeToEdge()
         val solved = intent.getStringExtra("state") == "solved"
+        val puzzle = if (intent.getStringExtra("clues") == "styled") BENCH.copy(clues = STYLED) else BENCH
         setContent {
             val ground = groundFor(rememberThemeSettingsStore().choice)
             val store = remember { benchStore(solved) }
@@ -54,7 +58,7 @@ class PencilLabActivity : ComponentActivity() {
                         .background(MaterialTheme.colorScheme.background)
                         .windowInsetsPadding(WindowInsets.safeDrawing),
                 ) {
-                    RoomScreen(store = store, puzzle = BENCH, roomName = "Pencil bench")
+                    RoomScreen(store = store, puzzle = puzzle, roomName = "Pencil bench")
                 }
             }
         }
@@ -86,6 +90,28 @@ private val BENCH = ClientPuzzle(
             Clue(4, "Pine tree output", listOf(3, 8, 13, 18, 23)),
             Clue(5, "What's hot right now", listOf(4, 9, 14, 19, 24)),
         ),
+    ),
+)
+
+private fun styled(number: Int, cells: List<Int>, vararg runs: ClueRun) = Clue(number, runs.joinToString("") { it.t }, cells, runs.toList())
+
+private operator fun String.invoke(vararg styles: String) = ClueRun(this, styles.toList())
+
+/** One clue in each style, two that mix them, and one long enough to need the bar's smaller size. */
+private val STYLED = Clues(
+    across = listOf(
+        styled(1, listOf(0, 1, 2, 3, 4), "Le coeur"("i"), ", in "(), "Les Misérables"("i")),
+        styled(6, listOf(5, 6, 7, 8, 9), "The last "(), "red"("b"), " one in the fire"()),
+        styled(7, listOf(10, 11, 12, 13, 14), "Put x"(), "2"("sup"), " where x"(), "3"("sup"), " should go, say"()),
+        styled(8, listOf(15, 16, 17, 18, 19), "It has no H"(), "2"("sub"), "O, for all that it drips"()),
+        styled(9, listOf(20, 21, 22, 23, 24), "Hot"("b", "i"), " as 10"(), "6"("sup", "b"), " K"()),
+    ),
+    down = listOf(
+        styled(1, listOf(0, 5, 10, 15, 20), "With 2-Down, what "(), "The Little Match Girl"("i"), " wants, what "(), "Jane Eyre"("i"), " keeps, and what the third verse of "(), "My Old Lamp"("i"), " is about"()),
+        styled(2, listOf(1, 6, 11, 16, 21), "What is left of C"(), "6"("sub"), "H"(), "10"("sub"), "O"(), "5"("sub"), " once it has burned"()),
+        styled(3, listOf(2, 7, 12, 17, 22), "Treat "(), "very"("i"), " badly"()),
+        styled(4, listOf(3, 8, 13, 18, 23), "Violinist's need"()),
+        styled(5, listOf(4, 9, 14, 19, 24), "What "(), "everyone"("b"), " is wearing, until they are not"()),
     ),
 )
 

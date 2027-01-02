@@ -478,7 +478,10 @@ export default function LookStep({
   // On a phone what is picked is come to from its top.
   const side = useRef<HTMLDivElement>(null);
   const about = between ? `to ${k}` : (picked ?? "");
-  useEffect(() => side.current?.scrollTo?.(0, 0), [about]);
+  useEffect(() => {
+    // In braces: a browser may answer a scroll with a promise, and React calls whatever an effect returns.
+    side.current?.scrollTo?.(0, 0);
+  }, [about]);
 
   // ---- In words
   const title = document.meta.title.trim();

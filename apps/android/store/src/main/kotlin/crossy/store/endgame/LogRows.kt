@@ -10,12 +10,13 @@
 package crossy.store.endgame
 
 import crossy.protocol.ClueRef
+import crossy.protocol.ClueRun
 import crossy.protocol.Direction
 import crossy.protocol.FinishedRow
 import crossy.protocol.WirePick
 
-/** A word of the grid, as the game view holds it. */
-data class GridWord(val clue: ClueRef, val cells: List<Int>, val text: String = "")
+/** A word of the grid, as the game view holds it, with its clue and the runs the clue is styled in. */
+data class GridWord(val clue: ClueRef, val cells: List<Int>, val text: String = "", val runs: List<ClueRun>? = null)
 
 fun wordKey(clue: ClueRef): String = "${clue.number}-${if (clue.direction == Direction.ACROSS) "a" else "d"}"
 
