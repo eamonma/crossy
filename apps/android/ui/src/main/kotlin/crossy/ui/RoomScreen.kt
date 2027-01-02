@@ -65,6 +65,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -151,6 +152,10 @@ import crossy.ui.asks.isFilledIn
 import crossy.ui.asks.label
 import crossy.ui.asks.named
 import crossy.ui.copy.Copy
+import crossy.ui.ending.EndingSource
+import crossy.ui.ending.PuzzleEnding
+import crossy.ui.ending.SolvedBoard
+import crossy.ui.ending.endingSquare
 import crossy.ui.vote.CheckMarks
 import crossy.ui.vote.VoteLayer
 import crossy.ui.vote.lettersAway
@@ -281,7 +286,7 @@ fun RoomScreen(
     endingUnsaid: Boolean = false,
     // Asking one person about one clue, and being asked (design/solve/ASKING.md). Null offers neither.
     asks: AskRoomModel? = null,
-    // What the puzzle's maker had on its board (PROTOCOL.md section 12, "A picture on the board").
+    // What the puzzle's maker had on its board and what it ends with (PROTOCOL.md section 12, "A picture on the board").
     dressing: RoomDressing = RoomDressing.NONE,
 ) {
     val render by store.render.collectAsStateWithLifecycle()
@@ -593,8 +598,22 @@ fun RoomScreen(
         else -> remember(endgameState) { (endgameState as? EndgameData.Play)?.keystrokes?.letters().orEmpty() }
     }
     val pictures = remember(puzzle) { BoardPictures(geometry, BoardReading.layers(puzzle.art), dressing.readPicture) }
+    // What the puzzle ends with. The finish waits for it from the very moment of the last letter, before it has been
+    // asked for, so that nothing of the finish is seen.
     val pixels = LocalDensity.current.density
-    val isDressed = !dressing.isPlain && !finished
+    val solved by rememberUpdatedState(SolvedBoard(geometry, finishedLetters, closest = (endingSquare(geometry.cols, LocalConfiguration.current.screenWidthDp) * pixels).roundToInt(), art = pictures::art))
+    val endingScope = rememberCoroutineScope()
+    val ending = remember(puzzle) { dressing.askEnding?.let { PuzzleEnding(EndingSource(it, dressing.readPicture), endingScope, board = { solved }) } }
+    val sawLastLetterLand = finished && gate.sawSolve && !celebrationFired && render.finalCell != null
+    val finishWaits = ending != null && (ending.holds || (!ending.hasBegun && sawLastLetterLand))
+    LaunchedEffect(ending, finished, isWelcomed, dressing.isPlain, reduceMotion, ground) {
+        // Asked once the room itself has said that the game is over, and never before (INV-6).
+        if (ending == null || !finished || !isWelcomed) return@LaunchedEffect
+        ending.want(dressing.isPlain, reduceMotion, ground)
+        ending.begin(landedAt = if (sawLastLetterLand) reactionNow() else null, withTV = render.screens > 0)
+    }
+    // What its maker had on the board is drawn until the finish: a finished board has colours of its own.
+    val isDressed = !dressing.isPlain && (!finished || finishWaits)
     LaunchedEffect(pictures, ground, isDressed, pixels) {
         pictures.prepare(ground, isPlain = !isDressed, closest = (GridCamera.MAX_CELL_POINTS * pixels).roundToInt())
     }
@@ -650,7 +669,8 @@ fun RoomScreen(
     }
 
     val finishSound = rememberFinishSound(puzzle, isSolving = roomStatus == RoomStatus.ONGOING)
-    LaunchedEffect(roomStatus, render.sync) {
+    LaunchedEffect(roomStatus, render.sync, finishWaits) {
+        if (finishWaits) return@LaunchedEffect
         val step = gate.observe(roomStatus, render.sync == SyncState.LIVE)
         gate = step.gate
         if (!step.fired) return@LaunchedEffect
@@ -658,7 +678,7 @@ fun RoomScreen(
         celebrationFired = true
         quietFinish = render.screens > 0
         finishAt = Reveal.finishClock(
-            firedAt = System.currentTimeMillis() / 1000.0,
+            firedAt = System.currentTimeMillis() / 1000.0 + (ending?.titlesWait(now) ?: 0.0),
             heardLive = render.finalCell != null,
             completedAt = render.completedAt?.let { runCatching { java.time.Instant.parse(it).toEpochMilli() / 1000.0 }.getOrNull() },
         )
@@ -711,8 +731,8 @@ fun RoomScreen(
     }
     // On the live finish the endgame waits out the mosaic's settle; on a reconnect into a solved room (no
     // celebration fired) it stands at once, the terminal state without a replayed moment.
-    LaunchedEffect(roomStatus, celebrationFired) {
-        if (roomStatus != RoomStatus.COMPLETED) {
+    LaunchedEffect(roomStatus, celebrationFired, finishWaits) {
+        if (roomStatus != RoomStatus.COMPLETED || finishWaits) {
             finishSettled = false
             return@LaunchedEffect
         }
@@ -1548,6 +1568,7 @@ fun RoomScreen(
                 onCeremony = { held -> ceremony = held },
                 onTitles = { titlesRun = it },
                 personalities = personalities,
+                ending = ending,
                 after = offered?.let { (puzzleOffer, offer) ->
                     if (finishedRoom == null || finishOffer == null || crewFinish == null) return@let null
                     listOfNotNull(
@@ -1576,6 +1597,7 @@ fun RoomScreen(
                             cursorTint = cursorTint,
                             flashes = flashes,
                             mosaic = mosaic,
+                            art = art,
                             reduceMotion = reduceMotion,
                             gridContentDescription = gridA11yLabel,
                             markStyle = markStyle,
