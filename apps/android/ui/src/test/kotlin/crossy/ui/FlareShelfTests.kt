@@ -5,6 +5,7 @@
 
 package crossy.ui
 
+import androidx.compose.ui.text.AnnotatedString
 import crossy.protocol.Direction
 import crossy.store.FlareEvent
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -23,10 +24,10 @@ class FlareShelfTests {
         if (cell !in 0 until 25 || cell in blocks) return null
         return if (isAcross) {
             val row = cell / 5
-            FlareClue(listOf(1, 6, 7, 8, 9)[row], true, "Row $row", (row * 5 until row * 5 + 5).filter { it !in blocks })
+            FlareClue(listOf(1, 6, 7, 8, 9)[row], true, AnnotatedString("Row $row"), (row * 5 until row * 5 + 5).filter { it !in blocks })
         } else {
             val col = cell % 5
-            FlareClue(col + 1, false, "Column $col", (0 until 5).map { it * 5 + col }.filter { it !in blocks })
+            FlareClue(col + 1, false, AnnotatedString("Column $col"), (0 until 5).map { it * 5 + col }.filter { it !in blocks })
         }
     }
 
@@ -221,7 +222,7 @@ class FlareShelfTests {
 
     @Test
     fun aFlareNamingADirectionWithNoWordFallsBackToTheOther_F4() {
-        val lonely = FlareContext("me", true, true) { cell, isAcross -> if (cell == 4 && !isAcross) FlareClue(5, false, "Edge", listOf(4, 9)) else null }
+        val lonely = FlareContext("me", true, true) { cell, isAcross -> if (cell == 4 && !isAcross) FlareClue(5, false, AnnotatedString("Edge"), listOf(4, 9)) else null }
         val shown = FlareShelf().receive(flare("mara", 4, across = true), 10.0, lonely).shelf.shown!!
         assertFalse(shown.clue.isAcross)
         assertEquals(5, shown.clue.number)

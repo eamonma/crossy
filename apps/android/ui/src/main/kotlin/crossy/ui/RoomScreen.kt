@@ -368,7 +368,7 @@ fun RoomScreen(
     // rail (the clue slot shows just the active clue), so the adjacent-clue lift-up has no home yet.
     val activeEntry = remember(selection, puzzle) { activeClueEntry(puzzle, selection) }
     val activeClue = activeEntry?.let {
-        ActiveClue(number = it.number, isAcross = selection.isAcross, text = it.text)
+        ActiveClue(number = it.number, isAcross = selection.isAcross, prose = it.prose)
     }
     val referencedKeySet = remember(activeEntry, selection.isAcross, puzzle) {
         referencedKeys(activeEntry, selection.isAcross, puzzle.clues.across, puzzle.clues.down)
@@ -1036,7 +1036,7 @@ fun RoomScreen(
         { cell, isAcross ->
             (if (isAcross) puzzle.clues.across else puzzle.clues.down)
                 .firstOrNull { cell in it.cellIndices }
-                ?.let { FlareClue(it.number, isAcross, it.text, it.cellIndices) }
+                ?.let { FlareClue(it.number, isAcross, it.prose, it.cellIndices) }
         }
     }
     fun flareClueAnyWay(selection: GridSelection): FlareClue? =
@@ -1183,7 +1183,7 @@ fun RoomScreen(
             },
             here = words.here,
             tag = words.tag,
-            clue = shown.clue.text,
+            clue = shown.clue.prose,
             wash = boardFlare?.wash ?: ground.tokens.ink,
             goTo = if (onWord || back != null) null else words.goTo,
             back = back,
