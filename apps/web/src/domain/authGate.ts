@@ -1,6 +1,5 @@
 // The live loader's INV-11 gate decision, extracted pure so the invariant is testable under the
-// node vitest env (the loader in LiveApp.tsx owns React and the fetch; this owns the rule, the
-// same split completionAttribution.ts keeps from CompletedMosaic.tsx).
+// node vitest env (the loader in LiveApp.tsx owns React and the fetch; this owns the rule).
 //
 // INV-11 (DESIGN.md): "Sessions outlive access tokens. Sign-in surfaces render only when the
 // identity port's session is null (a true sign-out), never on a transient token, HTTP, or

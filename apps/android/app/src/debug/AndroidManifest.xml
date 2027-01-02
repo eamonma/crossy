@@ -22,6 +22,11 @@
             android:name=".PencilLabActivity"
             android:exported="true"
             android:theme="@style/Theme.Crossy" />
+        <!-- The hands bench (HandsLabActivity): a room whose letters were written by nobody. -->
+        <activity
+            android:name=".HandsLabActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Crossy" />
         <!-- The rebus bench (RebusLabActivity): a live room busy with rebus squares of every length. -->
         <activity
             android:name=".RebusLabActivity"
@@ -75,6 +80,19 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="crossy" android:host="debug" />
+            </intent-filter>
+        </activity>
+        <!-- The show lab (ShowLabActivity): what a solved board puts on. A link opens it too. -->
+        <activity
+            android:name=".ShowLabActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|uiMode"
+            android:exported="true"
+            android:theme="@style/Theme.Crossy">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="crossy" android:host="debug-show" />
             </intent-filter>
         </activity>
         <!-- The notifications lab (NotificationsLabActivity): an invitation's notification, and Firebase. -->

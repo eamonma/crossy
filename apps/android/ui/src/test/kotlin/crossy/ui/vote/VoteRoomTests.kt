@@ -165,7 +165,8 @@ class VoteRoomTests {
         open()
         step(1_500)
         answer(CHECK).assertDoesNotExist()
-        text(Copy.solve.direction.name(direction = "across")).assertExists()
+        // The letter keys are still there under the list, where no reader goes.
+        compose.onNode(hasText(Copy.solve.direction.name(direction = "across")), useUnmergedTree = true).assertExists()
         pair().assertExists()
     }
 
@@ -419,11 +420,11 @@ class VoteRoomTests {
         text(Copy.check.vote.checking).assertExists()
         step(2_000)
         text(Copy.check.vote.toFix(count = 2)).assertExists()
-        // Long enough to be read by somebody who was looking, though the next key comes at once.
+        step(6_000)
+        text(Copy.check.vote.toFix(count = 2)).assertExists("it stands for whoever looked away")
+        // The clue comes first (design/solve/ASKING.md A27).
         letter("Q").performClick()
-        step(200)
-        text(Copy.check.vote.toFix(count = 2)).assertExists()
-        step(1_600)
+        step(600)
         text(Copy.check.vote.toFix(count = 2)).assertDoesNotExist()
 
         val lost = open()
@@ -703,11 +704,7 @@ class VoteRoomTests {
     @Test
     fun aVoteEndsWhileSomebodyIsPressed() {
         room()
-        button(Copy.room.roster.label(count = 3)).performClick()
-        step(1_000)
-        compose.onNode(hasContentDescription("Leon, ", substring = true) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)).performClick()
-        step(500)
-        text("Leon").assertExists()
+        pressLeon()
         val vote = open()
         step(1_000)
         close(vote, "failed", "EXPIRED")
@@ -878,6 +875,15 @@ class VoteRoomTests {
     private fun button(name: String): SemanticsNodeInteraction = compose.onNode(hasContentDescription(name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
 
     private fun letter(letter: String) = button(letter)
+
+    /** Steps back from the board and presses Leon, who then has the clue's place. */
+    private fun pressLeon() {
+        button(Copy.room.roster.label(count = 3)).performClick()
+        step(1_000)
+        compose.onNode(hasContentDescription("Leon, ", substring = true) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)).performClick()
+        step(500)
+        text("Leon").assertExists()
+    }
 
     /** The time at the top, which opens the room's facts. */
     private fun facts() = button(Copy.room.clock.live(connection = "live", time = AmbientClock.display(0)))

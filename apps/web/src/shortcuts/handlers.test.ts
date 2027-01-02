@@ -32,9 +32,6 @@ const HANDLERS: Record<string, Entry> = {
       { scope: "board", keys: ["Escape", "Insert", "Enter", "ArrowLeft", "a"] },
     ],
   },
-  "demo/WordLoupeLab.tsx": {
-    widget: "A design bench behind ?demo, never in the product.",
-  },
   "commands/CommandMenu.tsx": {
     // The ⌘K chord (isCommandMenuKey, probed), and Backspace on an empty search leaving a page,
     // which is the menu's own field.
@@ -139,12 +136,6 @@ const HANDLERS: Record<string, Entry> = {
   "studio/panels/ThemeEntries.tsx": {
     widget:
       "How a theme entry is written, a text field: Enter keeps it, Escape leaves it as it was.",
-  },
-  "ui/MomentumRibbon.tsx": {
-    widget: "The replay scrubber, a slider: arrows, Home and End seek.",
-  },
-  "ui/PanelTabs.tsx": {
-    widget: "A tab list: arrows move between tabs.",
   },
   "slop/AskForm.tsx": {
     widget:

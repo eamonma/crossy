@@ -28,15 +28,18 @@ import kotlin.math.roundToInt
 
 /** [moving] are the squares whose letters leave or shine at some time. What nothing is ever done to is drawn once, and
  *  [isRimmed] puts a rim of the squares' own colour round it, for a board with a picture on it: over a strip each square
- *  holds back what its letter needs instead. [closest] is how many of the screen's pixels a square has. */
+ *  holds back what its letter needs instead. */
 internal class WrittenBoard(
-    private val squares: BoardSquares, letters: Map<Int, String>, private val moving: Set<Int>, private val ground: GridGround, closest: Int,
+    private val squares: BoardSquares, solved: SolvedBoard, private val moving: Set<Int>, private val ground: GridGround,
     isRimmed: Boolean = false,
 ) {
     private val geometry = squares.geometry
 
     /** Those of its letters that leave or shine, each about the corner of its own square. */
-    private val letters: Map<Int, Path> = letters.filterKeys { it in moving }.mapValues { WrittenOutlines.letter(it.value, ground.glyphWeight) }
+    private val letters: Map<Int, Path> = solved.outlines { it in moving }
+
+    /** Those of them that were written by hand, which may reach out of their squares. */
+    private val hands: Set<Int> = letters.keys intersect solved.hands.keys
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -51,10 +54,13 @@ internal class WrittenBoard(
     private val picture = Paint(Paint.FILTER_BITMAP_FLAG)
 
     /** The lines, the numbers, and the letters that nothing is ever done to. */
-    private val still: Bitmap = drawn(closest) { drawStill(letters.filterKeys { it !in moving }, isRimmed) }
+    private val still: Bitmap = drawn(solved.closest) { drawStill(solved.outlines { it !in moving }, isRimmed) }
 
-    /** The others as they stand before anything is, each to be moved as a picture, where there are any. */
-    private val loose: Bitmap? = if (this.letters.isEmpty()) null else drawn(closest) { fill(placed(this@WrittenBoard.letters), ground.tokens.ink.solid()) }
+    /** The printed others as they stand before anything is, each to be moved as a picture, where there are any. */
+    private val loose: Bitmap? = (letters - hands).takeIf { it.isNotEmpty() }?.let { printed -> drawn(solved.closest) { fill(placed(printed), ground.tokens.ink.solid()) } }
+
+    private fun SolvedBoard.outlines(which: (Int) -> Boolean): Map<Int, Path> =
+        letters.filterKeys(which).mapValues { (cell, value) -> WrittenOutlines.letter(value, ground.glyphWeight, hands[cell]) }
 
     private inline fun drawn(closest: Int, draw: Canvas.() -> Unit): Bitmap =
         SquareCanvas(squares.bounds, (closest * FINER).roundToInt()).also { it.canvas.draw() }.bitmap.apply { prepareToDraw() }
@@ -63,10 +69,10 @@ internal class WrittenBoard(
         for ((cell, letter) in letters) squares.square(cell).let { addPath(letter, it.left, it.top) }
     }
 
-    private fun Canvas.drawStill(letters: Map<Int, String>, isRimmed: Boolean) {
+    private fun Canvas.drawStill(letters: Map<Int, Path>, isRimmed: Boolean) {
         val (board, paper) = ground.board to ground.board.cell.solid()
         val numbers = WrittenOutlines.numbers(geometry).apply { offset(0f, GridModule.NUMBER_BASELINE) }
-        val rest = placed(letters.mapValues { WrittenOutlines.letter(it.value, ground.glyphWeight) })
+        val rest = placed(letters)
         if (isRimmed) {
             stroke(numbers, paper, WrittenOutlines.NUMBER_RIM)
             stroke(rest, paper, WrittenOutlines.LETTER_RIM)
@@ -110,7 +116,7 @@ internal class WrittenBoard(
     }
 
     private fun Canvas.leaving(cell: Int, p: Double, seen: Double) {
-        val loose = loose ?: return
+        val letter = letters[cell] ?: return
         if (p >= 1) return
         inSquare(cell) {
             val size = (1 - 0.8 * p).toFloat()
@@ -119,10 +125,16 @@ internal class WrittenBoard(
             rotate((if (cell % 2 == 0) 1 else -1) * Math.toDegrees(p / 2).toFloat())
             scale(size, size)
             translate(-MIDDLE, -MIDDLE)
-            val side = loose.width / geometry.cols
-            val (left, top) = cell % geometry.cols * side to cell / geometry.cols * side
-            drawBitmap(loose, Rect(left, top, left + side, top + side), SQUARE, picture.apply { alpha = alpha(seen * (1 - p * p)) })
+            val left = seen * (1 - p * p)
+            if (loose == null || cell in hands) fill(letter, ground.tokens.ink.solid(left))
+            else drawBitmap(loose, loose.square(cell), SQUARE, picture.apply { alpha = alpha(left) })
         }
+    }
+
+    private fun Bitmap.square(cell: Int): Rect {
+        val side = width / geometry.cols
+        val (left, top) = cell % geometry.cols * side to cell / geometry.cols * side
+        return Rect(left, top, left + side, top + side)
     }
 
     private fun Canvas.shining(one: SquareAt, seen: Double) {

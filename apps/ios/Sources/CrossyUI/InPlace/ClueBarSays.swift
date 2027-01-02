@@ -7,10 +7,11 @@ import CrossyDesign
 import CrossyProtocol
 import SwiftUI
 
-/// Who has the clue bar's words, and what stands small at its end.
+/// The dynamic clue bar: the clue is its content, and everything else is a guest (design/solve/ASKING.md A27). Who
+/// has its words, and what stands small at its end.
 @MainActor
 @Observable
-final class ClueBarState {
+final class DynamicClueBar {
     /// A message has the words.
     private(set) var hasMessage = false
     /// What a check vote came to has them.
@@ -37,10 +38,10 @@ final class ClueBarState {
     func isSmall(_ said: PlaceMessage) -> Bool { said.standsAside || said.id == wentOnFrom }
 
     /// The person pressed a key or took up something else that is said in the bar. Words with nothing to press are
-    /// done; an Undo, or why something failed, stays small. Answers whether the message is over.
+    /// done; a button, or why something failed, stays small. Answers whether the message is over.
     func goOn(from said: PlaceMessage) -> Bool {
         guard !isSmall(said) else { return false }
-        guard said.hasUndo || said.isFailure else { return true }
+        guard said.hasButton || said.isFailure else { return true }
         wentOnFrom = said.id
         tell(said)
         return false
@@ -76,12 +77,16 @@ final class ClueBarState {
 struct ClueBarSays: View {
     let places: Places
     let gameId: String
-    let bar: ClueBarState
+    let bar: DynamicClueBar
     let slot: CGRect
     let slotType: SlotTypeScale
     /// What else stands at the bar's end.
     var end: CGFloat = 0
+    /// Somebody's line, or the clue list, stands where this does. Whoever cannot see Undo has no time to press it.
+    let isAside: Bool
     let onAsk: (RosterMember, ClueName) -> Void
+    /// The words were pressed, for the clue under them.
+    let onGoOn: () -> Void
     @State private var glide = FingerGlide()
     @Environment(\.gridGround) private var ground
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -91,7 +96,7 @@ struct ClueBarSays: View {
     var body: some View {
         let now = places.heading(inRoom: gameId)
         let small = CGRect(
-            x: slot.maxX - 5 - end - ClueBarState.small, y: slot.minY + 5, width: ClueBarState.small,
+            x: slot.maxX - 5 - end - DynamicClueBar.small, y: slot.minY + 5, width: DynamicClueBar.small,
             height: slot.height - 10)
         let isSmall = now.map { bar.isSmall($0.said) } ?? false
         let frame = isSmall ? small : slot
@@ -113,7 +118,23 @@ struct ClueBarSays: View {
             glide.put(.zero, presence: 1)
             bar.stand(now?.said)
         }
-        .onDisappear { bar.stand(nil) }
+        .onChange(of: Stands(id: now?.said.id, place: now?.place, isAside: isAside), initial: true) { was, now in
+            if let place = was.place { places.hold(place, false, by: .aside) }
+            if let place = now.place { places.hold(place, now.isAside, by: .aside) }
+        }
+        .onDisappear {
+            if let now { places.hold(now.place, false, by: .aside) }
+            bar.stand(nil)
+        }
+        .opacity(isAside ? 0 : 1)
+        .allowsHitTesting(!isAside)
+        .accessibilityHidden(isAside)
+    }
+
+    private struct Stands: Equatable {
+        let id: PlaceMessage.ID?
+        let place: Place?
+        let isAside: Bool
     }
 
     private func words(_ said: PlaceMessage, _ place: Place) -> some View {
@@ -122,9 +143,11 @@ struct ClueBarSays: View {
                 .font(PlaceType.clue(slotType)).foregroundStyle(ink)
                 // A sentence with a whole name in it is never cut.
                 .lineLimit(6).minimumScaleFactor(0.5)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if said.hasUndo {
-                PlaceUndo(places: places, place: place, font: PlaceType.clue(slotType), text: said.text) {
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .onTapGesture(perform: onGoOn)
+            if said.hasButton {
+                PlaceButton(places: places, place: place, said: said, font: PlaceType.clue(slotType)) {
                     glide.travelled < 8
                 }
             } else if let away = said.away {
@@ -137,17 +160,21 @@ struct ClueBarSays: View {
             }
         }
         .padding(.leading, ClueSlotContent.horizontalPadding)
-        .padding(.trailing, said.hasUndo ? 2 : said.away != nil ? 6 : ClueSlotContent.horizontalPadding)
+        .padding(.trailing, said.hasButton ? 2 : said.away != nil ? 6 : ClueSlotContent.horizontalPadding)
         .accessibilityElement(children: .contain)
         .modifier(BarHeld(grab: { grab(place) }, drag: { drag($0, said) }, release: { release($0, said, place) }))
+        // The words can go from under the finger, as somebody types with another.
+        .onDisappear { places.hold(place, false, by: .finger) }
     }
 
     private func tile(_ said: PlaceMessage, _ place: Place) -> some View {
         Button {
-            if said.hasUndo { places.pressUndo(place) } else { bar.open(said) }
+            if said.hasButton { places.press(place) } else { bar.open(said) }
         } label: {
             VStack(spacing: 2) {
-                Image(systemName: said.hasUndo ? "arrow.uturn.backward" : "exclamationmark.triangle.fill")
+                Image(
+                    systemName: said.hasUndo
+                        ? "arrow.uturn.backward" : said.way != nil ? "arrow.right" : "exclamationmark.triangle.fill")
                 if said.hasUndo { Text(verbatim: place.undo) }
             }
             .font(PlaceType.tag(slotType))
@@ -163,8 +190,8 @@ struct ClueBarSays: View {
         .disabled(said.isTooLate)
         .opacity(said.isTooLate ? 0.4 : 1)
         .standsWhileFocused(places, place)
-        .accessibilityLabel(Text(verbatim: said.hasUndo ? place.undo : said.text))
-        .accessibilityHint(Text(verbatim: said.hasUndo ? said.text : ""))
+        .accessibilityLabel(Text(verbatim: said.way ?? (said.hasUndo ? place.undo : said.text)))
+        .accessibilityHint(Text(verbatim: said.hasButton ? said.text : ""))
     }
 
     // MARK: - A finger on the words

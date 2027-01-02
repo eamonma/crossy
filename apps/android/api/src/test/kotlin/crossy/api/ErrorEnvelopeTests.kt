@@ -37,7 +37,7 @@ class ErrorEnvelopeTests : MockServerTest() {
         // §12: a parseable but unacceptable puzzle is a named 422 rejection.
         server.enqueue(jsonResponse(422, """{"error":"OVERSIZE_GRID","message":"the grid is too big"}"""))
 
-        val error = runCatching { client().createPuzzle("{}".toByteArray()) }.exceptionOrNull()
+        val error = runCatching { client().addPuzzle("{}".toByteArray()) }.exceptionOrNull()
         assertEquals(APIErrorCode.OVERSIZE_GRID, (error as CrossyApiError).apiCode)
     }
 

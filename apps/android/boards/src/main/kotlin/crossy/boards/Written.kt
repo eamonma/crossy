@@ -15,7 +15,7 @@ private const val WRITTEN_OUT = 1e21
 
 /** As long as every other reader writes it, since a strip is measured by its JSON: no point where it is whole, and no
  *  exponent where a browser has none. */
-internal fun written(value: Double): Number {
+fun written(value: Double): Number {
     val exact = BigDecimal(value.toString())
     return if (value == round(value) && abs(value) < WRITTEN_OUT) exact.toBigInteger() else exact.stripTrailingZeros()
 }

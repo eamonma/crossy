@@ -131,6 +131,14 @@ class LiveRoomsTests {
     }
 
     @Test
+    fun aRoomNobodyHasBegun_orThatIsOver_isNotRunning() {
+        val room = facts!!
+        assertTrue(room.isRunning)
+        assertFalse(room.copy(firstFillAt = null).isRunning)
+        assertFalse(room.copy(isOngoing = false).isRunning)
+    }
+
+    @Test
     fun aRoomNoLongerOnScreen_isNotTheOneThatIsLeft() {
         val it = app()
         val down = it.shows { facts }

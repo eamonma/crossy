@@ -130,6 +130,8 @@ const named = (role: string, name: string | RegExp): HTMLElement => {
 };
 const press = (role: string, name: string | RegExp) =>
   act(async () => named(role, name).click());
+/** A menu opens as the button goes down, by the keyboard as well. */
+const openMenu = (name: string) => key("Enter", named("button", name));
 const grid = () =>
   document.querySelector<HTMLElement>('.st-look [role="grid"]')!;
 const key = (
@@ -331,6 +333,29 @@ describe("the boards", () => {
     expect(look().boards[1]!.ms).toBe(3000);
     await press("button", "Usual times");
     expect(look()).toEqual(river);
+  });
+});
+
+describe("in a browser whose scroll calls answer with a promise", () => {
+  it("lets a drawing be added, something else be picked, and the step be left", async () => {
+    const answers = vi.fn(() => Promise.resolve());
+    const before = Element.prototype.scrollTo;
+    Element.prototype.scrollTo = answers as unknown as typeof before;
+    try {
+      await inLook();
+      await openMenu("Add drawing");
+      await press("menuitem", "Bee");
+      expect(look().things.map(({ drawn: what }) => what)).toEqual(["bee"]);
+      await press("button", "Colour squares");
+      expect(grid()).not.toBeNull();
+      await press("radio", /^Fill/);
+      expect(document.querySelector(".st-look")).toBeNull();
+      await press("radio", /^Look/);
+      expect(grid()).not.toBeNull();
+      expect(answers).toHaveBeenCalled();
+    } finally {
+      Element.prototype.scrollTo = before;
+    }
   });
 });
 

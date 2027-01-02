@@ -23,8 +23,7 @@ export type Navigate = (
   how?: { readonly replace?: boolean },
 ) => void;
 
-/** The parsed surface. `demo` is the dev-only fake-session board behind `?demo=1`; `loupe-lab`
- * is the web word-lens material study behind `?loupe=1`; `endgame-lab` is the endgame surface on
+/** The parsed surface. `demo` is the dev-only fake-session board behind `?demo=1`; `endgame-lab` is the endgame surface on
  * synthetic rooms behind `?demo=endgame` (demo/EndgameLab.tsx); `crosstopher-lab` is Crosstopher's
  * bench behind `?demo=crosstopher` (demo/CrosstopherLab.tsx); `party-tv-lab` is the party TV's
  * solve screen on a synthetic room behind `?demo=party-tv` (demo/PartyTvLab.tsx); `flare-lab` is
@@ -71,7 +70,6 @@ export type Route =
   | { readonly kind: "slop-link"; readonly token: string }
   | { readonly kind: "game"; readonly gameId: string; readonly party?: boolean }
   | { readonly kind: "auth-confirm" }
-  | { readonly kind: "loupe-lab" }
   | { readonly kind: "endgame-lab" }
   | { readonly kind: "crosstopher-lab" }
   | { readonly kind: "party-tv-lab" }
@@ -260,7 +258,6 @@ function decoded(segment: string | undefined): string | null {
  * address bar; an unknown path falls back to home rather than a dead end.
  */
 export function parseRoute(pathname: string, params: URLSearchParams): Route {
-  if (params.get("loupe") !== null) return { kind: "loupe-lab" };
   if (params.get("demo") === "endgame") return { kind: "endgame-lab" };
   if (params.get("demo") === "around") return { kind: "around-lab" };
   if (params.get("demo") === "crosstopher") return { kind: "crosstopher-lab" };
@@ -333,14 +330,13 @@ export function parseRoute(pathname: string, params: URLSearchParams): Route {
  * The canonical path form for a legacy query-routed location, or null when the location is
  * already canonical. `?game=<id>&code=...` maps to `/game/<id>?code=...` (the code is the
  * join capability and must survive; a legacy `?name=` rides along for pre-API-name links).
- * `?demo=1` and `?loupe=1` are dev surfaces and deliberately keep their query forms.
+ * `?demo=` is a dev surface and deliberately keeps its query form.
  */
 export function canonicalHref(
   pathname: string,
   params: URLSearchParams,
 ): string | null {
   void pathname;
-  if (params.get("loupe") !== null) return null;
   if (params.get("demo") !== null) return null;
   const game = params.get("game");
   if (game !== null && game !== "") {

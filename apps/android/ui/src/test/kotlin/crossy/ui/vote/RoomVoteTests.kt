@@ -23,7 +23,7 @@ import crossy.ui.SolveHaptic
 import crossy.ui.SolveHapticPlayer
 import crossy.ui.copy.Copy
 import crossy.ui.copy.EnglishCopy
-import crossy.ui.inplace.ClueBarState
+import crossy.ui.inplace.DynamicClueBar
 import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -46,7 +46,7 @@ class RoomVoteTests {
     fun install() = EnglishCopy.install()
 
     private val store = GameStore()
-    private val bar = ClueBarState()
+    private val bar = DynamicClueBar()
     private val felt = mutableListOf<SolveHaptic>()
     private val told = mutableListOf<String>()
     private var wordsTaken = 0
@@ -218,7 +218,7 @@ class RoomVoteTests {
 
     // MARK: What it came to
 
-    /** There until the person does something, and long enough to be read whatever they do. */
+    /** There until the person does something, however long that is, and gone at the first thing they do. */
     @Test
     fun whatItCameToStandsUntilTheNextThingThePersonDoes() = room {
         vote.act()
@@ -232,12 +232,6 @@ class RoomVoteTests {
         vote.act()
         assertNull(vote.result)
         assertFalse(bar.isSaying)
-        close(open(), "failed", "REJECTED")
-        vote.act()
-        pass(1.5)
-        assertEquals(ended, vote.result?.text)
-        pass(0.2)
-        assertNull(vote.result)
     }
 
     @Test

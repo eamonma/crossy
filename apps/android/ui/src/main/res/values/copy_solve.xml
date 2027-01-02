@@ -18,7 +18,9 @@
     <string name="solve_no_word">No word here</string>
     <!-- Spoken label (web) or action (Android) of the clue bar, which opens the list of every clue. On the web, also the spoken label of the list button at the end of the bar under a finished room's replay. -->
     <string name="solve_clue_list_show">Show all clues</string>
-    <!-- Title of the sheet that lists every clue, on a phone (web), and the spoken name of a finished room's clue list, a page beside the log (web). Also the tab beside Analysis once a game is solved, on every platform, which shows the same list. On iOS, also the spoken name of the bar button that opens the list in a finished room showing the endgame. -->
+    <!-- VoiceOver hint on the clue bar while the clue list is open. A tap closes the list. -->
+    <string name="solve_clue_list_hide">Hide the clues</string>
+    <!-- Title of the sheet that lists every clue, on a phone (web), and the spoken name of a finished room's clue list, a page beside the log (web). On iOS, also the spoken name of the bar button that opens the list in a finished room showing the endgame. -->
     <string name="solve_clue_list_title">Clues</string>
     <!-- Spoken state of the clue the cursor is in, read after the clue in the clue list. Lowercase, as TalkBack reads it after the row. -->
     <string name="solve_clue_list_current">current</string>
@@ -40,6 +42,8 @@
     <string name="solve_ending_replay">Replay ending</string>
     <!-- Spoken once, never visible, when a solved puzzle's ending comes up and its maker wrote no words for it. Where the maker wrote some, those are spoken in place of this. -->
     <string name="solve_ending_picture">The puzzle ends with a picture. Its maker didn\'t describe the picture.</string>
+    <!-- Spoken once, never visible, when the ending of a solved puzzle is a show. For some ten seconds the letters and the black squares of the board move, and then all of them are back in their places. Nothing says more exactly what happens in it. -->
+    <string name="solve_ending_show">The puzzle ends with a short show on its board.</string>
     <!-- Spoken state of the board, read when the cursor moves. row and column count from 1 at the top left; letter is what the square holds (a few letters for a rebus square); direction is across or down, the way typing moves. -->
     <string name="solve_grid_cursor__across">Row %1$,d, column %2$,d, letter %3$s, across</string>
     <string name="solve_grid_cursor__other">Row %1$,d, column %2$,d, letter %3$s, down</string>

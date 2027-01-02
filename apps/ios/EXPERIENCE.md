@@ -57,7 +57,7 @@ production.
    progress; the endpoint deliberately carries no lifecycle status (PROTOCOL.md
    section 12), and when the Archive read grant lands a status chip is an additive
    change.
-4. **Bring a puzzle.** Paste a URL or open a file; XWord Info JSON (`POST
+4. **Bring a puzzle.** Open a .puz, .ipuz or JSON file, here or from another app (`POST
 /puzzles`). Rejections arrive named (PROTOCOL.md section 12), so the copy tells
    the truth instead of apologizing.
 5. **The invite.** Create a game (`POST /games`), get the code: eight characters
@@ -98,6 +98,21 @@ its own tab (`GET /puzzles`): each upload's one action, New game, starts a fresh
 game from it (`POST /games`) and opens the created room, the replay-without-reupload
 path (the web gallery mirrors it).
 
+### A puzzle file
+
+Open a file, at the top of Puzzles, brings the phone's own file chooser, for one file or several. Share and Open in
+Crossy do the same from Files, Mail, Messages and a browser, for .puz and .ipuz; a .json file is opened from Puzzles
+alone, since most of those on a phone are somebody else's.
+
+- **The puzzle is the answer.** Its card is scrolled to and ringed, and starting a game stays a press. A file that came
+  in whole gets no words. One that was refused, lost something or was there already has a line under its name, in the
+  website's words, until it is put away. One bad file never stops the others.
+- **Nobody is moved out of a room**, or off a page that leads to one. They are told where they are, in the clue bar in a
+  room, with a button to Puzzles, where the card waits. Anybody else is taken to Puzzles.
+- **Signed out**, the sign-in screen says that the file waits, and it is added after the sign-in.
+- **No file is lost on the way.** One that the network failed is kept, with Try again under it. One that was on its way
+  when the app was closed goes when the app is next open. It goes only to the person who opened it.
+
 ### Home in a wide window
 
 An iPad, and any window at least 720 points wide (`HomeWindow`), has the list and what is chosen in it side by side. A
@@ -119,7 +134,7 @@ while the window changes, and the home under it changes once it is left.
 
 ### Create a game
 
-Pick a puzzle from your uploads or bring one (paste URL / Files picker). Optional
+Pick one of your puzzles, or open a file ("A puzzle file", above). Optional
 name, 80 chars trimmed (PROTOCOL.md section 12). Creation returns the invite code;
 the share card is the immediate next beat, share sheet one tap away. Ingestion
 failures read as named, human sentences (section 5).
@@ -148,8 +163,8 @@ standing and the reason under it. Success lands a full account in the room as a 
 
 ### The room (solve screen)
 
-The stack: room bar / grid / clue slot / key deck. Since 2026-12-05 (owner ruling,
-Home Row) the layout is `design/solve/UX.md`: a constant clue slot, three letter rows
+The stack: room bar / grid / dynamic clue bar / key deck. Since 2026-12-05 (owner ruling,
+Home Row) the layout is `design/solve/UX.md`: a constant dynamic clue bar, three letter rows
 at the system keyboard's height, and a verb row (reaction key, previous clue,
 direction bar, next clue); materials stay in `apps/ios/DESIGN.md`. Connect on entry:
 `GET /games/{id}` for the solution-stripped puzzle, membership, and session endpoint,
@@ -162,7 +177,7 @@ States, each honest and distinct:
   the keyboard's frame, so Picture in Picture and FaceTime rest above it, DESIGN.md
   section 4): optimistic overlay, echo clears it (INV-10). Navigation follows the vectored
   rules; swipe along the solving direction is next/previous word, across it toggles
-  (root DESIGN.md section 5); the verb row's keys do the same. Tap the clue slot or pull
+  (root DESIGN.md section 5); the verb row's keys do the same. Tap the dynamic clue bar or pull
   it up for the clue browser.
   A hold on the Check control proposes a majority vote (`checkPuzzle`); the room
   answers on two keys where the letters were, and a passing vote marks the wrong cells until
@@ -203,7 +218,7 @@ States, each honest and distinct:
   connection stays open; the room becomes a finished object you can revisit from
   Rooms. One per-device escape hatch stays while the endgame beds in: a link
   carrying `endgame=0` (`crossy://endgame?endgame=0` is the shortest) shows that
-  device's completed rooms as the finished board with the clue slot and its list
+  device's completed rooms as the finished board with the dynamic clue bar and its list
   instead, and `endgame=1` clears it (`EndgameOptOut`).
 - **Abandoned.** Terminal and quiet: the board freezes with a one-line notice,
   and the pill keeps the frozen clock alone. No endgame (ENDGAME.md ruling 17).

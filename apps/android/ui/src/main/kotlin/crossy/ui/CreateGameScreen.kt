@@ -1,8 +1,7 @@
-// Create a game (iOS PuzzlesScreen + create flow, Wave A4 functional bar): choose a puzzle the
-// caller uploaded and name the room. The chosen card wears a ring. A debug build also offers a raw
-// puzzle id field (DevAffordances), so the create path is exercisable without an upload list; a
-// release build never shows it. A pure function of the field state plus the loaded puzzle list; the
-// composition root runs the create call.
+// Create a game (iOS PuzzlesScreen + create flow, Wave A4 functional bar): choose one of the caller's
+// puzzles, or open a file with another, and name the room. The chosen card wears a ring. A pure function
+// of the field state plus the loaded puzzle list; the composition root runs the create call and holds
+// what is chosen, since an opened file chooses too.
 
 package crossy.ui
 
@@ -13,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -20,6 +20,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,20 +33,26 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.protocol.PuzzleSummary
 import crossy.ui.copy.Copy
+import crossy.ui.files.FileNewsCard
+import crossy.ui.files.FilesOnPage
+import crossy.ui.files.OpenFileRow
 
 @Composable
 fun CreateGameScreen(
     puzzles: List<PuzzleSummary>,
+    chosenId: String?,
+    onChoose: (puzzleId: String) -> Unit,
     isBusy: Boolean,
     error: String?,
     onCreate: (puzzleId: String, name: String?) -> Unit,
     onBack: () -> Unit,
-    // The developer doors this build may show (DevAffordances): the raw puzzle id field is a debug
-    // build's alone, and the default keeps it out.
-    dev: DevAffordances = DevAffordances.None,
+    files: FilesOnPage,
 ) {
-    var puzzleId by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
+    val list = rememberLazyListState()
+    LaunchedEffect(chosenId, puzzles) {
+        chosenId?.let { playFocusItem(puzzles, it, above = 2) }?.let { list.bringIntoSight(it) }
+    }
     Column(
         modifier = Modifier.fillMaxSize().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -58,29 +65,28 @@ fun CreateGameScreen(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        if (dev.puzzleIdField) {
-            OutlinedTextField(
-                value = puzzleId,
-                onValueChange = { puzzleId = it },
-                label = { Text(Copy.create.puzzleId) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        if (puzzles.isNotEmpty()) {
-            Text(Copy.create.yourPuzzles, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(modifier = Modifier.weight(1f), state = list, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item(key = "files") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OpenFileRow(files)
+                    files.files.news?.let { FileNewsCard(it, files.files) }
+                }
+            }
+            if (puzzles.isNotEmpty()) {
+                item(key = "yours") {
+                    Text(Copy.create.yourPuzzles, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 items(puzzles, key = { it.puzzleId }) { p ->
-                    // With no id field to echo the choice, the chosen card carries it: an ink ring.
-                    val chosen = p.puzzleId == puzzleId
+                    // The chosen card carries the choice: an ink ring.
+                    val chosen = p.puzzleId == chosenId
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .selectable(selected = chosen, onClick = { puzzleId = p.puzzleId }),
+                            .selectable(selected = chosen, onClick = { onChoose(p.puzzleId) }),
                         border = if (chosen) BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface) else null,
                     ) {
                         Column(Modifier.padding(12.dp)) {
-                            Text(p.title?.takeIf { it.isNotBlank() } ?: p.puzzleId, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+                            Text(p.headline, fontWeight = FontWeight.Medium, fontSize = 15.sp)
                             Text(p.geometryLine, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -89,8 +95,8 @@ fun CreateGameScreen(
         }
         if (error != null) Text(error, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
         Button(
-            onClick = { onCreate(puzzleId, name.ifBlank { null }) },
-            enabled = !isBusy && puzzleId.isNotBlank(),
+            onClick = { chosenId?.let { onCreate(it, name.ifBlank { null }) } },
+            enabled = !isBusy && chosenId != null,
             modifier = Modifier.fillMaxWidth(),
         ) { Text(createButtonLabel(isBusy)) }
         TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text(Copy.create.cancel) }

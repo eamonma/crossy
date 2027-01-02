@@ -82,6 +82,9 @@ class AskRoomTests {
     private lateinit var store: GameStore
     private lateinit var places: Places
 
+    /** The clues the server has heard are dismissed. */
+    private val told = mutableListOf<ClueName>()
+
     @Before
     fun setUp() {
         EnglishCopy.install()
@@ -259,13 +262,14 @@ class AskRoomTests {
     }
 
     @Test
-    fun aKeyAfterFiveSecondsMakesTheLineSmall_andTheKeyTypes_andPressingTheSmallOneMovesNoCursor_A25() {
+    fun aKeyMakesTheLineSmall_andTheKeyTypes_andPressingTheSmallOneMovesNoCursor_A25_A27() {
         open()
         receive()
-        step(5_500)
         node("Leon Fischer asked you about 2 Down").assertExists()
         key("Q").performClick()
-        step(300)
+        // The press is heard, and then the line goes all the way.
+        step()
+        step(600)
         assertEquals("Q", store.render.value.renderValue(0))
         node("Leon Fischer asked you about 2 Down").assertDoesNotExist()
         val was = gridState()
@@ -275,7 +279,8 @@ class AskRoomTests {
         assertEquals(was, gridState())
         node("Leon Fischer asked you about 2 Down").assertExists()
         board().performTouchInput { down(centre(4)); up() }
-        step(300)
+        step()
+        step(600)
         node("Leon Fischer asked you about 2 Down").assertDoesNotExist()
         small().assertExists()
     }
@@ -284,7 +289,6 @@ class AskRoomTests {
     fun theSmallLineStandsOnTheClueBar_aFingerWide_clearOfTheCluesWords_A25() {
         open()
         receive()
-        step(5_500)
         key("Q").performClick()
         step(300)
         val tile = small().getBoundsInRoot()
@@ -339,7 +343,7 @@ class AskRoomTests {
         }
     }
 
-    /** On a screen so short that the list is longer than the half of it that opens first. */
+    /** On a screen so short that the list is longer than the room under the clue. */
     @Test
     @Config(qualifiers = "w411dp-h480dp-xxhdpi")
     fun aRowOfTheClueList_hasDismissByName_onlyWhereSomebodyAsked_andTheRowItselfSaysSo_A26() {
@@ -351,16 +355,74 @@ class AskRoomTests {
         custom(offers()[0], dismiss)
         assertEquals(0, offers().fetchSemanticsNodes().size)
         assertTrue(asks.book.asks.isEmpty())
-        // Under the clue's own words, with its Undo, which is small in the clue bar behind the list for whoever closes it.
+        // Under the clue's own words. The clue bar, which is the list's header now, says it once the list is closed.
         val said = compose.onAllNodes(hasText(Copy.asking.dismiss.done(label = "2 Down")))
         assertEquals(1, said.fetchSemanticsNodes().size)
         val row = compose.onAllNodes(hasText("Tea, in Tours"), useUnmergedTree = true)
         val undo = compose.onAllNodes(hasText(Copy.asking.dismiss.undo))
         assertTrue(row.fetchSemanticsNodes().isNotEmpty())
-        undo[1].performScrollTo().performClick()
+        undo[0].performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(1, offers().fetchSemanticsNodes().size)
         assertEquals(0, undo.fetchSemanticsNodes().size)
+    }
+
+    private fun toggleList(now: String = Copy.solve.clueList.show) {
+        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, now)).performSemanticsAction(SemanticsActions.OnClick)
+        // The press is heard, and then the list goes all the way.
+        step()
+        step(1_500)
+    }
+
+    /** The row says so in the clue list, so its Undo has its time there and the server hears with the list still out. */
+    @Test
+    fun aClueDismissedInTheList_hasItsUndoOnItsRow_forItsOwnTime_A26_A27() {
+        open(waits = listOf(AskSample.ask(2, Direction.DOWN, by = "leon", at = 1)))
+        manual()
+        toggleList()
+        val dismiss = Copy.asking.dismiss.clue(label = "2 Down")
+        custom(compose.onAllNodes(SemanticsMatcher(dismiss) { node -> node.config.getOrNull(SemanticsActions.CustomActions).orEmpty().any { it.label == dismiss } })[0], dismiss)
+        step(7_000)
+        compose.onNode(hasText(Copy.asking.dismiss.undo)).assertExists()
+        assertEquals(emptyList<ClueName>(), told)
+        step(1_500)
+        assertEquals(listOf(ClueName(2, Direction.DOWN)), told)
+        step(600)
+        compose.onNode(hasText(Copy.asking.dismiss.undo)).assertDoesNotExist()
+    }
+
+    /** Nobody can see that one while the list is out. */
+    @Test
+    fun anUndoUnderTheList_waitsForTheListToClose_A27() {
+        open()
+        manual()
+        var undone = 0
+        compose.runOnIdle { places.post("Inviting Sunday crew", Place.Room("g1")) { undone += 1 } }
+        step(300)
+        key("Q").performClick()
+        step(300)
+        toggleList()
+        step(20_000)
+        toggleList(Copy.solve.clueList.hide)
+        compose.onNode(hasContentDescription("${Copy.asking.dismiss.undo}. Inviting Sunday crew")).assertIsDisplayed().performClick()
+        step(300)
+        assertEquals(1, undone)
+    }
+
+    /** Choosing a clue is a press: the clue chosen can be read, and the ask that came meanwhile is small. */
+    @Test
+    fun anAskUnderTheList_isSmallOnceAClueIsChosen_A25_A27() {
+        open()
+        manual()
+        toggleList()
+        receive()
+        line().assertDoesNotExist()
+        compose.onNode(hasContentDescription(Copy.solve.speech.clue(label = "4 Across", clue = "Cat's cry"))).performSemanticsAction(SemanticsActions.OnClick)
+        step(900)
+        line().assertDoesNotExist()
+        small().assertIsDisplayed()
+        val inTheBar = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, Copy.solve.clueList.show)
+        compose.onNode(hasText("Cat's cry") and hasAnyAncestor(inTheBar), useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test
@@ -449,7 +511,7 @@ class AskRoomTests {
         val clock = { compose.mainClock.currentTime / 1000.0 }
         val notices = RoomNoticeModel(Places(scope), "g1")
         places = notices.places
-        val dismissals = AskDismissals(scope, places = notices.places) { _, _, _ -> true }
+        val dismissals = AskDismissals(scope, places = notices.places) { _, clue, _ -> told.add(clue) }
         asks = AskRoomModel(port, scope, clock = clock, gameId = "g1", dismissals = dismissals)
         landing?.let(asks::land)
         asks.say = notices::post

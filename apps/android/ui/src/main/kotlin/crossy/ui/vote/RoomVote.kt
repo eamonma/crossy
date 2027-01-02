@@ -5,7 +5,7 @@
 // What else in the room cares about a vote:
 //   The keyboard: its keys are told here ([press]), and give way as [turn] says.
 //   The board: how the wrong squares stand now is [marks].
-//   The clue bar: it is told what has its words and its end, and who is before whom is decided there (ClueBarState).
+//   The clue bar: it is told what has its words and its end, and who is before whom is decided there (DynamicClueBar).
 //   Everything else the person does in the room is told here ([act]).
 
 package crossy.ui.vote
@@ -29,7 +29,7 @@ import crossy.store.VoteView
 import crossy.ui.SolveHaptic
 import crossy.ui.SolveHapticPlayer
 import crossy.ui.copy.Copy
-import crossy.ui.inplace.ClueBarState
+import crossy.ui.inplace.DynamicClueBar
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -47,7 +47,7 @@ internal class RoomVote(
     private val store: GameStore,
     /** How many squares take a letter. */
     private val squares: Int,
-    private val bar: ClueBarState,
+    private val bar: DynamicClueBar,
     private val scope: CoroutineScope,
     private val haptics: () -> SolveHapticPlayer,
     /** What a screen reader is told. */
@@ -73,12 +73,9 @@ internal class RoomVote(
     var marks by mutableStateOf(CheckMarks.STANDING)
         private set
 
-    private var hasActed = false
-    private var isRead = false
     private var isAwaitingMarks = false
 
     private var hurrying: Job? = null
-    private var reading: Job? = null
     private var waiting: Job? = null
     private var revealing: Job? = null
 
@@ -109,7 +106,7 @@ internal class RoomVote(
         store.onVoteClosed = null
         store.onPuzzleChecked = null
         store.onRefused = null
-        for (job in listOf(hurrying, reading, waiting, revealing)) job?.cancel()
+        for (job in listOf(hurrying, waiting, revealing)) job?.cancel()
     }
 
     /** What the store has, for as long as the room is there. */
@@ -202,27 +199,15 @@ internal class RoomVote(
         result = VoteWords.said(act) ?: return
         takeWords()
         bar.sayResult(true)
-        hasActed = false
-        isRead = false
-        reading?.cancel()
-        reading = after(LEAST_MS) {
-            isRead = true
-            goOn()
-        }
     }
 
-    /** The person did something in the room: a key, a square, a swipe. */
+    /** The person did something in the room, a key, a square or a swipe, and has the clue (design/solve/ASKING.md A27).
+     *  A pass on its way to its marks goes on. */
     fun act() {
-        hasActed = true
-        goOn()
-    }
-
-    private fun goOn() {
-        if (hasActed && isRead && result?.isPassing == false) clearResult()
+        if (result?.isPassing == false) clearResult()
     }
 
     private fun clearResult() {
-        reading?.cancel()
         result = null
         bar.sayResult(false)
     }
@@ -275,9 +260,6 @@ internal class RoomVote(
         /** How long before its end somebody who owes an answer is told, in seconds. */
         const val HURRY = 10
 
-        /** Long enough to be read by somebody who was looking. */
-        const val LEAST_MS = 1_600L
-
         /** How long "Checking" stands for marks that do not come. */
         const val MARKS_WAIT_MS = 5_000L
     }
@@ -286,7 +268,7 @@ internal class RoomVote(
 /** The vote of the room that [store] has, for as long as the room is on the screen. */
 @Composable
 internal fun rememberRoomVote(
-    store: GameStore, squares: Int, bar: ClueBarState, haptics: SolveHapticPlayer, reduceMotion: Boolean, tell: (String) -> Unit, takeWords: () -> Unit,
+    store: GameStore, squares: Int, bar: DynamicClueBar, haptics: SolveHapticPlayer, reduceMotion: Boolean, tell: (String) -> Unit, takeWords: () -> Unit,
 ): RoomVote {
     val scope = rememberCoroutineScope()
     val player by rememberUpdatedState(haptics)

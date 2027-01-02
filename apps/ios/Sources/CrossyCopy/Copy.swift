@@ -5,7 +5,7 @@ import Foundation
 public enum Copy {
     public enum analysis {
         /// Analysis
-        /// Note: Names the analysis of a solved game. The tab beside Clues once a game is solved.
+        /// Note: Names the analysis of a solved game.
         public static var title: String { CopyTable.string("analysis.title", "Analysis") }
 
         /// Loading…
@@ -18,7 +18,7 @@ public enum Copy {
 
         public enum stats {
             /// Time
-            /// Note: Label over the time the room spent solving, with long breaks between sittings left out. In the panel's first number cell, which is narrow (about 8 characters on a small phone or beside the web sidebar); one short word. The share card has more room and says Active time (share.card.time). Shown in capitals by styling; write it in sentence case.
+            /// Note: Label over the time the room spent solving, with long breaks between sittings left out. In the panel's first number cell, which is narrow (about 8 characters on a small phone); one short word. The share card has more room and says Active time (share.card.time). Shown in capitals by styling; write it in sentence case.
             public static var time: String { CopyTable.string("analysis.stats.time", "Analysis") }
 
             /// Solvers
@@ -703,6 +703,70 @@ public enum Copy {
     }
 
     public enum create {
+        public enum add {
+            /// Adding puzzle…
+            /// Note: Shown while a dropped, chosen, opened or pasted puzzle is being added.
+            public static var adding: String { CopyTable.string("create.add.adding", "Create") }
+
+            /// Adding puzzle {number} of {count}…
+            /// Note: Shown while several dropped, chosen or opened files are being added, one after another. number is the file being added now and count is how many files there are, always two or more.
+            public static func addingMany(number: Int, count: Int) -> String {
+                CopyTable.format("create.add.addingMany", "Create", number, count)
+            }
+
+            /// {count, plural, one {# puzzle added} other {# puzzles added}}
+            /// Note: Heading over the files that need a word, after several files were dropped, chosen or opened at once. In the apps also said by itself, for one file too, to somebody who is not looking at their puzzles, such as in a room. count is how many of the files are now in the person's puzzles, ones that were there already included, one or more.
+            public static func added(count: Int) -> String {
+                CopyTable.format("create.add.added", "Create", count)
+            }
+
+            /// No puzzles added
+            /// Note: The same heading when none of several files could be added.
+            public static var noneAdded: String { CopyTable.string("create.add.noneAdded", "Create") }
+
+            /// {count, plural, one {# file not added} other {# files not added}}
+            /// Note: After the words about how many puzzles were added, with a dot between, when some of several files were not. count is one or more.
+            public static func notAdded(count: Int) -> String {
+                CopyTable.format("create.add.notAdded", "Create", count)
+            }
+
+            /// Added without {things}.
+            /// Note: Under a file's name, when the file had something Crossy doesn't keep. The puzzle was added all the same. things is one or more of the phrases under create.left, joined as a list, as in "Added without the pictures and the difficulty rating."
+            public static func without(things: String) -> String {
+                CopyTable.format("create.add.without", "Create", things)
+            }
+
+            /// Already in your puzzles.
+            /// Note: Under a file's name, when the person had the puzzle in the file already. Nothing was added twice, and the puzzle is shown.
+            public static var already: String { CopyTable.string("create.add.already", "Create") }
+
+            /// {count, plural, one {Sign in to add {file}.} other {Sign in to add # files.}}
+            /// Note: On the sign-in screen, when somebody opened a puzzle file in Crossy while signed out. The files are kept, and are added once the person has signed in. file is the file's name, as "friday.puz", when there is one.
+            public static func waits(count: Int, file: String) -> String {
+                CopyTable.format("create.add.waits", "Create", count, file)
+            }
+
+            /// Try again
+            /// Note: Button under the files that could not be added because of the network or the server. It sends those files again.
+            public static var again: String { CopyTable.string("create.add.again", "Create") }
+
+            /// Stop adding puzzles
+            /// Note: Spoken label of the small × beside Adding puzzle. Puzzles that were added already stay.
+            public static var stop: String { CopyTable.string("create.add.stop", "Create") }
+
+            /// Close the list of files
+            /// Note: Spoken label of the small × that puts away what was said about dropped, chosen or opened files.
+            public static var closeFiles: String { CopyTable.string("create.add.closeFiles", "Create") }
+
+            /// Open a file
+            /// Note: Button at the top of Puzzles in the apps. It opens the phone's own file chooser, where one puzzle file or several can be chosen.
+            public static var openFile: String { CopyTable.string("create.add.openFile", "Create") }
+
+            /// Crossword
+            /// Note: What the phone calls a .puz or .ipuz file, where the Files app says what kind of file something is. iOS reads it from the app's Info.plist.
+            public static var fileKind: String { CopyTable.string("create.add.fileKind", "Create") }
+        }
+
         public enum error {
             /// Sign in to start a game.
             /// Note: Shown when a guest tried to start a game. Guests can watch a game but not start one.
@@ -719,6 +783,146 @@ public enum Copy {
             /// Couldn't start the game. Try again.
             /// Note: Shown when starting a game failed for any other reason.
             public static var unknown: String { CopyTable.string("create.error.unknown", "Create") }
+
+            /// Couldn't add the puzzle. Try again.
+            /// Note: Shown when adding a puzzle failed for a reason there is no better sentence for.
+            public static var notAdded: String { CopyTable.string("create.error.notAdded", "Create") }
+
+            /// Couldn't read the file. Choose the file again.
+            /// Note: Shown when the browser or the phone could not read the dropped or chosen file, or when a folder was dropped.
+            public static var fileRead: String { CopyTable.string("create.error.fileRead", "Create") }
+
+            /// The puzzle has a square no letter can fill, so the puzzle can't be solved in Crossy.
+            /// Note: Shown when the crossword has a square whose answer cannot be typed.
+            public static var unsolvableSquare: String { CopyTable.string("create.error.unsolvableSquare", "Create") }
+
+            /// One square holds too many letters. Crossy allows {max, plural, one {# character} other {# characters}} in a square at most.
+            /// Note: Shown when one square's answer has more characters than Crossy allows. max is that limit (10 today).
+            public static func rebusTooLong(max: Int) -> String {
+                CopyTable.format("create.error.rebusTooLong", "Create", max)
+            }
+
+            /// The grid is bigger than {size} by {size}, the largest size Crossy supports.
+            /// Note: Shown when the crossword is wider or taller than Crossy allows. size is the limit in squares on each side (25 today).
+            public static func oversizeGrid(size: Int) -> String {
+                CopyTable.format("create.error.oversizeGrid", "Create", size)
+            }
+
+            /// The puzzle has more than one answer for a square, which Crossy doesn't support yet.
+            /// Note: Shown when a square in the crossword has more than one accepted answer.
+            public static var ambiguousSolution: String { CopyTable.string("create.error.ambiguousSolution", "Create") }
+
+            /// The grid has no squares to fill.
+            /// Note: Shown when the crossword has no squares to fill.
+            public static var degenerateGrid: String { CopyTable.string("create.error.degenerateGrid", "Create") }
+
+            /// The puzzle is diagramless, which Crossy doesn't support yet.
+            /// Note: Shown for a diagramless crossword, one printed without its black squares, which the solver must place.
+            public static var diagramless: String { CopyTable.string("create.error.diagramless", "Create") }
+        }
+
+        public enum file {
+            /// Crossy can't open {kind} files. Choose a .puz, .ipuz or JSON file.
+            /// Note: kind is the end of the file's name with its dot, as ".pdf". The names of the formats stay as they are.
+            public static func otherFormat(kind: String) -> String {
+                CopyTable.format("create.file.otherFormat", "Create", kind)
+            }
+
+            /// Crossy couldn't find a crossword in the file. Choose a .puz, .ipuz or JSON file of a crossword.
+            /// Note: The file's name or contents promised a puzzle, and there is none in the file. The names of the formats stay as they are.
+            public static var notAPuzzle: String { CopyTable.string("create.file.notAPuzzle", "Create") }
+
+            /// The file is too big to be a crossword. Choose the puzzle's own file.
+            /// Note: Shown for a file over one megabyte, a hundred times the size of a crossword.
+            public static var tooBig: String { CopyTable.string("create.file.tooBig", "Create") }
+
+            /// The file is damaged. Download the file again.
+            /// Note: The file is a puzzle, and part of the file is missing or has changed since the file was made.
+            public static var damaged: String { CopyTable.string("create.file.damaged", "Create") }
+
+            /// The file stops after {count, plural, one {# clue} other {# clues}}. Download the file again.
+            /// Note: The file ends in the middle of its clues. count is how many whole clues there are, one or more.
+            public static func cutShort(count: Int) -> String {
+                CopyTable.format("create.file.cutShort", "Create", count)
+            }
+
+            /// The answers are locked. Ask the maker for an unlocked file.
+            /// Note: The maker locked the answers in the file with a code. Crossy never unlocks a file.
+            public static var locked: String { CopyTable.string("create.file.locked", "Create") }
+
+            /// The file has no answers, and Crossy needs the answers to check the grid. Ask the maker for a file with answers.
+            /// Note: The file has the grid and the clues, and some or all of the answers are missing.
+            public static var noAnswers: String { CopyTable.string("create.file.noAnswers", "Create") }
+
+            /// {kind, select, sudoku {The file is a sudoku. Crossy plays crosswords.} wordsearch {The file is a word search. Crossy plays crosswords.} acrostic {The file is an acrostic. Crossy plays crosswords.} arrowword {The file is an arrowword. Crossy plays crosswords with numbered clues.} other {The file isn't a crossword Crossy can play. Crossy plays crosswords with across and down clues.}}
+            /// Note: The file holds another kind of puzzle. kind is a fixed word from the server and is never shown.
+            public static func otherKind(kind: String) -> String {
+                switch kind {
+                case "sudoku": return CopyTable.string("create.file.otherKind#sudoku", "Create")
+                case "wordsearch": return CopyTable.string("create.file.otherKind#wordsearch", "Create")
+                case "acrostic": return CopyTable.string("create.file.otherKind#acrostic", "Create")
+                case "arrowword": return CopyTable.string("create.file.otherKind#arrowword", "Create")
+                default: return CopyTable.string("create.file.otherKind#other", "Create")
+                }
+            }
+
+            /// The grid has bars between squares. Crossy plays grids with black squares.
+            /// Note: In a barred grid, thick lines between squares end an answer, where most crosswords have a black square.
+            public static var barred: String { CopyTable.string("create.file.barred", "Create") }
+
+            /// The clues don't match the grid. Ask the maker for a file with one clue for each answer.
+            /// Note: The file has more or fewer clues than the grid has answers, or a clue with no answer.
+            public static var clues: String { CopyTable.string("create.file.clues", "Create") }
+        }
+
+        public enum left {
+            /// the letters already filled in
+            /// Note: In "Added without …". Somebody had started solving the puzzle in the file.
+            public static var letters: String { CopyTable.string("create.left.letters", "Create") }
+
+            /// the different colours of squares
+            /// Note: In "Added without …". Crossy shades all the colored squares alike.
+            public static var shades: String { CopyTable.string("create.left.shades", "Create") }
+
+            /// the outlines around squares
+            /// Note: In "Added without …". Heavy lines round groups of squares.
+            public static var areas: String { CopyTable.string("create.left.areas", "Create") }
+
+            /// the marks in squares
+            /// Note: In "Added without …". Small letters, pictures or lines in or on a square.
+            public static var marks: String { CopyTable.string("create.left.marks", "Create") }
+
+            /// the gaps in the grid, now black squares
+            /// Note: In "Added without …". The puzzle's shape had holes, and Crossy draws a black square in each.
+            public static var gaps: String { CopyTable.string("create.left.gaps", "Create") }
+
+            /// the maker's own numbering
+            /// Note: In "Added without …". Crossy numbers the grid the usual way.
+            public static var numbers: String { CopyTable.string("create.left.numbers", "Create") }
+
+            /// the pictures
+            /// Note: In "Added without …". Pictures in the clues, or the picture on the board.
+            public static var pictures: String { CopyTable.string("create.left.pictures", "Create") }
+
+            /// the sounds in clues
+            /// Note: In "Added without …".
+            public static var sounds: String { CopyTable.string("create.left.sounds", "Create") }
+
+            /// the maker's explanation of the answers
+            /// Note: In "Added without …". Words to read after the puzzle is solved.
+            public static var explanations: String { CopyTable.string("create.left.explanations", "Create") }
+
+            /// the difficulty rating
+            /// Note: In "Added without …".
+            public static var difficulty: String { CopyTable.string("create.left.difficulty", "Create") }
+
+            /// the end of a very long note
+            /// Note: In "Added without …".
+            public static var words: String { CopyTable.string("create.left.words", "Create") }
+
+            /// some details of the puzzle
+            /// Note: In "Added without …". Said once for anything there is no phrase for.
+            public static var other: String { CopyTable.string("create.left.other", "Create") }
         }
     }
 
@@ -4041,8 +4245,8 @@ public enum Copy {
         /// Note: Spoken by screen readers for the library while it first loads, once for the whole list. The placeholder cards on screen are silent.
         public static var loading: String { CopyTable.string("puzzles.loading", "Puzzles") }
 
-        /// No puzzles yet. Puzzles you upload on the web show up here.
-        /// Note: Shown in place of the library when the person has uploaded no puzzles.
+        /// No puzzles yet. Open a .puz, .ipuz or JSON file to start a game.
+        /// Note: Shown in place of the library when the person has no puzzles. In the apps the button Open a file is above the line. The names of the formats stay as they are.
         public static var empty: String { CopyTable.string("puzzles.empty", "Puzzles") }
 
         /// {cols} × {rows} crossword
@@ -5257,7 +5461,7 @@ public enum Copy {
     public enum share {
         public enum card {
             /// Share card
-            /// Note: Button that makes an image of the solved game (the share card) and opens the share sheet with it, or on a computer copies or downloads it. In the analysis header on the web, and in the bar under a finished room on Android. Also its spoken label. On iOS, in a finished room showing the endgame, also the first row of the room's share menu.
+            /// Note: Button that makes an image of the solved game (the share card) and opens the share sheet with it. In the bar under a finished room on Android. Also its spoken label. On iOS, in a finished room showing the endgame, also the first row of the room's share menu.
             public static var action: String { CopyTable.string("share.card.action", "Share") }
 
             /// Opens the share sheet with an image of this solve.
@@ -5959,7 +6163,7 @@ public enum Copy {
             public static var name: String { CopyTable.string("solve.clueList.name", "Solve") }
 
             /// Clues
-            /// Note: Title of the sheet that lists every clue, on a phone (web), and the spoken name of a finished room's clue list, a page beside the log (web). Also the tab beside Analysis once a game is solved, on every platform, which shows the same list. On iOS, also the spoken name of the bar button that opens the list in a finished room showing the endgame.
+            /// Note: Title of the sheet that lists every clue, on a phone (web), and the spoken name of a finished room's clue list, a page beside the log (web). On iOS, also the spoken name of the bar button that opens the list in a finished room showing the endgame.
             public static var title: String { CopyTable.string("solve.clueList.title", "Solve") }
         }
 

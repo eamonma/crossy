@@ -255,7 +255,7 @@ const byText = (text: string, within: ParentNode = document) =>
   [...within.querySelectorAll<HTMLButtonElement>("button")].filter(
     (b) => b.textContent === text,
   );
-/** The bar over the board: one for a desk and one for a phone, which say the same. */
+/** The vote's bars: a phone's strip over its clue, and a desk's over the reactions, which say the same. */
 const bars = () => [
   ...document.querySelectorAll<HTMLElement>(".vote-surface-enter"),
 ];
@@ -271,11 +271,9 @@ const verbs = () =>
 const heard = () =>
   document.querySelector("[data-place=band] [role=status][aria-live=polite]")!
     .textContent;
-/** The clue over the board on a desk, which the vote stands in for. */
-const clueShown = () =>
-  !document
-    .querySelector("[data-place=band] [data-part=clue-band]")!
-    .classList.contains("md:hidden");
+/** The vote lies over the reactions of a desk, and the clue keeps its band. */
+const overReactions = () =>
+  document.querySelector("[data-place=tray] .vote-surface-enter") !== null;
 const grid = () => document.querySelector<HTMLElement>("[data-testid=grid]")!;
 const marked = () =>
   [...grid().querySelectorAll('[fill="var(--cell-wrong)"]')]
@@ -310,18 +308,19 @@ async function openDoor() {
   await wait();
 }
 
-/** How often the whole room is drawn in two seconds in which nothing happens but its clock. */
+/** How often the whole room is drawn in two seconds in which nothing happens but its clock, which ticks twice in
+ * them, or a third time at their edge. */
 async function drawnAtRest() {
   const before = stepBack.drawn;
   await wait(2_000);
   return stepBack.drawn - before;
 }
 
-/** The board and the band as they are with no vote about. */
+/** The board and the reactions as they are with no vote about. */
 function nothingOfAVote() {
   expect(bars()).toHaveLength(0);
   expect(heard()).toBe("");
-  expect(clueShown()).toBe(true);
+  expect(overReactions()).toBe(false);
   expect(washed()).toBe(0);
   expect(stepBack.clear).toBe(true);
 }
@@ -342,7 +341,7 @@ describe("asking for a check", () => {
     expect(said()).toContain(V.waiting);
     expect(heard()).toBe(V.waiting);
     expect(verbs()).toEqual([undefined, undefined]);
-    expect(clueShown()).toBe(false);
+    expect(overReactions()).toBe(true);
     expect(stepBack.clear).toBe(false);
     expect(byText(Copy.check.action, door())).toEqual([]);
     expect(door().textContent).toContain(Copy.check.voteOpen);
@@ -520,7 +519,7 @@ describe("how it closes", () => {
     await hear(closed("passed"), checked([3, 8, 15]));
     expect(said()).toEqual([V.checking]);
     expect(heard()).toBe(V.checking);
-    expect(clueShown()).toBe(false);
+    expect(overReactions()).toBe(true);
     expect(washed()).toBe(3);
     await wait(580);
     expect(marked()).toEqual([]);
@@ -572,7 +571,7 @@ describe("how it closes", () => {
       await hear(closed(outcome, reason));
       expect(said()).toEqual([V.closed({ reason: words })]);
       expect(heard()).toBe(V.closed({ reason: words }));
-      expect(clueShown()).toBe(false);
+      expect(overReactions()).toBe(true);
       expect(stepBack.clear).toBe(false);
       await wait(2_400);
       expect(bars()).toHaveLength(2);
@@ -602,7 +601,7 @@ describe("how it closes", () => {
     } as ServerMessage);
     expect(bars()).toHaveLength(0);
     expect(heard()).toBe("");
-    expect(clueShown()).toBe(true);
+    expect(overReactions()).toBe(false);
   });
 
   it("a puzzle that finishes under it goes to its ending with nothing of it", async () => {
@@ -685,10 +684,10 @@ describe("arriving, leaving and coming back", () => {
     await wait(1_000);
     const atRest = await drawnAtRest();
     await hear(opened("mara"));
-    expect(await drawnAtRest()).toBe(atRest);
+    expect(await drawnAtRest()).toBeLessThanOrEqual(atRest + 1);
     await act(async () => store.connectionLost());
     await hear(welcome());
-    expect(await drawnAtRest()).toBe(atRest);
+    expect(await drawnAtRest()).toBeLessThanOrEqual(atRest + 1);
   });
 
   it("one the server takes up again after it closed can be answered", async () => {

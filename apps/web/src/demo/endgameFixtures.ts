@@ -20,7 +20,7 @@ import type {
   WireSentence,
 } from "../endgame/wire";
 import type { StackMember } from "../ui/primitives";
-import { MOSAIC_LETTERS, MOSAIC_PUZZLE } from "./mosaicFixture";
+import { SOLVED_LETTERS, SOLVED_PUZZLE } from "./solvedFixture";
 
 /** A grid with its answers: the fixture's stand-in for the server's stored puzzle. */
 interface Solved {
@@ -97,12 +97,12 @@ const STARTER_5 = fromRows(["#DASH", "FORCE", "ANGEL", "SOUND", "TREE#"], {
   "5D": "Speedy",
 });
 
-/** The ratified 15 by 15 mosaic board, with one square promoted to a rebus entry. */
+/** The ratified 15 by 15 board, with one square promoted to a rebus entry. */
 const REBUS_CELL = 49;
-const MOSAIC_15: Solved = {
-  puzzle: MOSAIC_PUZZLE,
+const SOLVED_15: Solved = {
+  puzzle: SOLVED_PUZZLE,
   answers: new Map(
-    [...MOSAIC_LETTERS].map(([cell, letter]) => [
+    [...SOLVED_LETTERS].map(([cell, letter]) => [
       cell,
       cell === REBUS_CELL ? `${letter}RB` : letter,
     ]),
@@ -111,7 +111,7 @@ const MOSAIC_15: Solved = {
 
 /** The four room's board, with prose on a few clues: one long enough to wrap the desk's clue
  * band, the case the band has to hold without moving the board. Invented, no real game data. */
-const MOSAIC_15_FOUR = withTexts(MOSAIC_15, {
+const SOLVED_15_FOUR = withTexts(SOLVED_15, {
   "1A": "Flat-topped rise in the desert",
   "5A": "Final frontier, per a 1966 opening narration",
   "18A":
@@ -999,7 +999,7 @@ export function endgameFixtures(): readonly EndgameFixture[] {
       "Thursday four",
       {
         seed: 4104,
-        solved: MOSAIC_15_FOUR,
+        solved: SOLVED_15_FOUR,
         players: [
           P("Mara", 44, 0.22, 0.3, [0.2, 0.2], { rebus: true }),
           P("Ivo", 58, 0.34, 0.6, [0.25, 0.8]),
@@ -1018,7 +1018,7 @@ export function endgameFixtures(): readonly EndgameFixture[] {
       "Friday five",
       {
         seed: 5505,
-        solved: MOSAIC_15_FOUR,
+        solved: SOLVED_15_FOUR,
         players: [
           P("Mara", 48, 0.22, 0.3, [0.2, 0.2]),
           P("Ivo", 58, 0.3, 0.5, [0.25, 0.8]),
@@ -1051,7 +1051,7 @@ export function endgameFixtures(): readonly EndgameFixture[] {
       "Sunday with Tomasz",
       {
         seed: 2202,
-        solved: MOSAIC_15,
+        solved: SOLVED_15,
         players: [
           P("Tomasz", 62, 0.2, 0.3, [0.3, 0.3]),
           P("Aiko", 54, 0.12, 0.2, [0.7, 0.7], { rebus: true }),
@@ -1072,7 +1072,7 @@ export function endgameFixtures(): readonly EndgameFixture[] {
       "Friendsgiving table",
       {
         seed: 8808,
-        solved: MOSAIC_15,
+        solved: SOLVED_15,
         players: [
           P(
             "Bartholomew Featherstonehaugh-Cholmondly",
@@ -1101,7 +1101,7 @@ export function endgameFixtures(): readonly EndgameFixture[] {
       "Long names",
       {
         seed: 6606,
-        solved: MOSAIC_15_FOUR,
+        solved: SOLVED_15_FOUR,
         players: [
           P("Bartholomew Featherstonehaugh", 50, 0.22, 0.3, [0.2, 0.2]),
           P("Wilhelmina Cholmondeley", 58, 0.3, 0.5, [0.25, 0.8]),
@@ -1147,7 +1147,7 @@ export function endgameFixtures(): readonly EndgameFixture[] {
       "Sunday for two",
       {
         seed: 2262,
-        solved: MOSAIC_15_FOUR,
+        solved: SOLVED_15_FOUR,
         players: [
           P("Mara", 30, 0.2, 0.3, [0.5, 0.4]),
           P("Ivo", 34, 0.34, 0.5, [0.85, 0.85], { joinAfter: 260 }),
@@ -1164,7 +1164,7 @@ export function endgameFixtures(): readonly EndgameFixture[] {
       "The whole office",
       {
         seed: 1212,
-        solved: MOSAIC_15,
+        solved: SOLVED_15,
         players: [
           P("Mara", 80, 0.2, 0.3, [0.2, 0.2]),
           P("Ivo", 90, 0.3, 0.5, [0.25, 0.8]),

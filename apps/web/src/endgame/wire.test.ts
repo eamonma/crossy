@@ -7,6 +7,7 @@ import type { Bearer } from "../net/authedFetch";
 import {
   endgameData,
   fetchKeystrokes,
+  fetchOwners,
   fetchPicks,
   readKeystrokes,
   isBeat,
@@ -342,6 +343,32 @@ const TITLE = {
     },
   },
 };
+
+describe("fetchOwners", () => {
+  const ask = (body: unknown) =>
+    fetchOwners("https://api", "g1", bearer, {
+      fetch: (url, init) => {
+        expect(url).toBe("https://api/games/g1/analysis");
+        return respond(200, body)(url, init);
+      },
+    });
+
+  it("reads who was first right in each square, by its number", async () => {
+    expect(
+      await ask({ owners: { "0": "u-a", "12": "u-b" }, sequence: [] }),
+    ).toEqual({
+      status: "ok",
+      data: new Map([
+        [0, "u-a"],
+        [12, "u-b"],
+      ]),
+    });
+  });
+
+  it("has nothing where the answer names no owners", async () => {
+    expect(await ask({ sequence: [] })).toEqual({ status: "absent" });
+  });
+});
 
 describe("the picks body carries the room's titles (ENDGAME.md 5.9, section 7.2)", () => {
   it("reads the titles beside the picks, in the order sent", () => {

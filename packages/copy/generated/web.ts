@@ -3,133 +3,6 @@
 const plural = /* @__PURE__ */ new Intl.PluralRules("en");
 const integer = /* @__PURE__ */ new Intl.NumberFormat("en");
 
-export const analysis = {
-  /**
-   * Analysis
-   * Note: Names the analysis of a solved game. The tab beside Clues once a game is solved.
-   */
-  title: "Analysis",
-  /**
-   * Loading…
-   * Note: Shown in the panel while the analysis of the solved game loads.
-   */
-  loading: "Loading…",
-  /**
-   * Analysis isn't available for this game.
-   * Note: Shown in the panel when the analysis could not be loaded after a few tries. Nothing the person can do helps; there is no retry.
-   */
-  unavailable: "Analysis isn’t available for this game.",
-  stats: {
-    /**
-     * Time
-     * Note: Label over the time the room spent solving, with long breaks between sittings left out. In the panel's first number cell, which is narrow (about 8 characters on a small phone or beside the web sidebar); one short word. The share card has more room and says Active time (share.card.time). Shown in capitals by styling; write it in sentence case.
-     */
-    time: "Time",
-    /**
-     * Solvers
-     * Note: Label over how many people solved at least one square. In the panel's second number cell and on the share card. Shown in capitals by styling.
-     */
-    solvers: "Solvers",
-    /**
-     * Squares
-     * Note: Label over how many squares the grid has, all of them solved. In the panel's third number cell and on the share card. Shown in capitals by styling.
-     */
-    squares: "Squares",
-    /**
-     * {count, plural, one {# sitting} other {# sittings}}
-     * Note: Small line under the active time when the room solved over more than one sitting. A sitting is one stretch of solving; a gap of 30 minutes or more starts the next. count is 2 or more where it shows today. In the panel, on the share card under the time, and in the card's one-line summary for link previews.
-     */
-    sittings: (args: { count: number }): string => {
-      switch (plural.select(args.count)) {
-        case "one":
-          return integer.format(args.count) + " sitting";
-        default:
-          return integer.format(args.count) + " sittings";
-      }
-    },
-  },
-  legend: {
-    /**
-     * Each square shows who solved it first.
-     * Note: Line under the list of solvers and their colors. Each square of the solved board takes the color of the person who solved it first.
-     */
-    caption: "Each square shows who solved it first.",
-  },
-  section: {
-    /**
-     * Momentum
-     * Note: Heading over the ribbon that draws the room's solving speed over the solve. Shown in capitals by styling.
-     */
-    momentum: "Momentum",
-    /**
-     * Titles
-     * Note: Heading over each solver's title, the one superlative each earned (copy/titles.yaml). Shown in capitals by styling.
-     */
-    titles: "Titles",
-  },
-  momentum: {
-    /**
-     * The taller the line, the faster the solving.
-     * Note: Line under the ribbon when the solve had no pause worth marking. The ribbon is taller where the room solved squares faster.
-     */
-    caption: "The taller the line, the faster the solving.",
-    /**
-     * A taller line means faster solving. The shaded part is the longest pause, and the marker is where solving picked up again.
-     * Note: Line under the ribbon when it marks the room's longest pause. The ribbon is taller where the room solved faster; a shaded band covers the pause and a small marker stands where solving resumed.
-     */
-    captionPause: "A taller line means faster solving. The shaded part is the longest pause, and the marker is where solving picked up again.",
-    /**
-     * picked up
-     * Note: Tiny label drawn on the ribbon beside the marker where solving resumed after the longest pause. Lowercase on purpose. About 60 points of room; keep it as short as your language allows.
-     */
-    pickedUp: "picked up",
-    speech: {
-      /**
-       * Solving speed over time, with the longest pause shaded and a mark where solving picked up again
-       * Note: Spoken label of the ribbon when it marks the room's longest pause. Describes a picture.
-       */
-      pause: "Solving speed over time, with the longest pause shaded and a mark where solving picked up again",
-      /**
-       * Solving speed over time
-       * Note: Spoken label of the ribbon when the solve had no pause worth marking. Describes a picture.
-       */
-      plain: "Solving speed over time",
-      /**
-       * Solving speed, a flat line for a short solve
-       * Note: Spoken label of the ribbon when the solve was too short to draw a shape. Describes a picture.
-       */
-      flat: "Solving speed, a flat line for a short solve",
-    },
-  },
-  replay: {
-    /**
-     * Play or drag the ribbon to replay the solve.
-     * Note: Sentence after the ribbon's caption when the board is beside the ribbon, so the ribbon can play the solve back. Its own sentence, set after the caption.
-     */
-    hint: "Play or drag the ribbon to replay the solve.",
-    /**
-     * Play the solve replay
-     * Note: Spoken label of the play button beside Momentum. It fills the board square by square in the order the room solved it.
-     */
-    play: "Play the solve replay",
-    /**
-     * Pause the replay
-     * Note: Spoken label of the same button while the replay plays.
-     */
-    pause: "Pause the replay",
-    /**
-     * Scrub the solve replay
-     * Note: Spoken label of the ribbon as a slider. Dragging it moves the replay through the solve.
-     */
-    scrub: "Scrub the solve replay",
-    /**
-     * {time}, playing
-     * Note: Spoken value of the replay slider while the replay plays. time is the point reached, as clock digits like 4:05. While paused, the value is the time alone.
-     */
-    positionPlaying: (args: { time: string }): string => args.time + ", playing",
-  },
-} as const;
-
 export const arrival = {
   welcome: {
     /**
@@ -712,6 +585,11 @@ export const check = {
      * Note: The question on the vote, to everyone but the person who asked. name is the asker's name. On web the name is styled apart and may be cut short; the rest must stay readable. Also announced on web.
      */
     proposal: (args: { name: string }): string => args.name + " wants to check the puzzle",
+    /**
+     * {name} wants to check
+     * Note: check.vote.proposal where there is no room for all of its words, beside the faces and the two answers. name is the asker's name. Where there is no room for this either, the name stands alone.
+     */
+    proposalShort: (args: { name: string }): string => args.name + " wants to check",
     /**
      * A teammate wants to check the puzzle
      * Note: The question on the vote when the asker left the room or has no name.
@@ -1395,26 +1273,6 @@ export const completion = {
         return "Solved together";
     }
   },
-  /**
-   * Solved
-   * Note: Small badge beside the clock in the toolbar once the game is solved. The badge is sized for a short word.
-   */
-  badge: "Solved",
-  /**
-   * Panel view
-   * Note: Spoken label of the pair of tabs, Clues and Analysis, at the top of the panel beside a solved board. Not visible.
-   */
-  panelView: "Panel view",
-  /**
-   * Show all clues and analysis
-   * Note: Spoken label of the clue bar on a phone once the game is solved. It opens a sheet with the clues and the analysis. Pairs with Show all clues, its label during the game and in a finished room showing the replay, where the sheet holds the clues alone.
-   */
-  showPanel: "Show all clues and analysis",
-  /**
-   * Clues and analysis
-   * Note: Spoken title of the sheet on a phone that holds the clues and the analysis once the game is solved. Not visible.
-   */
-  panelTitle: "Clues and analysis",
   grid: {
     /**
      * Solved crossword grid
@@ -1531,17 +1389,17 @@ export const create = {
     drop: "Drop puzzle files here",
     /**
      * Adding puzzle…
-     * Note: Shown while a dropped, chosen or pasted puzzle is being added.
+     * Note: Shown while a dropped, chosen, opened or pasted puzzle is being added.
      */
     adding: "Adding puzzle…",
     /**
      * Adding puzzle {number} of {count}…
-     * Note: Shown while several dropped or chosen files are being added, one after another. number is the file being added now and count is how many files there are, always two or more.
+     * Note: Shown while several dropped, chosen or opened files are being added, one after another. number is the file being added now and count is how many files there are, always two or more.
      */
     addingMany: (args: { number: number; count: number }): string => "Adding puzzle " + integer.format(args.number) + " of " + integer.format(args.count) + "…",
     /**
      * {count, plural, one {# puzzle added} other {# puzzles added}}
-     * Note: Heading over the files that need a word, after several files were dropped or chosen at once. count is how many of the files are now in the person's puzzles, ones that were there already included, one or more.
+     * Note: Heading over the files that need a word, after several files were dropped, chosen or opened at once. In the apps also said by itself, for one file too, to somebody who is not looking at their puzzles, such as in a room. count is how many of the files are now in the person's puzzles, ones that were there already included, one or more.
      */
     added: (args: { count: number }): string => {
       switch (plural.select(args.count)) {
@@ -1575,7 +1433,7 @@ export const create = {
     without: (args: { things: string }): string => "Added without " + args.things + ".",
     /**
      * Close the list of files
-     * Note: Spoken label of the small × that puts away what was said about dropped or chosen files.
+     * Note: Spoken label of the small × that puts away what was said about dropped, chosen or opened files.
      */
     closeFiles: "Close the list of files",
     file: {
@@ -1675,12 +1533,12 @@ export const create = {
     unknown: "Couldn’t start the game. Try again.",
     /**
      * Couldn't add the puzzle. Try again.
-     * Note: Shown when adding a puzzle failed for a reason the page has no better sentence for.
+     * Note: Shown when adding a puzzle failed for a reason there is no better sentence for.
      */
     notAdded: "Couldn’t add the puzzle. Try again.",
     /**
      * Couldn't read the file. Choose the file again.
-     * Note: Shown when the browser could not read the dropped or chosen file, or when a folder was dropped.
+     * Note: Shown when the browser or the phone could not read the dropped or chosen file, or when a folder was dropped.
      */
     fileRead: "Couldn’t read the file. Choose the file again.",
     /**
@@ -1866,7 +1724,7 @@ export const create = {
     words: "the end of a very long note",
     /**
      * some details of the puzzle
-     * Note: In "Added without …". Said once for anything the page has no phrase for.
+     * Note: In "Added without …". Said once for anything there is no phrase for.
      */
     other: "some details of the puzzle",
   },
@@ -6501,7 +6359,7 @@ export const puzzles = {
   retry: "Try again",
   /**
    * No puzzles yet. Upload one to start a game.
-   * Note: Shown in place of the library when the person has uploaded no puzzles.
+   * Note: Shown in place of the library when the person has no puzzles. In the apps the button Open a file is above the line. The names of the formats stay as they are.
    */
   empty: "No puzzles yet. Upload one to start a game.",
   /**
@@ -8320,47 +8178,20 @@ export const settings = {
 } as const;
 
 export const share = {
-  card: {
-    /**
-     * Share card
-     * Note: Button that makes an image of the solved game (the share card) and opens the share sheet with it, or on a computer copies or downloads it. In the analysis header on the web, and in the bar under a finished room on Android. Also its spoken label. On iOS, in a finished room showing the endgame, also the first row of the room's share menu.
-     */
-    action: "Share card",
-    /**
-     * Preparing…
-     * Note: Takes the place of Share card while the image is fetched, before the share sheet opens. Also its spoken label then, and the share menu button's spoken state on iOS.
-     */
-    preparing: "Preparing…",
-    /**
-     * Open share sheet
-     * Note: Takes the place of Share card when the image took so long that the browser wants another press before it opens the share sheet. The image is ready, and pressing opens the sheet at once.
-     */
-    openSheet: "Open share sheet",
-    /**
-     * Couldn't create card
-     * Note: Takes the place of Share card for about three seconds when the image could not be made or fetched. Then the button reads Share card again and can be pressed. Keep it short; the phones say share.card.failed.
-     */
-    notMade: "Couldn’t create card",
-    /**
-     * {cols} × {rows} crossword
-     * Note: The card's title when neither the puzzle nor the room has a name, and then also the title of the share link's page and its link preview, the same words a room without a name uses in the app. cols and rows are the grid's size in squares; × reads "by".
-     */
-    untitled: (args: { cols: number; rows: number }): string => integer.format(args.cols) + " × " + integer.format(args.rows) + " crossword",
-  },
   /**
    * Copied
-   * Note: Takes the place of Share card or Copy share link for a moment after the image or the link went to the clipboard.
+   * Note: Takes the place of a copy button for a moment after what it copies went to the clipboard.
    */
   copied: "Copied",
   /**
    * Couldn't copy
-   * Note: Takes the place of Copy share link for a moment when the browser refused the clipboard. Sized like Copied; keep it short.
+   * Note: Takes the place of a copy button for a moment when the browser refused the clipboard. Sized like Copied; keep it short.
    */
   copyFailed: "Couldn’t copy",
   link: {
     /**
      * Copy share link
-     * Note: Button in the analysis header that copies a public link to this solved game. The link opens a page that plays the solve back, with no letters. Also the command menu's row in a solved room, in place of Copy invite link.
+     * Note: The command menu's row in a solved room, in place of Copy invite link. Copies a public link to this solved game. The link opens a page that plays the solve back, with no letters.
      */
     copy: "Copy share link",
     /**
@@ -9423,7 +9254,7 @@ export const solve = {
     show: "Show all clues",
     /**
      * Clues
-     * Note: Title of the sheet that lists every clue, on a phone (web), and the spoken name of a finished room's clue list, a page beside the log (web). Also the tab beside Analysis once a game is solved, on every platform, which shows the same list. On iOS, also the spoken name of the bar button that opens the list in a finished room showing the endgame.
+     * Note: Title of the sheet that lists every clue, on a phone (web), and the spoken name of a finished room's clue list, a page beside the log (web). On iOS, also the spoken name of the bar button that opens the list in a finished room showing the endgame.
      */
     title: "Clues",
     /**
@@ -9639,291 +9470,7 @@ export const solve = {
   },
 } as const;
 
-export const titles = {
-  saboteur: {
-    /**
-     * The saboteur
-     * Note: Title for the solver who overwrote the most squares someone else had right. A playful roast among friends, not an accusation. Shown in capitals in a narrow column beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
-     */
-    label: "The saboteur",
-    /**
-     * {count, plural, one {Typed over # square we had right} other {Typed over # squares we had right}}
-     * Note: Line under The saboteur. count is how many squares, already right and solved by someone else, this person changed to a wrong letter or cleared. We is the room. Always 3 or more today. The share card cuts it after 36 characters.
-     */
-    detail: (args: { count: number }): string => {
-      switch (plural.select(args.count)) {
-        case "one":
-          return "Typed over " + integer.format(args.count) + " square we had right";
-        default:
-          return "Typed over " + integer.format(args.count) + " squares we had right";
-      }
-    },
-  },
-  oneHitWonder: {
-    /**
-     * The one-hit wonder
-     * Note: Title for a solver who filled exactly one square, and got it right, in a room where others filled many. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
-     */
-    label: "The one-hit wonder",
-    /**
-     * Just one square, and it was right
-     * Note: Line under The one-hit wonder. The person solved one square in the whole game and never typed a wrong letter. The share card cuts it after 36 characters.
-     */
-    detail: "Just one square, and it was right",
-  },
-  iceBreaker: {
-    /**
-     * The ice breaker
-     * Note: Title for the solver whose square ended the room's longest pause. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
-     */
-    label: "The ice breaker",
-    /**
-     * Ended the room's {time} silence
-     * Note: Line under The ice breaker. time is how long nobody solved a square, as clock digits like 4:00 (minutes and seconds) or 1:02:00 (hours, minutes, seconds). Always 2 minutes or more. The share card cuts it after 36 characters.
-     */
-    detail: (args: { time: string }): string => "Ended the room’s " + args.time + " silence",
-  },
-  bullseye: {
-    /**
-     * The steady hand
-     * Note: Title for a solver who filled many squares without a single wrong letter. A steady hand never slips. Its wire key is bullseye, its name until a reader could not tell what that meant. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
-     */
-    label: "The steady hand",
-    /**
-     * {count, plural, one {# square, not one wrong letter} other {# squares, not one wrong letter}}
-     * Note: Line under The steady hand. count is how many squares this person solved; they never typed a wrong letter. Always 5 or more today. The share card cuts it after 36 characters.
-     */
-    detail: (args: { count: number }): string => {
-      switch (plural.select(args.count)) {
-        case "one":
-          return integer.format(args.count) + " square, not one wrong letter";
-        default:
-          return integer.format(args.count) + " squares, not one wrong letter";
-      }
-    },
-  },
-  headliner: {
-    /**
-     * The headliner
-     * Note: Title for the solver who led the most of the puzzle's marquee answers, its starred themers or its longest answers. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
-     */
-    label: "The headliner",
-    /**
-     * {count, plural, one {Led the way on # long answer} other {Led the way on # long answers}}
-     * Note: Line under The headliner. count is how many of the puzzle's longest or starred answers this person solved more of than anyone else. Leading the way is doing the larger part of one answer, never a comparison across the game. The share card cuts it after 36 characters.
-     */
-    detail: (args: { count: number }): string => {
-      switch (plural.select(args.count)) {
-        case "one":
-          return "Led the way on " + integer.format(args.count) + " long answer";
-        default:
-          return "Led the way on " + integer.format(args.count) + " long answers";
-      }
-    },
-  },
-  sprinter: {
-    /**
-     * The sprinter
-     * Note: Title for the solver with the most squares inside one short burst. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
-     */
-    label: "The sprinter",
-    /**
-     * {count, plural, one {# square in {seconds} seconds} other {# squares in {seconds} seconds}}
-     * Note: Line under The sprinter. count is the most squares this person solved within one window of seconds seconds. seconds is fixed by the product, 30 today; write the form of "seconds" that fits 30. Always 4 or more squares today. The share card cuts it after 36 characters.
-     */
-    detail: (args: { count: number; seconds: number }): string => {
-      switch (plural.select(args.count)) {
-        case "one":
-          return integer.format(args.count) + " square in " + integer.format(args.seconds) + " seconds";
-        default:
-          return integer.format(args.count) + " squares in " + integer.format(args.seconds) + " seconds";
-      }
-    },
-  },
-  meddler: {
-    /**
-     * The meddler
-     * Note: Title for the solver who most often finished answers someone else had started. Playful, not a complaint. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
-     */
-    label: "The meddler",
-    /**
-     * {count, plural, one {Finished # word others started} other {Finished # words others started}}
-     * Note: Line under The meddler. count is how many answers this person completed after another solver had begun them. A word is one answer in the grid. Always 2 or more today. The share card cuts it after 36 characters.
-     */
-    detail: (args: { count: number }): string => {
-      switch (plural.select(args.count)) {
-        case "one":
-          return "Finished " + integer.format(args.count) + " word others started";
-        default:
-          return "Finished " + integer.format(args.count) + " words others started";
-      }
-    },
-  },
-  marathoner: {
-    /**
-     * The regular
-     * Note: Title for a solver who was there in every sitting of a room that solved over more than one sitting. A regular is someone who is always there, as at a cafe. Its wire key is marathoner, its earlier name. A sitting is one stretch of solving; a gap of 30 minutes or more starts the next. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
-     */
-    label: "The regular",
-    /**
-     * Showed up both times we sat down
-     * Note: Line under The regular when the room solved in exactly two sittings. A sitting is one stretch of solving; a gap of 30 minutes or more starts the next. The share card cuts it after 36 characters.
-     */
-    detailBoth: "Showed up both times we sat down",
-    /**
-     * {count, plural, one {Showed up all # times we sat down} other {Showed up all # times we sat down}}
-     * Note: Line under The regular when the room solved in three or more sittings. count is how many; it is never below 3 here (two sittings read Showed up both times we sat down). A time we sat down is a sitting, one stretch of solving; a gap of 30 minutes or more starts the next. English reads the same in both forms; your language may not. The share card cuts it after 36 characters.
-     */
-    detail: (args: { count: number }): string => {
-      switch (plural.select(args.count)) {
-        case "one":
-          return "Showed up all " + integer.format(args.count) + " times we sat down";
-        default:
-          return "Showed up all " + integer.format(args.count) + " times we sat down";
-      }
-    },
-  },
-  quickStarter: {
-    /**
-     * The early bird
-     * Note: Title for the solver with the most squares in the first fifth of the solve. From the saying that the early bird catches the worm. Its wire key is quick-starter, its earlier name. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
-     */
-    label: "The early bird",
-    /**
-     * {count, plural, one {# square in the opening stretch} other {# squares in the opening stretch}}
-     * Note: Line under The early bird. count is how many squares this person solved among the first fifth of all squares solved. The share card cuts it after 36 characters.
-     */
-    detail: (args: { count: number }): string => {
-      switch (plural.select(args.count)) {
-        case "one":
-          return integer.format(args.count) + " square in the opening stretch";
-        default:
-          return integer.format(args.count) + " squares in the opening stretch";
-      }
-    },
-  },
-  closer: {
-    /**
-     * The closer
-     * Note: Title for the solver with the most squares in the last fifth of the solve. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
-     */
-    label: "The closer",
-    /**
-     * {count, plural, one {# square in the closing stretch} other {# squares in the closing stretch}}
-     * Note: Line under The closer. count is how many squares this person solved among the last fifth of all squares solved. The share card cuts it after 36 characters.
-     */
-    detail: (args: { count: number }): string => {
-      switch (plural.select(args.count)) {
-        case "one":
-          return integer.format(args.count) + " square in the closing stretch";
-        default:
-          return integer.format(args.count) + " squares in the closing stretch";
-      }
-    },
-  },
-  specialist: {
-    /**
-     * The homebody
-     * Note: Title for the solver who kept most to one quarter of the grid. A homebody likes staying home. Its wire key is specialist, its earlier name. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
-     */
-    label: "The homebody",
-    /**
-     * {count, plural, one {Filled # square in one corner} other {Filled # squares in one corner}}
-     * Note: Line under The homebody. A corner is one quarter of the grid; count is how many squares this person solved there. The share card cuts it after 36 characters.
-     */
-    detail: (args: { count: number }): string => {
-      switch (plural.select(args.count)) {
-        case "one":
-          return "Filled " + integer.format(args.count) + " square in one corner";
-        default:
-          return "Filled " + integer.format(args.count) + " squares in one corner";
-      }
-    },
-  },
-  longHauler: {
-    /**
-     * The long hauler
-     * Note: Title for the solver whose first and last squares were furthest apart in time. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
-     */
-    label: "The long hauler",
-    /**
-     * {time} from first square to last
-     * Note: Line under The long hauler. time is the span from this person's first square to their last, as clock digits like 26:12 (minutes and seconds) or 1:01:40 (hours, minutes, seconds). The share card cuts it after 36 characters.
-     */
-    detail: (args: { time: string }): string => args.time + " from first square to last",
-  },
-  wanderer: {
-    /**
-     * The wanderer
-     * Note: Title for the solver whose squares spread over the most rows and columns. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
-     */
-    label: "The wanderer",
-    /**
-     * Left squares all over the grid
-     * Note: Line under The wanderer. The person's squares were spread across many rows and columns of the grid. The share card cuts it after 36 characters.
-     */
-    detail: "Left squares all over the grid",
-  },
-  scribbler: {
-    /**
-     * The scribbler
-     * Note: Title for the solver who typed the most, right or wrong, counting erasures. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
-     */
-    label: "The scribbler",
-    /**
-     * {count, plural, one {# keystroke, do-overs included} other {# keystrokes, do-overs included}}
-     * Note: Line under The scribbler. count is every letter this person typed or erased. A do-over is a second go at a square. It states a count, never that this person typed more than anyone (the title can pass to someone who did not). The share card cuts it after 36 characters.
-     */
-    detail: (args: { count: number }): string => {
-      switch (plural.select(args.count)) {
-        case "one":
-          return integer.format(args.count) + " keystroke, do-overs included";
-        default:
-          return integer.format(args.count) + " keystrokes, do-overs included";
-      }
-    },
-  },
-  collector: {
-    /**
-     * The collector
-     * Note: Title for the solver who had a hand in the most answers. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
-     */
-    label: "The collector",
-    /**
-     * {count, plural, one {Had a hand in # word} other {Had a hand in # words}}
-     * Note: Line under The collector. count is how many answers hold at least one square this person solved. A word is one answer in the grid. The share card cuts it after 36 characters.
-     */
-    detail: (args: { count: number }): string => {
-      switch (plural.select(args.count)) {
-        case "one":
-          return "Had a hand in " + integer.format(args.count) + " word";
-        default:
-          return "Had a hand in " + integer.format(args.count) + " words";
-      }
-    },
-  },
-  workhorse: {
-    /**
-     * The workhorse
-     * Note: Title for the solver who solved the most squares. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
-     */
-    label: "The workhorse",
-    /**
-     * {count, plural, one {# square filled} other {# squares filled}}
-     * Note: Line under The workhorse. count is how many squares this person solved first. The share card cuts it after 36 characters.
-     */
-    detail: (args: { count: number }): string => {
-      switch (plural.select(args.count)) {
-        case "one":
-          return integer.format(args.count) + " square filled";
-        default:
-          return integer.format(args.count) + " squares filled";
-      }
-    },
-  },
-} as const;
-
 /** Every web string, in English. */
-export const Copy = { analysis, arrival, asking, check, command, common, completion, create, crews, endgame, join, keyboard, party, personality, plan, print, puzzles, remote, room, rooms, settings, share, shell, site, slop, solve, titles } as const;
+export const Copy = { arrival, asking, check, command, common, completion, create, crews, endgame, join, keyboard, party, personality, plan, print, puzzles, remote, room, rooms, settings, share, shell, site, slop, solve } as const;
 
 export type CopyTable = typeof Copy;

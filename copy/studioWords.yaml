@@ -392,6 +392,16 @@ messages:
     text: "The puzzle needs a title."
     platforms: [web]
     note: "Something to finish."
+  studioWords.problems.error.bylineFromFile:
+    text: "The byline, {name}, came with the file you opened."
+    args: { name: string }
+    platforms: [web]
+    note: "Something to finish, when the puzzle was opened from a file and its byline is still the file's."
+  studioWords.problems.error.copyrightFromFile:
+    text: "The copyright line, {line}, came with the file you opened."
+    args: { line: string }
+    platforms: [web]
+    note: "The same, when only the copyright line is still the file's. line is the line itself, as in © 2026 Ada Vale."
   studioWords.problems.error.notPlayableBars:
     text: "{count, plural, one {# square has a bar.} other {# squares have bars.}}"
     args: { count: number }
@@ -421,6 +431,10 @@ messages:
     text: "More is drawn on the board than a room can show."
     platforms: [web]
     note: "An error."
+  studioWords.problems.fix.nameFromFile:
+    text: "If you made the puzzle, say so in Puzzle settings, or put your own byline. Somebody else's puzzle can be edited and exported, but not published."
+    platforms: [web]
+    note: "Under the lines for bylineFromFile and copyrightFromFile: what to do. Puzzle settings is the name of a dialog."
   studioWords.problems.fix.lookLine:
     text: "The grid doesn't have enough {letters}. Change the line in Look."
     args: { letters: string }

@@ -89,6 +89,20 @@ class SolveLayoutTests {
         assertRect(board(l), 0f, 145f, 412f, 412f, "board")
     }
 
+    // MARK: The clue list over the keys (17.4)
+
+    @Test
+    fun `the clue list hangs from the slot over the whole deck, and never over the board, L4`() {
+        for (d in devices) {
+            val l = layout(d)
+            assertEquals(l.clueSlot.bottom, l.clueList.top, d.name)
+            assertEquals(l.clueSlot.left to l.clueSlot.right, l.clueList.left to l.clueList.right, d.name)
+            assertEquals(d.height - d.bottom, l.clueList.bottom, d.name)
+            for (part in listOf(l.deck, l.verbRow, l.reactionKey)) assertEquals(part, l.clueList.intersect(part), d.name)
+            for (size in listOf(5, 15, 21, 25)) assertFalse(l.clueList.overlaps(board(l, size, size)), "${d.name} $size")
+        }
+    }
+
     // MARK: L1: hands know the keys
 
     @Test

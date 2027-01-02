@@ -55,7 +55,7 @@ import crossy.ui.SolveLayout
 import crossy.ui.crews.CrewColors
 import crossy.ui.crews.isLargeText
 import crossy.ui.fittedStyle
-import crossy.ui.inplace.ClueBarState
+import crossy.ui.inplace.DynamicClueBar
 import crossy.ui.inplace.clueType
 import crossy.ui.inplace.placeTurn
 import crossy.ui.layoutFrame
@@ -71,7 +71,7 @@ private class Drawn(val people: List<Voter>, val question: String)
  *  name for somebody who has left. [onTurn]: the letters are about to go. */
 @Composable
 internal fun VoteLayer(
-    vote: RoomVote, bar: ClueBarState, layout: SolveLayout, ground: GridGround, avatars: RosterAvatars, isBusy: Boolean, isSomebodyPressed: Boolean, reduceMotion: Boolean,
+    vote: RoomVote, bar: DynamicClueBar, layout: SolveLayout, ground: GridGround, avatars: RosterAvatars, isBusy: Boolean, isSomebodyPressed: Boolean, reduceMotion: Boolean,
     member: (String) -> RosterMember, onTurn: () -> Unit,
 ) {
     val keys = vote.keys
@@ -159,7 +159,7 @@ private fun TurnedKeys(
 
 /** What the vote came to, said by the clue bar on its own paper. */
 @Composable
-private fun Result(said: VoteCameTo?, bar: ClueBarState, layout: SolveLayout, ground: GridGround, modifier: Modifier) {
+private fun Result(said: VoteCameTo?, bar: DynamicClueBar, layout: SolveLayout, ground: GridGround, modifier: Modifier) {
     AnimatedContent(said, modifier, transitionSpec = placeTurn(), contentAlignment = Alignment.CenterStart, contentKey = { it?.text }, label = "") { one ->
         // Clear of an Undo that is small at the end.
         val clear = bar.tile + bar.pair

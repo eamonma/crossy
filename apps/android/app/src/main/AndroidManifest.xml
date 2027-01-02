@@ -157,6 +157,52 @@
                     android:scheme="crossy"
                     android:host="play" />
             </intent-filter>
+            <!-- Puzzle files: Open with. Android has no name for either kind, and says of most of them only
+                 that they are bytes, application/octet-stream. So Crossy is offered for a file nobody knows the
+                 kind of, and the app reads what the file is (PuzzleFile). A file with a kind of its own, a
+                 picture, a document, a .json, is never claimed by it. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/x-crossword" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <!-- And one an app gives some other kind, where its address ends in its name. pathSuffix is read from
+                 Android 12 on. A pattern is for those before, and matches only as many dots as are written. -->
+            <intent-filter tools:ignore="AppLinkUrlError">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:host="*" android:mimeType="*/*" />
+                <data android:pathSuffix=".puz" />
+                <data android:pathSuffix=".PUZ" />
+                <data android:pathPattern=".*\\.puz" />
+                <data android:pathPattern=".*\\..*\\.puz" />
+                <data android:pathPattern=".*\\..*\\..*\\.puz" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.puz" />
+                <data android:pathPattern=".*\\.PUZ" />
+                <data android:pathPattern=".*\\..*\\.PUZ" />
+                <data android:pathPattern=".*\\..*\\..*\\.PUZ" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.PUZ" />
+                <data android:pathSuffix=".ipuz" />
+                <data android:pathSuffix=".IPUZ" />
+                <data android:pathPattern=".*\\.ipuz" />
+                <data android:pathPattern=".*\\..*\\.ipuz" />
+                <data android:pathPattern=".*\\..*\\..*\\.ipuz" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.ipuz" />
+                <data android:pathPattern=".*\\.IPUZ" />
+                <data android:pathPattern=".*\\..*\\.IPUZ" />
+                <data android:pathPattern=".*\\..*\\..*\\.IPUZ" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.IPUZ" />
+            </intent-filter>
+            <!-- Share, for one file or several. An address is not looked at here, so only the kind can say. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/x-crossword" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
         </activity>
 
         <!-- Firebase hands messages over here. It is set up in code (FirebaseSetup), so its own start from a

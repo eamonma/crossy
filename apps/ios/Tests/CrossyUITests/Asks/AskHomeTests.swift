@@ -217,7 +217,7 @@ final class AskHomeTests: XCTestCase {
         let port = AskHomeStandIn()
         let model = await looking(port, two, one)
         model.dismiss(two)
-        places.pressUndo(.note("g2"))
+        places.press(.note("g2"))
         places.finish(.note("g2"))
         XCTAssertEqual(model.rooms, [two, one])
         for _ in 0..<50 { await Task.yield() }
@@ -246,7 +246,7 @@ final class AskHomeTests: XCTestCase {
         for _ in 0..<50 { await Task.yield() }
         XCTAssertEqual(port.dismissed, [])
         XCTAssertNotNil(places.said[.note("g1")])
-        places.pressUndo(.note("g1"))
+        places.press(.note("g1"))
         XCTAssertEqual(model.rooms, [two, one])
         model.dismiss(one)
         model.inFront(false)
@@ -260,7 +260,7 @@ final class AskHomeTests: XCTestCase {
         model.dismiss(two)
         model.dismiss(one)
         XCTAssertEqual(model.rooms, [])
-        places.pressUndo(.note("g2"))
+        places.press(.note("g2"))
         XCTAssertEqual(model.rooms, [two])
         for _ in 0..<50 { await Task.yield() }
         XCTAssertEqual(port.dismissed, [])

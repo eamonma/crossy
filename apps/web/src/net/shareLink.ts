@@ -7,37 +7,18 @@
 import type { Bearer } from "./authedFetch";
 import { authedFetch } from "./authedFetch";
 
-export interface ShareLink {
-  readonly shareUrl: string;
-  /** Where the solve's pictures are. Its query says which drawing, and a client adds which picture. */
-  readonly cardUrl: string;
-}
-
-/** Mint (or return) the game's public share link. Throws on any non-2xx (a non-member's
+/** Mint (or return) the game's public share link, to copy. Throws on any non-2xx (a non-member's
  * NOT_PARTICIPANT, an ongoing game's GAME_NOT_FOUND) so a button stays un-confirmed rather than
  * copying nothing. */
-export async function mintShare(
-  apiBase: string,
-  bearer: Bearer,
-  gameId: string,
-): Promise<ShareLink> {
-  const res = await authedFetch(bearer, `${apiBase}/games/${gameId}/share`, {
-    method: "POST",
-  });
-  if (!res.ok) throw new Error(`POST /games/${gameId}/share ${res.status}`);
-  const { shareUrl, cardUrl } = (await res.json()) as {
-    shareUrl: string;
-    /** Absent from an older server. */
-    cardUrl?: string;
-  };
-  return { shareUrl, cardUrl: cardUrl ?? `${shareUrl}/card.png` };
-}
-
-/** The URL to copy. */
 export async function mintShareLink(
   apiBase: string,
   bearer: Bearer,
   gameId: string,
 ): Promise<string> {
-  return (await mintShare(apiBase, bearer, gameId)).shareUrl;
+  const res = await authedFetch(bearer, `${apiBase}/games/${gameId}/share`, {
+    method: "POST",
+  });
+  if (!res.ok) throw new Error(`POST /games/${gameId}/share ${res.status}`);
+  const { shareUrl } = (await res.json()) as { shareUrl: string };
+  return shareUrl;
 }

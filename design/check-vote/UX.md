@@ -89,18 +89,19 @@ phones the pass carries a success haptic timed to the wash.
 
 **U7 Quiet recess, no re-litigation.** A failed, lapsed, or cancelled vote shows its
 one line for about 2.5 s and withdraws (on the phones it stands in the clue bar until the person does
-something in the room, and for 1.6 s at least). No try-again affordance exists; a new proposal
+something in the room, and then the clue is back at once, `design/solve/ASKING.md` A27). No try-again affordance exists; a new proposal
 requires a fresh deliberate hold.
 
 **U8 The venues.**
 
-- **Web desktop, the Proscenium**: the room chrome strip above the grid transforms
-  into the vote surface for the vote's life (proposer and question, chips, verbs),
-  full grid width, and returns on close. The room's own chrome transforming is what
-  keeps it from reading as a notification. Amendment: the band holds one fixed
-  height through idle, open, resolution, and withdrawal — the clue strip yields for
-  the surface's entire life and the swap is one-for-one; the board never moves a
-  pixel on any vote transition.
+- **Web desktop and tablet, the Proscenium**: the vote lies over the reactions for its life (proposer and
+  question, chips, verbs), where the line about a call does, and the reactions are back on close. It had
+  the clue's place above the grid until 2027-01-01, for up to 30 s, and on a tablet over its keys the
+  clue was then nowhere (`design/solve/ASKING.md` A27). Nothing moves for it. A call to the room is gone
+  sooner and goes first, and an ask waits. Where there is no
+  room for the whole row, here and in the phone's strip, it gets shorter by whole words before anything touches:
+  "wants to check", then the name alone, then the chips fold, then they go. Only a name too long for what is left
+  is cut, and both verbs are always whole.
 - **Web mobile, best effort**: a slim strip docked above the active-clue bar. Same
   store and copy; no further ceremony owed. Compromises land here, never on
   desktop — but the ballot verb is never unreachable: past a few electors the chips

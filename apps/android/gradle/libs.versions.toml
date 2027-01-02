@@ -19,6 +19,9 @@ coreSplashscreen = "1.0.1"
 firebaseMessaging = "26.0.3"
 androidxCore = "1.17.0"
 sqlite = "2.6.2"
+javascriptengine = "1.1.1"
+concurrentFutures = "1.2.0"
+guava = "32.0.1-android"
 androidxTestRunner = "1.6.2"
 androidxTestJunit = "1.2.1"
 
@@ -64,6 +67,10 @@ androidx-core = { module = "androidx.core:core", version.ref = "androidxCore" }
 # megabytes, and the phone's reads no row past two. It is also one SQLite for every phone, and the one the tests run.
 sqlite = { module = "androidx.sqlite:sqlite", version.ref = "sqlite" }
 sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }
+# The Studio's program runs in Android's JavaScript sandbox (:studiodesk alone, SandboxHost).
+javascriptengine = { module = "androidx.javascriptengine:javascriptengine", version.ref = "javascriptengine" }
+concurrent-futures-ktx = { module = "androidx.concurrent:concurrent-futures-ktx", version.ref = "concurrentFutures" }
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
 # Messages from the server while the app is closed (:app only, notifications/). Set up in code: no
 # Google-services plugin and no Analytics. It needs Google Play services on the phone, and does nothing without.
 firebase-messaging = { module = "com.google.firebase:firebase-messaging", version.ref = "firebaseMessaging" }

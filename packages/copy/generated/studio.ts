@@ -3080,6 +3080,21 @@ export const studioControls = {
      */
     bylinePlaceholder: "Your name",
     /**
+     * Copyright line
+     * Note: Label of the field for the line that says whose the puzzle is, as in © 2026 Ada Vale.
+     */
+    copyright: "Copyright line",
+    /**
+     * I made the puzzle, alone or with others
+     * Note: Switch under the byline and the copyright line, there only while one of them is still as it was in the file the puzzle was opened from. Until the switch is on or the line is changed, the puzzle can't be published.
+     */
+    mine: "I made the puzzle, alone or with others",
+    /**
+     * Note to solvers
+     * Note: Label of the field for what the maker writes to whoever solves the puzzle.
+     */
+    solversNote: "Note to solvers",
+    /**
      * Size
      * Note: Heading over the fields for columns and rows.
      */
@@ -3462,6 +3477,216 @@ export const studioFiles = {
      * Note: In place of that list, when entries of the grid end at bars. There is no .puz file to download.
      */
     bars: "A .puz file can’t hold bars between squares. Choose .ipuz file.",
+    /**
+     * {count, plural, one {The mark in # square} other {The marks in # squares}}
+     * Note: In that list: small letters, lines and pictures in squares, which came with a file another app made.
+     */
+    marks: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "The mark in " + integer.format(args.count) + " square";
+        default:
+          return "The marks in " + integer.format(args.count) + " squares";
+      }
+    },
+    /**
+     * {count, plural, one {The other right answers in # square} other {The other right answers in # squares}}
+     * Note: In that list: a square can be right with either of two letters.
+     */
+    ways: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "The other right answers in " + integer.format(args.count) + " square";
+        default:
+          return "The other right answers in " + integer.format(args.count) + " squares";
+      }
+    },
+    /**
+     * The outlines around squares
+     * Note: In that list: lines around groups of squares, which came with a file another app made.
+     */
+    areas: "The outlines around squares",
+    /**
+     * {count, plural, one {The picture in # clue} other {The pictures in # clues}}
+     * Note: In that list.
+     */
+    pictures: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "The picture in " + integer.format(args.count) + " clue";
+        default:
+          return "The pictures in " + integer.format(args.count) + " clues";
+      }
+    },
+    /**
+     * {count, plural, one {The sound in # clue} other {The sounds in # clues}}
+     * Note: In that list.
+     */
+    sounds: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "The sound in " + integer.format(args.count) + " clue";
+        default:
+          return "The sounds in " + integer.format(args.count) + " clues";
+      }
+    },
+    /**
+     * The words to read after the solve
+     * Note: In that list: what the maker wrote about the whole puzzle, for whoever has solved the puzzle.
+     */
+    afterword: "The words to read after the solve",
+    /**
+     * The difficulty rating
+     * Note: In that list.
+     */
+    difficulty: "The difficulty rating",
+  },
+  opening: {
+    /**
+     * Open a file
+     * Note: Button beside New puzzle, and under the start of a new puzzle. It opens the browser's file picker.
+     */
+    show: "Open a file",
+    /**
+     * Puzzle files
+     * Note: Spoken name of the file picker.
+     */
+    picker: "Puzzle files",
+    /**
+     * Drop a puzzle file to open the puzzle
+     * Note: Over the page while a file is dragged across it.
+     */
+    drop: "Drop a puzzle file to open the puzzle",
+    /**
+     * Open {title}?
+     * Note: Heading, when something in the file is not going to be in the Studio. title is the puzzle's, or the file's name.
+     */
+    title: (args: { title: string }): string => "Open " + args.title + "?",
+    /**
+     * Open puzzle
+     * Note: The button that opens the puzzle all the same.
+     */
+    go: "Open puzzle",
+    /**
+     * {file} didn't open
+     * Note: Heading, when the file can't be opened. file is the file's name. The reason is under the heading.
+     */
+    cannot: (args: { file: string }): string => args.file + " didn’t open",
+    /**
+     * Choose another file
+     * Note: The button under that reason.
+     */
+    another: "Choose another file",
+    /**
+     * Close
+     * Note: The other button under that reason.
+     */
+    close: "Close",
+    /**
+     * The Studio has no place for:
+     * Note: Over a list of the things below. Shown only when the file has some of them.
+     */
+    lostTitle: "The Studio has no place for:",
+    lost: {
+      /**
+       * {count, plural, one {The symbol in # square} other {The symbols in # squares}}
+       * Note: In that list: a square with & or another sign in it. The Studio has letters and digits.
+       */
+      symbols: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "The symbol in " + integer.format(args.count) + " square";
+          default:
+            return "The symbols in " + integer.format(args.count) + " squares";
+        }
+      },
+      /**
+       * The letters somebody has filled in
+       * Note: In that list: the file was saved in the middle of a solve.
+       */
+      letters: "The letters somebody has filled in",
+      /**
+       * The file's own numbering
+       * Note: In that list. Entries have the usual numbers in the Studio.
+       */
+      numbers: "The file’s own numbering",
+      /**
+       * {count, plural, one {A second clue for # answer in the grid twice, now a spare clue} other {A second clue for # answers in the grid twice, now spare clues}}
+       * Note: In that list. An answer has one clue in the Studio, wherever it is in the grid. A spare clue is one that is written and not used.
+       */
+      repeats: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "A second clue for " + integer.format(args.count) + " answer in the grid twice, now a spare clue";
+          default:
+            return "A second clue for " + integer.format(args.count) + " answers in the grid twice, now spare clues";
+        }
+      },
+      /**
+       * The end of a note, a clue or a title that is too long
+       * Note: In that list.
+       */
+      words: "The end of a note, a clue or a title that is too long",
+      /**
+       * {count, plural, one {# thing only another app understands} other {# things only another app understands}}
+       * Note: In that list: what another app put in the file for itself, where there is too much to keep.
+       */
+      others: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return integer.format(args.count) + " thing only another app understands";
+          default:
+            return integer.format(args.count) + " things only another app understands";
+        }
+      },
+    },
+    /**
+     * {count, plural, one {# clue goes to your private notes, since its entry has an empty square.} other {# clues go to your private notes, since their entries have empty squares.}}
+     * Note: Before the puzzle opens. The Studio keeps a clue with the letters of its answer, so a clue of an entry that is not filled has no place yet.
+     */
+    notes: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " clue goes to your private notes, since its entry has an empty square.";
+        default:
+          return integer.format(args.count) + " clues go to your private notes, since their entries have empty squares.";
+      }
+    },
+    /**
+     * Clues in {file} for entries with empty squares:
+     * Note: First line of what is put in the maker's private notes, over those clues.
+     */
+    notesHead: (args: { file: string }): string => "Clues in " + args.file + " for entries with empty squares:",
+    /**
+     * Open one file at a time.
+     * Note: When several files are dropped at once.
+     */
+    oneAtATime: "Open one file at a time.",
+    /**
+     * There's no crossword in the file. Choose a .puz, .ipuz or Crossy file.
+     * Note: The reason, for any other kind of file.
+     */
+    notAPuzzle: "There’s no crossword in the file. Choose a .puz, .ipuz or Crossy file.",
+    /**
+     * The file has no answers. Ask the maker for a file with answers.
+     * Note: The reason, for a file made for solving alone.
+     */
+    noAnswers: "The file has no answers. Ask the maker for a file with answers.",
+    /**
+     * The grid is bigger than {size} by {size}, the largest the Studio opens.
+     * Note: The reason, for a very large grid.
+     */
+    oversizeGrid: (args: { size: number }): string => "The grid is bigger than " + integer.format(args.size) + " by " + integer.format(args.size) + ", the largest the Studio opens.",
+    /**
+     * The file comes from a newer Crossy. Reload the page, then open the file again.
+     * Note: The reason, for a Crossy file this page is too old to read.
+     */
+    newer: "The file comes from a newer Crossy. Reload the page, then open the file again.",
+    /**
+     * Couldn't read the file. Try again.
+     * Note: The reason, when the browser could not give the file.
+     */
+    unread: "Couldn’t read the file. Try again.",
   },
   yours: {
     /**
@@ -6984,6 +7209,16 @@ export const studioWords = {
        */
       titleMissing: "The puzzle needs a title.",
       /**
+       * The byline, {name}, came with the file you opened.
+       * Note: Something to finish, when the puzzle was opened from a file and its byline is still the file's.
+       */
+      bylineFromFile: (args: { name: string }): string => "The byline, " + args.name + ", came with the file you opened.",
+      /**
+       * The copyright line, {line}, came with the file you opened.
+       * Note: The same, when only the copyright line is still the file's. line is the line itself, as in © 2026 Ada Vale.
+       */
+      copyrightFromFile: (args: { line: string }): string => "The copyright line, " + args.line + ", came with the file you opened.",
+      /**
        * {count, plural, one {# square has a bar.} other {# squares have bars.}}
        * Note: An error.
        */
@@ -7029,6 +7264,11 @@ export const studioWords = {
       lookTooMuch: "More is drawn on the board than a room can show.",
     },
     fix: {
+      /**
+       * If you made the puzzle, say so in Puzzle settings, or put your own byline. Somebody else's puzzle can be edited and exported, but not published.
+       * Note: Under the lines for bylineFromFile and copyrightFromFile: what to do. Puzzle settings is the name of a dialog.
+       */
+      nameFromFile: "If you made the puzzle, say so in Puzzle settings, or put your own byline. Somebody else’s puzzle can be edited and exported, but not published.",
       /**
        * The grid doesn't have enough {letters}. Change the line in Look.
        * Note: Under the line for studioWords.problems.error.lookLine: what to do. letters is a list: H, Q. Look is a step of making a puzzle.

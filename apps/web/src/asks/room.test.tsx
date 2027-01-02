@@ -702,23 +702,19 @@ describe("A11 to A15 being asked", () => {
   const small = () =>
     document.querySelector<HTMLButtonElement>("[data-ask-small]");
 
-  it("A14, A25: a notice marks the clue and says so, whole until the board is touched after 5 seconds; no cursor moves and a key types", async () => {
+  it("A14, A25, A27: a notice marks the clue and says so, whole until the board is touched; no cursor moves and a key types", async () => {
     await open();
     await notice("mara", 4, "across");
     expect(marked()).toHaveLength(1);
     expect(line()!.textContent).toContain("Mara asked you about 4 Across");
     expect(cursor()).toBeNull();
-    await type("q");
-    expect(frames).toContainEqual(
-      expect.objectContaining({ type: "placeLetter", cell: 0, value: "Q" }),
-    );
     await wait(60_000);
     expect(line()).not.toBeNull();
     await type("Shift");
     expect(line()).not.toBeNull();
-    await type("r");
+    await type("q");
     expect(frames).toContainEqual(
-      expect.objectContaining({ type: "placeLetter", cell: 1, value: "R" }),
+      expect.objectContaining({ type: "placeLetter", cell: 0, value: "Q" }),
     );
     expect(line()).toBeNull();
     expect(small()!.textContent).toContain("4A");
@@ -731,7 +727,6 @@ describe("A11 to A15 being asked", () => {
   it("A25: pressing the small one opens the line and moves no cursor, and a press on the board shrinks it", async () => {
     await open();
     await notice("mara", 4, "across");
-    await wait(5000);
     await type("q");
     frames.length = 0;
     await click(small()!);
@@ -751,7 +746,6 @@ describe("A11 to A15 being asked", () => {
     await open({ letters: { 7: "A", 8: "B" } });
     await notice("mara", 4, "across");
     await notice("mara", 7, "across");
-    await wait(5000);
     await type("q");
     expect(small()!.textContent).toContain("7A+1");
     await click(row("7 Across"));
@@ -859,6 +853,60 @@ describe("A11 to A15 being asked", () => {
     expect(marked()).toEqual([
       expect.stringContaining("Mara asked you about 2 Down"),
     ]);
+  });
+});
+
+describe("A27 the clue comes first", () => {
+  it("A27: a lost connection is said at the reactions, and not over the clue", async () => {
+    await open();
+    await act(async () => store.connectionLost());
+    await wait(5000);
+    const said = document.querySelector("[data-part=connection]")!;
+    expect(said.textContent).toBe(Copy.room.connection.reconnecting);
+    expect(said.closest("[data-place=tray]")).not.toBeNull();
+    await act(async () => root.render(null));
+  });
+
+  it("A27: a vote to check stands over the reactions, and the clue stays in its place", async () => {
+    await open();
+    const band = () => document.querySelector("[data-place=band]")!.textContent;
+    const tray = () => document.querySelector("[data-place=tray]")!;
+    const clue = band();
+    await act(async () =>
+      store.receive({
+        type: "checkVoteOpened",
+        seq: ++seq,
+        by: "mara",
+        electorate: ["mara", "me"],
+        needed: 2,
+        commandId: "vote",
+        at: new Date().toISOString(),
+        expiresAt: new Date(Date.now() + 30_000).toISOString(),
+      }),
+    );
+    expect(tray().textContent).toContain(Copy.check.vote.checkIt);
+    expect(tray().querySelector(".flare-tray")!.hasAttribute("inert")).toBe(
+      true,
+    );
+    // The phone's own strip is in the page too, out of sight.
+    expect(band()).toContain(clue);
+    expect(
+      document.querySelector("[data-place=band] [data-part=clue-band]")!
+        .className,
+    ).toContain("md:flex");
+    // A call is gone soonest and goes first, and an ask waits for its turn.
+    await notice("mara", 4, "across");
+    expect(document.querySelector("[data-ask-line]")).toBeNull();
+    await act(async () =>
+      store.receive({
+        type: "flare",
+        userId: "mara",
+        cell: 15,
+        direction: "across",
+      }),
+    );
+    expect(tray().textContent).not.toContain(Copy.check.vote.checkIt);
+    expect(document.querySelector("[data-flare-line]")).not.toBeNull();
   });
 });
 

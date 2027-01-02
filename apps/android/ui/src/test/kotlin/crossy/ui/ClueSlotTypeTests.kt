@@ -72,6 +72,21 @@ class ClueSlotTypeTests {
         assertEquals(0f, ClueSlotType.topInset(20f, 18f, 3))
     }
 
+    /** The slot while it is the list's header (17.4). */
+    @Test
+    fun `the header shows the clue in full up to four lines, and fades only past four at the step`() {
+        val scale = SlotTypeScale.of(SlotTextSize.LARGE)
+        assertEquals(ClueSlotType.Step(15f, 4, overflows = false), ClueSlotType.openStep(scale, 4, 3))
+        assertEquals(ClueSlotType.Step(13f, 4, overflows = false), ClueSlotType.openStep(scale, 5, 4))
+        assertEquals(ClueSlotType.Step(13f, 4, overflows = true), ClueSlotType.openStep(scale, 6, 5))
+    }
+
+    @Test
+    fun `the header grows only where the clue needs more than the slot`() {
+        assertEquals(62f, ClueSlotType.openHeight(62f, 18f, 2))
+        assertEquals(18f * 4 + ClueSlotType.OPEN_PADDING * 2, ClueSlotType.openHeight(62f, 18f, 4))
+    }
+
     /** The system font scale maps onto the twelve sizes by the clue's own ratio: the largest size
      *  whose clue is no bigger than 15 dp at that scale. */
     @Test

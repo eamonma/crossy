@@ -45,6 +45,13 @@ class AmbientClockTests {
     }
 
     @Test
+    fun `D29 a solved room shows the time it was solved in, its long breaks left out`() {
+        val (first, last) = "1970-01-01T00:00:00Z" to "1970-01-02T00:00:00Z"
+        assertEquals("20:37", AmbientClock.display(solvedSeconds = 1237, first, last, nowMillis = 999_000))
+        assertEquals("24:00:00", AmbientClock.display(solvedSeconds = null, first, last, nowMillis = 999_000), "the room has not said yet")
+    }
+
+    @Test
     fun `ID2 clock skew can never show a negative time`() {
         assertEquals(0, AmbientClock.elapsedSeconds(firstFillAtMillis = 50_000, freezeAtMillis = null, nowMillis = 40_000))
         assertEquals("0:00", AmbientClock.display(-5))

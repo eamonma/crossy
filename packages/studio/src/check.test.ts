@@ -9,12 +9,13 @@ interface Case {
   readonly then: unknown;
 }
 
-describe("vectors/studio/check.json", () => {
-  for (const c of readVectors<Case>("check.json"))
-    it(c.name, () => {
-      expect(check(draw(c.given))).toEqual(c.then);
-    });
-});
+for (const file of ["check.json", "files/check.json"])
+  describe(`vectors/studio/${file}`, () => {
+    for (const c of readVectors<Case>(file))
+      it(c.name, () => {
+        expect(check(draw(c.given))).toEqual(c.then);
+      });
+  });
 
 describe("vectors/studio/warnings.json", () => {
   for (const c of readVectors<Case>("warnings.json"))

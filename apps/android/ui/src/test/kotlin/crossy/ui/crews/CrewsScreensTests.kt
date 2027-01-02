@@ -16,6 +16,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
+import crossy.ui.currentGround
+import crossy.ui.PuzzlesScreen
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
@@ -441,10 +445,44 @@ class CrewsScreensTests {
 
     // MARK: New game
 
+    private val loose = PuzzleSummary("p", "2026-12-20T20:00:00.000Z", 3, 3, PuzzleFeatures(false, false, false), "Loose Change", null, listOf("..#", "...", "#.."))
+
+    private fun showLibrary(started: (NewGameModel.Whom) -> Unit) = show {
+        PuzzlesScreen(
+            puzzles = listOf(loose), ground = currentGround(), isLoading = false, isRefreshing = false, error = null, startingId = null, startFailures = emptyMap(),
+            onStart = {}, onRefresh = {}, onLoadMore = {}, onCreate = {}, playWith = PlayWith(model, null) { puzzle, whom -> if (puzzle == loose) started(whom) },
+        )
+    }
+
+    @Test
+    fun aHeldPuzzleStartsWithWhoeverIsPressed_andTalkBackHasTheHoldByName() {
+        server.crewList = CrewsAnswer.Got(listOf(Sample.crew()))
+        val started = ArrayList<NewGameModel.Whom>()
+        showLibrary { started += it }
+        val card = compose.onNode(hasText("Loose Change") and SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick))
+        assertEquals(Copy.crews.newGame.with, card.fetchSemanticsNode().config[SemanticsActions.OnLongClick].label)
+        compose.onNodeWithText("Loose Change", useUnmergedTree = true).performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithText("Sunday crew").performClick()
+        card.performSemanticsAction(SemanticsActions.OnLongClick)
+        compose.waitForIdle()
+        compose.onNodeWithText(Copy.crews.newGame.anyone).performClick()
+        assertEquals(listOf(NewGameModel.Whom.OfCrew("sun"), NewGameModel.Whom.Anyone), started)
+        compose.waitForIdle()
+        compose.onNodeWithText(Copy.crews.newGame.with).assertDoesNotExist()
+    }
+
+    @Test
+    fun aPuzzleNobodyCouldBeChosenForHasNoHold() {
+        server.crewList = CrewsAnswer.Got(emptyList())
+        showLibrary {}
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick)).assertDoesNotExist()
+    }
+
     @Test
     fun newGameStartsWithACrew_orWithTheLink() {
         server.crewList = CrewsAnswer.Got(listOf(Sample.crew()))
-        val puzzle = PuzzleSummary("p", "2026-12-20T20:00:00.000Z", 3, 3, PuzzleFeatures(false, false, false), "Loose Change", null, listOf("..#", "...", "#.."))
+        val puzzle = loose
         show { NewGameBody(puzzle, NewGameModel("p", model, null)) { game, _ -> opened += game } }
         compose.onNode(hasText("Sunday crew", substring = true) and hasClickAction()).performClick()
         compose.waitForIdle()

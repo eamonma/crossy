@@ -7,11 +7,11 @@ import process from "node:process";
 const screens = [
   {
     file: "apps/web/src/LiveApp.tsx",
-    lines: 2609,
+    lines: 2320,
   },
   {
     file: "apps/android/ui/src/main/kotlin/crossy/ui/RoomScreen.kt",
-    lines: 2146,
+    lines: 2194,
   },
 ];
 

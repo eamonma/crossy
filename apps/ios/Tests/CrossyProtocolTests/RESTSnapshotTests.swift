@@ -44,6 +44,15 @@ final class RESTSnapshotTests: XCTestCase {
             "AMBIGUOUS_SOLUTION": 422,
             "DEGENERATE_GRID": 422,
             "DIAGRAMLESS": 422,
+            // A document and a person's own file (§12, "Puzzle files").
+            "UNKNOWN_FORMAT": 400,
+            "SOLUTION_MISSING": 422,
+            "FILE_TOO_BIG": 413,
+            "FILE_DAMAGED": 400,
+            "PUZZLE_LOCKED": 422,
+            "NOT_A_CROSSWORD": 422,
+            "BARRED_GRID": 422,
+            "CLUES_MISMATCH": 422,
             // Display-name rejections (docs/design/name-onboarding.md §7.2): the three
             // NAME_* codes are 422 (a well-formed body whose value violates a rule), and a
             // spent write window is 429.

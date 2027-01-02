@@ -38,7 +38,7 @@ import { useEndingSound } from "./art/ending/sound/webSound";
 import { useFinishSound } from "./finishSound/useFinishSound";
 import { authedFetch } from "./net/authedFetch";
 import type { Bearer } from "./net/authedFetch";
-import { mintShare, mintShareLink } from "./net/shareLink";
+import { mintShareLink } from "./net/shareLink";
 import { sameLetters } from "./domain/letters";
 import { puzzleOfView } from "./domain/puzzleView";
 import { PrintOptions } from "./print/PrintOptions";
@@ -88,7 +88,7 @@ import { isHost } from "./ui/roomAdmin";
 import { useStepBack } from "./around/useStepBack";
 import { pencilCells, pencilOffered } from "./input/pencil";
 import {
-  ActiveClueHeader,
+  DynamicClueBar,
   ClueBar,
   ClueColumns,
   ClueColumnsLoading,
@@ -100,7 +100,7 @@ import { SolvingNow, SolvingNowPlaceholder } from "./ui/SolvingNow";
 import { useBearer } from "./ui/useResource";
 import { useNavPrefs } from "./ui/useNavPrefs";
 import { useRoomVote } from "./ui/checkVote/useRoomVote";
-import { CheckVoteSurface } from "./ui/checkVote/CheckVoteSurface";
+import { CheckVoteSurface, Proscenium } from "./ui/checkVote/CheckVoteSurface";
 import { VoteBoardOverlay } from "./ui/checkVote/VoteBoardOverlay";
 import { roomPlaces } from "./ui/roomPlaces";
 import { GROUP_PAST, buildRoster, cluePresence } from "./ui/roster";
@@ -113,29 +113,17 @@ import { Keyboard } from "./ui/Keyboard";
 import { useBoardFollow } from "./ui/boardFollow";
 import { SpectateBanner } from "./ui/SpectateBanner";
 import { PartyTv } from "./party/tv/PartyTv";
-import { CompletedMosaic, useCompletionBloomEdge } from "./ui/CompletedMosaic";
-import { MosaicSelectLayer } from "./ui/MosaicSelectLayer";
-import { showsWordLoupe } from "./ui/wordLoupe";
-import { AnalysisPanel, AnalysisPanelPlaceholder } from "./ui/AnalysisPanel";
-import type { IsolationControl } from "./ui/AnalysisPanel";
-import { nextIsolation } from "./ui/mosaicIsolation";
-import { useGameAnalysis } from "./ui/useGameAnalysis";
-import { useReplayClock } from "./ui/useReplayClock";
 import { Endgame } from "./endgame/Endgame";
+import { FinishBloom } from "./endgame/FinishBloom";
+import { useFinishSeen } from "./endgame/finishSeen";
+import { useFirstRight } from "./endgame/useFirstRight";
 import { PartyRemote } from "./party/remote/PartyRemote";
 import { EndgameCommands } from "./endgame/EndgameCommands";
-import { endgameOptedOut } from "./endgame/optOut";
 import { ENDGAME_LOADING, useEndgameData } from "./endgame/useEndgameData";
 import { lettersLeft } from "./endgame/playLog";
 import { useTvInRoom } from "./party/remote/useTvInRoom";
 import { caughtUpAt } from "./endgame/titles/scene";
 import { useRoomPicks } from "./endgame/useRoomPicks";
-import {
-  useDelayedFlag,
-  RECONNECT_OVERLAY_GRACE_MS,
-} from "./hooks/useDelayedFlag";
-import type { PanelTab } from "./ui/PanelTabs";
-import type { AnalysisTab } from "./ui/Clues";
 import { SIGN_IN_CTA, SignInButtons, guestPathReady } from "./ui/AuthBar";
 import { QUIET_LINK } from "./ui/ContinueAnotherWay";
 import { SceneControls, SceneIntro, SceneShell } from "./ui/scene/SceneShell";
@@ -146,15 +134,13 @@ import { Button } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SolveFrame, blankShape, shapeOf } from "./solveLayout/SolveFrame";
-import { useOpensWithKeys, useWideKeys } from "./solveLayout/desk";
+import { useDesk, useOpensWithKeys, useWideKeys } from "./solveLayout/desk";
 import { useRoomClockSeconds, formatDuration } from "./ui/gameTime";
-import {
-  keyboardRetired,
-  sheetEntryTab,
-  showsAbandonedNotice,
-} from "./ui/terminalRoom";
+import { keyboardRetired, showsAbandonedNotice } from "./ui/terminalRoom";
 import { roomName } from "./domain/roomName";
-import { connectionLine, roomTitle } from "./ui/roomLines";
+import { roomTitle } from "./ui/roomLines";
+import { LostOnTray, LostPill, useConnectionLost } from "./ui/LostConnection";
+import { RoomTray } from "./ui/RoomTray";
 
 import { AbandonedNotice } from "./ui/AbandonedNotice";
 import type { AppConfig } from "./config/config";
@@ -1001,11 +987,6 @@ export function LiveGame({
   // Pencil mode (D33): local to this room, off every time it opens (LiveApp is keyed by the game),
   // and never persisted, so a forgotten toggle can never grey a later solve.
   const [pencilMode, setPencilMode] = useState(false);
-  // The clue panel's tab, live only once the room is completed. Null while solving (no tab); on the
-  // completion edge it defaults to "analysis" (the solve is the reading that matters now), and the
-  // player can flip to the unchanged Clues in one tap. Held here so the rail, the sheet, and the dock
-  // share one selection across breakpoints.
-  const [panelTab, setPanelTab] = useState<PanelTab>("analysis");
   // Personal navigation prefs (settings slice 1): read the shared client-local choice so a
   // change in Settings steers the cursor live, no reload. Defaults reproduce today's behavior.
   const { prefs: navPrefs } = useNavPrefs();
@@ -1013,10 +994,6 @@ export function LiveGame({
   const gridRef = useRef<HTMLDivElement>(null);
   // The room's own frame: everyone stands round the board in it (around/).
   const frameRef = useRef<HTMLDivElement>(null);
-  // The completed mosaic's own focus target: the interactive grid and the mosaic can both be
-  // mounted at once (the Clues tab keeps the grid alive while the mosaic hides), so the mosaic
-  // cannot share gridRef and needs its own to take keyboard focus on a cell click.
-  const mosaicRef = useRef<HTMLDivElement>(null);
   // The board's stage: on a phone it scrolls, and follows the square you are on (boardFollow.ts).
   const stageRef = useRef<HTMLDivElement>(null);
   useBoardFollow(stageRef, grid, selection.cell, selection.direction);
@@ -1047,26 +1024,16 @@ export function LiveGame({
   // snapshot makes it live (item 3/4). `connecting` is only ever the pre-first-welcome
   // state, so this reads as "have we synced once"; a later drop goes `reconnecting`.
   const awaitingFirstSync = store.sync === "connecting";
-  // Opened on a room nobody has said is being solved: the board alone, until the welcome says. So does a
-  // browser that opted out of the endgame, whose finished board is drawn from what the welcome brings.
-  const endgameOn = useMemo(() => !endgameOptedOut(params), [params]);
+  // Opened on a room nobody has said is being solved: the board alone, until the welcome says.
   const bare =
     awaitingFirstSync &&
     arrival === undefined &&
-    ((ready.unsaid === true && headed === undefined) ||
-      (store.status === "completed" && !endgameOn));
+    ready.unsaid === true &&
+    headed === undefined;
   // Who is who: from the welcome, or from the first answer for a room that is over.
   const whoIsKnown = !awaitingFirstSync || store.participants.length > 0;
   // The time of a room that is over, or may be, comes with the welcome.
   const timeUnknown = bare || (awaitingFirstSync && frozen);
-  // The status pill renders only after a non-live sync state has held past the grace window, so a
-  // routine edge proxy cycle (recovery ~200ms) never flashes it; it hides the instant we recover.
-  // The two non-live states collapse to one boolean here, so a resyncing <-> reconnecting bounce
-  // shares a single grace timer.
-  const showReconnectPill = useDelayedFlag(
-    store.sync === "resyncing" || store.sync === "reconnecting",
-    RECONNECT_OVERLAY_GRACE_MS,
-  );
   const isSpectator = role === "spectator";
   const wideKeys = useWideKeys();
   /** The on-screen keys of a wide screen are this person's here, while there is something to type. */
@@ -1378,7 +1345,7 @@ export function LiveGame({
       return;
     }
     // Reaction keys run first (the `/` leader, mapped fire, `?`/`!` direct keys, and a captured
-    // key's held repeats), once synced and off the mosaic. An unmapped key inside the HUD returns
+    // key's held repeats), once synced. An unmapped key inside the HUD returns
     // false, so it falls through to the letter handler below and never gets swallowed (Wave 7.3).
     if (
       !awaitingFirstSync &&
@@ -1408,17 +1375,6 @@ export function LiveGame({
       return;
     }
     rebus.leave();
-    const next = cellClick(grid, selection, cell);
-    if (next !== null) setSelection(next);
-  }
-
-  // The completed mosaic's click path: identical selection logic to onCellClick (blocks return null,
-  // the same cell toggles axis, INV-4 keeps it mutation-free), but focus goes to the mosaic wrapper
-  // so the keyboard aim keeps working after a click. The selection change relays moveCursor through
-  // the effect above, exactly as the live grid does (PROTOCOL.md §9), so the tray and HUD anchor
-  // their reaction to wherever you last aimed on the finished board.
-  function onMosaicCellClick(cell: number): void {
-    mosaicRef.current?.focus();
     const next = cellClick(grid, selection, cell);
     if (next !== null) setSelection(next);
   }
@@ -1572,19 +1528,8 @@ export function LiveGame({
   );
 
   const boardCompleted = store.status === "completed";
-  // The mosaic is the Analysis tab's board treatment; the Clues tab shows the plain solved board so
-  // reviewing a clue highlights its answer on the grid. The mosaic stays mounted whenever completed
-  // (hidden on the Clues tab), so its bloom plays once on the finish and a tab flip never re-fires it.
-  const showMosaic = boardCompleted && panelTab === "analysis";
-  // The bloom plays on a finish seen live in THIS session: the board live and ongoing, then
-  // completed (iOS's CelebrationGate). Latched on the persistent LiveGame (not the mosaic, which
-  // mounts only once completed). A reload or revisit opens ongoing and connecting until the first
-  // welcome says completed, so it lands on the settled wash with no re-bloom (INV-3). The same
-  // bit gives the endgame its handover: a room opened finished opens at rest.
-  const bloomOnCompletion = useCompletionBloomEdge(
-    store.status,
-    store.sync === "live",
-  );
+  // A finish seen on this page has the bloom and the handover. A room found finished opens at rest.
+  const finishSeen = useFinishSeen(store.status, store.sync === "live");
   // The header mark's lamp (crosstopher/roomLamp.ts): in a signed-in room its gold cell goes grey
   // while the room is reconnecting and relights when it is back, never on the page's first connect.
   // Leaving the room relights it.
@@ -1689,17 +1634,10 @@ export function LiveGame({
         ?.getBoundingClientRect() ?? null,
   });
 
-  // The Analysis tab's data: fetch GET /games/{id}/analysis once the room is completed. The mosaic
-  // already fetches the same (cached) endpoint for its owner map, so this is a cheap cache hit. Gated
-  // on `boardCompleted` (an ongoing game has no analysis, and its trace would leak progress).
-  const analysisSource = useMemo(
+  const gameSource = useMemo(
     () => ({ apiBase, gameId, bearer }),
     [apiBase, gameId, bearer],
   );
-  // The endgame (design/post-game/ENDGAME.md) takes every finished room's body. A browser that
-  // opted out (`?endgame=0`, endgame/optOut.ts; `?endgame=1` clears it) keeps today's Analysis
-  // panel, its sheet, its titles and its share action, untouched below, until 18.7 retires them.
-  const showEndgame = endgameOn && boardCompleted;
   // The finish, as crews see it: an invitation that follows this puzzle comes last in the log once
   // the titles are over, and the count never gives it away before (crews/FinishOffer.tsx).
   const [titlesPlaying, setTitlesPlaying] = useState(true);
@@ -1711,7 +1649,7 @@ export function LiveGame({
     gameId,
     first: ready,
     firstIsOver: ready.wasOver === true,
-    over: showEndgame && inShell && crewsDesk !== null,
+    over: boardCompleted && inShell && crewsDesk !== null,
   });
   const inviteCrew = useInviteCrew({
     room: {
@@ -1733,7 +1671,7 @@ export function LiveGame({
   });
   const finished = useMemo(
     () =>
-      showEndgame && inShell && completedAt !== null && whoIsKnown
+      boardCompleted && inShell && completedAt !== null && whoIsKnown
         ? {
             gameId,
             title: ready.puzzleTitle,
@@ -1744,7 +1682,7 @@ export function LiveGame({
           }
         : null,
     [
-      showEndgame,
+      boardCompleted,
       inShell,
       completedAt,
       whoIsKnown,
@@ -1759,8 +1697,8 @@ export function LiveGame({
   useStandAtFinish(finished, titlesPlaying);
   const shape = useMemo(() => shapeOf(puzzle), [puzzle]);
   const endgame = useEndgameData({
-    source: analysisSource,
-    enabled: showEndgame,
+    source: gameSource,
+    enabled: boardCompleted,
   });
   // The board the play log ends on, which is the one the welcome brings. One map for both, so nothing drawn
   // from it is drawn again when the welcome comes.
@@ -1781,14 +1719,13 @@ export function LiveGame({
   const ending = useEnding();
   const endingShow = useEndingShow();
   useEndingSound(tvInRoom);
-  const landed = bloomOnCompletion && store.finalCell !== null;
+  const landed = finishSeen && store.finalCell !== null;
   useEffect(() => {
-    if (showEndgame) endingShow?.begin(landed ? Date.now() : null, tvInRoom);
-  }, [endingShow, showEndgame, landed, tvInRoom]);
+    if (boardCompleted) endingShow?.begin(landed ? Date.now() : null, tvInRoom);
+  }, [endingShow, boardCompleted, landed, tvInRoom]);
   const finishWaits =
-    endingShow !== null && showEndgame && landed && ending.over === null;
-  // The short piece a finish is heard with (finishSound/). It starts with the drawing, whenever that is; a
-  // browser with no endgame draws at once.
+    endingShow !== null && boardCompleted && landed && ending.over === null;
+  // The short piece a finish is heard with (finishSound/). It starts with the drawing, whenever that is.
   const finishStarts = useFinishSound({
     puzzle,
     solving: store.status === "ongoing" && store.sync === "live",
@@ -1796,35 +1733,16 @@ export function LiveGame({
     tvInRoom,
     endingHeard: ending.heard,
   });
-  const drawsAtOnce = landed && boardCompleted && !showEndgame;
-  useEffect(() => {
-    if (drawsAtOnce) finishStarts();
-  }, [drawsAtOnce, finishStarts]);
   // The endgame's clock in the toolbar's time pill: the solve time of the moment its board
-  // shows, or null for the room's own final time. Read only while the endgame is drawn.
+  // shows, or null for the room's own final time.
   const [endgameClock, setEndgameClock] = useState<number | null>(null);
 
   // Everyone round the board (around/): the people in the room, and your colour.
   const remove = useRemove(admin);
   const hostHere = isHost(members, ready.selfId);
-  const analysis = useGameAnalysis({
-    source: analysisSource,
-    // A room drawing the endgame reads nothing from the bundle, but for someone without the
-    // keystrokes: who placed each square, to light one person's (endgame/personalities).
-    enabled: boardCompleted && (!showEndgame || endgame.kind === "list"),
-  });
-  const owners = useMemo(
-    () =>
-      analysis.status === "ready"
-        ? new Map(
-            Object.entries(analysis.bundle.owners).map(([cell, id]) => [
-              Number(cell),
-              id,
-            ]),
-          )
-        : null,
-    [analysis],
-  );
+  // Who was first right in each square, to light one person's (endgame/personalities): for somebody without the
+  // play log, which says so itself.
+  const owners = useFirstRight(endgame.kind === "list" ? gameSource : null);
   // Whose squares are whose: on a finished board whoever was first right in each, as it is painted.
   const placedBy = useMemo(
     () =>
@@ -1837,11 +1755,16 @@ export function LiveGame({
         : owners,
     [endgame, owners],
   );
+  const desk = useDesk();
+  const lost = useConnectionLost(store.sync);
   const places = roomPlaces({
+    lost,
     vote: vote.standing,
+    called: flare.line !== null,
+    asked: asks.line !== null,
+    desk,
     listOpen: sheetOpen,
     completed: boardCompleted,
-    endgame: showEndgame,
     titlesPlaying,
   });
   const around = useStepBack({
@@ -1900,129 +1823,13 @@ export function LiveGame({
     };
   }, [around.lit, boardCompleted, store.participants, isDark]);
 
-  // The solve replay's one clock (REPLAY.md: "one clock, two views"), lifted here so the momentum
-  // ribbon (the playhead, via AnalysisPanel) and the mosaic (the time-gated reveal) move together.
-  // `replay.time` is null when not replaying, so the board rests on the full settled mosaic.
-  const durationSeconds =
-    analysis.status === "ready" ? analysis.bundle.momentum.durationSeconds : 0;
-  const replay = useReplayClock(durationSeconds);
-  const sequence =
-    analysis.status === "ready" ? analysis.bundle.sequence : undefined;
-  // Leaving the mosaic (a flip to Clues, or a new game) clears any replay state, so returning to the
-  // Analysis tab shows the settled wash, never a frozen head and never a re-bloom. The reset is
-  // idempotent, so this is safe to run on every showMosaic change.
-  useEffect(() => {
-    if (!showMosaic) replay.reset();
-  }, [showMosaic, replay]);
-
-  // The legend's solver isolation (owner ruling): tapping a legend row spotlights that solver's
-  // squares on the mosaic; the same row clears, another row switches, your own row is self-
-  // isolation. One piece of state beside the replay clock, so every copy of the panel (rail,
-  // dock, sheet) drives the one mosaic. Inside the mosaic it is a fill-opacity multiplier, so it
-  // composes with the replay (dimming whatever cells are revealed at time T) and never re-arms
-  // the bloom (it stays out of the reveal effect's dependency key, the #204 discipline).
-  const [isolatedSolver, setIsolatedSolver] = useState<string | null>(null);
-
-  // Whether the completed board rests on the settled record (CompletedMosaic reports the arc's
-  // phase through plain React state, so this can never re-arm the bloom). Gates the word loupe:
-  // web joins iOS/Android in showing the glass only over the settled board, never over the
-  // reveal arc or a running replay (showsWordLoupe). The pointer targets stay live throughout.
-  const [mosaicSettled, setMosaicSettled] = useState(false);
-
-  const isolation: IsolationControl = useMemo(
-    () => ({
-      isolatedId: isolatedSolver,
-      onToggle: (userId: string) =>
-        setIsolatedSolver((cur) => nextIsolation(cur, userId)),
-    }),
-    [isolatedSolver],
-  );
-
-  // The share card's input. The server draws the picture, so this is only how to come by its address. Not before the
-  // bundle is ready, which is when there is a solve to look at beside the button.
-  const analyzed = analysis.status === "ready";
-  const shareCard = useMemo(
-    () =>
-      analyzed
-        ? {
-            gameId,
-            cardUrl: async () =>
-              (await mintShare(apiBase, bearer, gameId)).cardUrl,
-          }
-        : undefined,
-    [analyzed, apiBase, bearer, gameId],
-  );
-
-  // The "Copy share link" action's resolver: mint (or return) the game's public share link over REST
-  // and hand back its URL to copy (SHARE.md wave S2). Built here where the api base, bearer, and
-  // gameId are in scope; the panel only renders it once completed, and the server gates it too.
+  // The game's public share link (SHARE.md wave S2), minted or returned over REST. The server gates it too.
   const onCopyShareLink = useCallback(
     () => mintShareLink(apiBase, bearer, gameId),
     [apiBase, bearer, gameId],
   );
 
-  // The Analysis panel body. Two forms of the same panel: the rail and the dock keep the board and
-  // the ribbon co-visible, so they carry the replay transport; the phone bottom sheet covers the
-  // board (a playhead there would drive a board you cannot see, REPLAY.md), so its copy omits the
-  // transport. Both fall back to the same quiet placeholder while the bundle loads or is absent.
-  const analysisContent =
-    analysis.status === "ready" ? (
-      <AnalysisPanel
-        bundle={analysis.bundle}
-        members={members}
-        selfId={ready.selfId}
-        idBase="panel"
-        share={shareCard}
-        onCopyShareLink={onCopyShareLink}
-        replay={{
-          time: replay.time,
-          playing: replay.playing,
-          durationSeconds,
-          onToggle: replay.toggle,
-          onSeek: replay.seek,
-        }}
-        isolation={isolation}
-      />
-    ) : (
-      <AnalysisPanelPlaceholder
-        state={analysis.status}
-        participantCount={store.stats?.participantCount ?? null}
-      />
-    );
-  const analysisContentSheet =
-    analysis.status === "ready" ? (
-      <AnalysisPanel
-        bundle={analysis.bundle}
-        members={members}
-        selfId={ready.selfId}
-        idBase="sheet"
-        share={shareCard}
-        onCopyShareLink={onCopyShareLink}
-        isolation={isolation}
-      />
-    ) : (
-      <AnalysisPanelPlaceholder
-        state={analysis.status}
-        participantCount={store.stats?.participantCount ?? null}
-      />
-    );
-
-  // The tab wiring handed to every clue surface, present only once completed. The clue surfaces are
-  // byte-identical to today while this is undefined. The rail and dock get the transport-bearing
-  // body; the sheet gets the transport-free one.
-  const analysisTab: AnalysisTab | undefined = boardCompleted
-    ? { value: panelTab, onChange: setPanelTab, content: analysisContent }
-    : undefined;
-  const analysisTabSheet: AnalysisTab | undefined = boardCompleted
-    ? { value: panelTab, onChange: setPanelTab, content: analysisContentSheet }
-    : undefined;
-
   const closeSheet = useCallback(() => setSheetOpen(false), []);
-  const openSheetTo = (tab: PanelTab): void => {
-    setPanelTab(tab);
-    setSheetOpen(true);
-  };
-
   // The solve screen is one framed panel, v2's game screen: standalone it floats on the sand
   // background inside a 16px gutter; in the shell it sits flush at the rail edge with a 12px
   // gutter elsewhere, matching the sidebar's own padding so left and right read even and the
@@ -2048,7 +1855,7 @@ export function LiveGame({
         {/* The finish wake: once per game, on a finish seen live, the black square beside the
             last square opens its eyes (crosstopher/). A layer over the board, never in it. */}
         <WakeMount
-          bloom={bloomOnCompletion && !finishWaits}
+          bloom={finishSeen && !finishWaits}
           finalCell={store.finalCell}
           board={puzzle}
         />
@@ -2059,7 +1866,7 @@ export function LiveGame({
             across: puzzle.acrossClues,
             down: puzzle.downClues,
             solvers: roster.solvers,
-            boardShown: !showEndgame && !showMosaic,
+            boardShown: !boardCompleted,
             onClue: jumpToClue,
             onPerson: goToTeammate,
           })}
@@ -2089,9 +1896,7 @@ export function LiveGame({
           timer={
             timeUnknown && endgameClock === null
               ? null
-              : formatDuration(
-                  showEndgame && endgameClock !== null ? endgameClock : elapsed,
-                )
+              : formatDuration(endgameClock ?? elapsed)
           }
           done={store.status === "completed"}
           // Who is here now is the welcome's to say.
@@ -2129,8 +1934,8 @@ export function LiveGame({
           onPrint={
             offersPrint(ready.puzzleFrom) ? () => setPrintOpen(true) : undefined
           }
-          // A solved room's Share… sends the solve's share link, the same mint the analysis
-          // panel's "Copy share link" rides; the invite link's preview would read "You're invited".
+          // A solved room's Share… sends the solve's share link; the invite link's preview would read
+          // "You're invited".
           solvedShareLink={boardCompleted ? onCopyShareLink : undefined}
           onBack={goHome}
           author={ready.puzzleAuthor}
@@ -2140,7 +1945,7 @@ export function LiveGame({
               : drawable(puzzle.art).length > 0
           }
           onReplayEnding={
-            showEndgame && ending.replays && !titlesPlaying
+            boardCompleted && ending.replays && !titlesPlaying
               ? () => endingShow?.replay()
               : undefined
           }
@@ -2164,7 +1969,7 @@ export function LiveGame({
           />
         )}
 
-        {showEndgame ? (
+        {boardCompleted ? (
           // The endgame takes the finished room's body from the first completed frame, in the
           // solving room's own frame, so nothing the solve placed moves (endgame/EndgameRoom.tsx).
           // On a finish seen live the solve as it stood hands over to it, and today's completion
@@ -2215,7 +2020,7 @@ export function LiveGame({
               )
             }
             handover={
-              bloomOnCompletion
+              finishSeen
                 ? {
                     grid: (
                       <CrosswordGrid
@@ -2254,15 +2059,14 @@ export function LiveGame({
                     keysStood: typesHere,
                     onStart: finishStarts,
                     bloom: (onSettled, plain) => (
-                      <CompletedMosaic
+                      <FinishBloom
                         store={store}
+                        source={gameSource}
                         puzzle={puzzle}
                         letters={fills}
                         members={members}
-                        bloom={bloomOnCompletion}
-                        source={analysisSource}
-                        onSettledChange={onSettled}
                         plain={plain}
+                        onSettled={onSettled}
                       />
                     ),
                   }
@@ -2283,13 +2087,10 @@ export function LiveGame({
             >
               <div data-place="band">
                 <CheckVoteSurface view={vote.view} />
-                <ActiveClueHeader
+                <DynamicClueBar
                   clue={activeClue}
                   note={puzzle.note}
-                  completed={boardCompleted}
-                  hideStripOnDesktop={places.band === "vote"}
-                  // A finished room's entry lands on Analysis, the post-game default; Clues is one tap away.
-                  onOpen={() => openSheetTo(sheetEntryTab(store.status))}
+                  onOpen={() => setSheetOpen(true)}
                   onPrev={() => stepClue("backward")}
                   onNext={() => stepClue("forward")}
                 />
@@ -2308,205 +2109,131 @@ export function LiveGame({
                   className="board-fit board-scroll"
                   style={{ aspectRatio: `${puzzle.cols} / ${puzzle.rows}` }}
                 >
-                  {/* The completed board's Analysis treatment: the contribution mosaic in place of the
-                  interactive grid (the mosaic renders the solved board itself). It blooms once on
-                  the live finish (ink -> field -> wash), painted by first-correct attribution over a
-                  last-writer fallback, then settles. It stays MOUNTED whenever the board is completed
-                  and is only hidden on the Clues tab, so switching tabs never re-fires the bloom. */}
-                  {boardCompleted && (
-                    <div
-                      className="board-wrap relative outline-none"
-                      aria-label={Copy.completion.grid.focus}
-                      hidden={!showMosaic}
-                      ref={mosaicRef}
-                      tabIndex={0}
-                      onKeyDown={onKeyDown}
-                      onKeyUp={onKeyUp}
-                    >
-                      <CompletedMosaic
-                        store={store}
-                        puzzle={puzzle}
-                        letters={fills}
-                        members={members}
-                        bloom={bloomOnCompletion}
-                        replayTime={replay.time}
-                        sequence={sequence}
-                        isolatedId={isolatedSolver}
-                        source={{ apiBase, gameId, bearer }}
-                        onSettledChange={setMosaicSettled}
-                      />
-                      {/* The selection and aim layer: pointer targets and the liquid-glass word loupe
-                      over the mosaic art, so direction is visible and a reaction anchors anywhere
-                      on the finished board (PROTOCOL.md §9). Above the mosaic (its clicks land) and
-                      below the stickers (which are pointer-transparent, so order never steals a
-                      click). It never repaints the mosaic, so the bloom is untouched. The loupe
-                      visual waits for the settled record and hides during a replay (showsWordLoupe,
-                      the iOS/Android parity); the targets stay live so reactions keep an anchor. */}
-                      <MosaicSelectLayer
-                        grid={grid}
-                        selectedCell={selection.cell}
+                  <div
+                    className={`board-wrap relative outline-none transition-opacity duration-300 motion-reduce:transition-none${
+                      // A board that was there already does not dim while it connects.
+                      awaitingFirstSync && arrival === undefined
+                        ? " opacity-45"
+                        : ""
+                    }`}
+                    data-duck={flare.duckPhase}
+                    data-salience={salience?.stage}
+                    data-testid="grid"
+                    ref={gridRef}
+                    tabIndex={0}
+                    onKeyDown={onKeyDown}
+                    onKeyUp={onKeyUp}
+                    onPointerDownCapture={(e) => {
+                      wideKeys.tell({
+                        kind: "press",
+                        pointer: e.pointerType,
+                      });
+                      asks.touched();
+                    }}
+                    aria-label={Copy.solve.grid.focus}
+                    aria-busy={awaitingFirstSync}
+                  >
+                    <CrosswordGrid
+                      puzzle={markedPuzzle}
+                      fills={fills}
+                      pencil={pencil}
+                      pencilMode={pencilOn}
+                      selection={selection}
+                      presence={presence}
+                      flashes={flashes}
+                      xref={referencedCellSet}
+                      flare={flare.gridFlare}
+                      duck={flare.gridDuck}
+                      salience={salience}
+                      rebus={rebus.entry}
+                      lit={litBoard}
+                      onCellClick={onCellClick}
+                      onCellMenu={
+                        asks.onSquare === undefined
+                          ? undefined
+                          : (...pressed) => {
+                              if (!around.pinching())
+                                asks.onSquare?.(...pressed);
+                            }
+                      }
+                      onFlashEnd={onFlashEnd}
+                    />
+                    {/* The rebus entry, beside its square, off the word (REBUS.md R6). */}
+                    {rebus.entry !== null && (
+                      <RebusLens
+                        cols={puzzle.cols}
+                        rows={puzzle.rows}
                         direction={selection.direction}
-                        onSelect={onMosaicCellClick}
-                        showsLoupe={showsWordLoupe(
-                          mosaicSettled,
-                          replay.time !== null,
-                        )}
+                        entry={rebus.entry}
+                        pencil={pencilOn}
+                        hint={rebus.hint}
+                        full={rebus.full}
+                        onKeep={rebus.keep}
+                        onDone={rebus.press}
                       />
-                      {/* Reactions stay legal in any game status (PROTOCOL.md §9): the completed
-                      board celebrates, so stickers paint over the mosaic exactly as they paint
-                      over the live grid (iOS renders them over its mosaic the same way). */}
-                      <ReactionStickers
-                        cols={puzzle.cols}
-                        rows={puzzle.rows}
-                        blocks={puzzle.blocks}
-                        reactions={reactions.entries}
-                        bursts={reactions.bursts}
-                      />
-                      {/* The `/` leader ring on the mosaic, same props as the live-grid mount so the aim
-                      HUD works post-completion. Anchored to the selection the overlay now moves. */}
-                      {reactions.hudOpen && reactions.hudCell !== null && (
-                        <ReactionHud
-                          cols={puzzle.cols}
-                          rows={puzzle.rows}
-                          cell={reactions.hudCell}
-                          options={reactionSet.options}
-                          onReact={reactions.sendFromHud}
-                          hold={hudHold(reactions)}
-                        />
-                      )}
-                    </div>
-                  )}
-                  {/* The interactive grid: the live board while solving, and the Clues-tab treatment once
-                  completed (frozen, so a clue jump highlights its answer on the plain solved board). */}
-                  {!showMosaic && (
-                    <div
-                      className={`board-wrap relative outline-none transition-opacity duration-300 motion-reduce:transition-none${
-                        // A board that was there already does not dim while it connects.
-                        awaitingFirstSync && arrival === undefined
-                          ? " opacity-45"
-                          : ""
-                      }`}
-                      data-duck={flare.duckPhase}
-                      data-salience={salience?.stage}
-                      data-testid="grid"
-                      ref={gridRef}
-                      tabIndex={0}
-                      onKeyDown={onKeyDown}
-                      onKeyUp={onKeyUp}
-                      onPointerDownCapture={(e) => {
-                        wideKeys.tell({
-                          kind: "press",
-                          pointer: e.pointerType,
-                        });
-                        asks.touched();
-                      }}
-                      aria-label={Copy.solve.grid.focus}
-                      aria-busy={awaitingFirstSync}
-                    >
-                      <CrosswordGrid
-                        puzzle={markedPuzzle}
-                        fills={fills}
-                        pencil={pencil}
-                        pencilMode={pencilOn}
-                        selection={selection}
-                        presence={presence}
-                        flashes={flashes}
-                        xref={referencedCellSet}
-                        flare={flare.gridFlare}
-                        duck={flare.gridDuck}
-                        salience={salience}
-                        rebus={rebus.entry}
-                        lit={litBoard}
-                        onCellClick={onCellClick}
-                        onCellMenu={
-                          asks.onSquare === undefined
-                            ? undefined
-                            : (...pressed) => {
-                                if (!around.pinching())
-                                  asks.onSquare?.(...pressed);
-                              }
-                        }
-                        onFlashEnd={onFlashEnd}
-                      />
-                      {/* The rebus entry, beside its square, off the word (REBUS.md R6). */}
-                      {rebus.entry !== null && (
-                        <RebusLens
-                          cols={puzzle.cols}
-                          rows={puzzle.rows}
-                          direction={selection.direction}
-                          entry={rebus.entry}
-                          pencil={pencilOn}
-                          hint={rebus.hint}
-                          full={rebus.full}
-                          onKeep={rebus.keep}
-                          onDone={rebus.press}
-                        />
-                      )}
-                      <VoteBoardOverlay
-                        view={vote.view}
-                        cols={puzzle.cols}
-                        rows={puzzle.rows}
-                      />
-                      {/* The sticker layer, an HTML overlay above the SVG (the settle-pop fix;
+                    )}
+                    <VoteBoardOverlay
+                      view={vote.view}
+                      cols={puzzle.cols}
+                      rows={puzzle.rows}
+                    />
+                    {/* The sticker layer, an HTML overlay above the SVG (the settle-pop fix;
                       reactions/ReactionStickers.tsx). Inside the board wrapper so its cell
                       percentages land at any board scale. */}
-                      <ReactionStickers
+                    <ReactionStickers
+                      cols={puzzle.cols}
+                      rows={puzzle.rows}
+                      blocks={puzzle.blocks}
+                      reactions={reactions.entries}
+                      bursts={reactions.bursts}
+                    />
+                    {/* The `/` leader ring, positioned over the anchor cell. Rendered inside the
+                      board wrapper so its cell-percentage math lands at any board scale. */}
+                    {reactions.hudOpen && reactions.hudCell !== null && (
+                      <ReactionHud
                         cols={puzzle.cols}
                         rows={puzzle.rows}
-                        blocks={puzzle.blocks}
-                        reactions={reactions.entries}
-                        bursts={reactions.bursts}
+                        cell={reactions.hudCell}
+                        options={reactionSet.options}
+                        onReact={reactions.sendFromHud}
+                        hold={hudHold(reactions)}
                       />
-                      {/* The `/` leader ring, positioned over the anchor cell. Rendered inside the
-                      board wrapper so its cell-percentage math lands at any board scale. */}
-                      {reactions.hudOpen && reactions.hudCell !== null && (
-                        <ReactionHud
-                          cols={puzzle.cols}
-                          rows={puzzle.rows}
-                          cell={reactions.hudCell}
-                          options={reactionSet.options}
-                          onReact={reactions.sendFromHud}
-                          hold={hudHold(reactions)}
-                        />
-                      )}
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
                 {/* A host-ended room says so in one plain line under the frozen board, at every width
                 (R10; the iOS and Android abandoned notice, verbatim). */}
                 {showsAbandonedNotice(store.status) && <AbandonedNotice />}
                 {/* The persistent mini-tray, set quietly below the board, in every game status
-                (post-completion celebration is intended, §9), mosaic included; reactions anchor
-                to the current cursor cell, which survives completion. Drawn from the first frame
+                (§9); reactions anchor to the current cursor cell. Drawn from the first frame
                 and held like the grid until the first welcome, so its arrival never moves the
                 board: on a desk the stage centres the board and this row together. */}
-                <div data-place="tray" className={cn(TRAY_ROW, "relative")}>
-                  {/* A call to the room lies over this row while it lasts (FlareLine), never in
-                  the flow, so nothing moves; the tray steps out under it and back after. */}
-                  <div className="relative">
-                    <div
-                      className="flare-tray"
-                      data-covered={flare.covered || asks.covered || undefined}
-                      inert={flare.covered || asks.covered}
-                    >
-                      <ReactionTray
-                        options={reactionSet.options}
-                        disabled={awaitingFirstSync}
-                        onReact={(emoji) =>
-                          reactions.send(emoji, selection.cell)
-                        }
-                        hold={cellHold(reactions, selection.cell)}
-                        trailing={flare.button}
-                      />
-                    </div>
-                    {asks.small}
-                  </div>
-                  {(flare.line ?? asks.line) !== null && (
-                    <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                      {flare.line ?? asks.line}
-                    </div>
-                  )}
-                </div>
+                <RoomTray
+                  line={
+                    places.overReactions &&
+                    {
+                      connection: <LostOnTray sync={store.sync} />,
+                      call: flare.line,
+                      vote: <Proscenium view={vote.view} />,
+                      ask: asks.line,
+                    }[places.overReactions]
+                  }
+                  covered={
+                    places.overReactions === "connection" ||
+                    places.overReactions === "vote" ||
+                    flare.covered ||
+                    asks.covered
+                  }
+                  small={asks.small}
+                >
+                  <ReactionTray
+                    options={reactionSet.options}
+                    disabled={awaitingFirstSync}
+                    onReact={(emoji) => reactions.send(emoji, selection.cell)}
+                    hold={cellHold(reactions, selection.cell)}
+                    trailing={flare.button}
+                  />
+                </RoomTray>
                 {/* What a screen reader hears of a call, quietly and after the person's own
                 typing (F18). */}
                 <p className="sr-only" aria-live="polite">
@@ -2527,7 +2254,6 @@ export function LiveGame({
                 presence={presenceByClue}
                 referenced={referenced}
                 solvingNow={solvingNow}
-                analysisTab={analysisTab}
                 onJump={jumpToClue}
                 note={puzzle.note}
                 copyright={puzzle.copyright}
@@ -2543,7 +2269,6 @@ export function LiveGame({
                 filled={filled}
                 presence={presenceByClue}
                 referenced={referenced}
-                analysisTab={analysisTabSheet}
                 onJump={jumpToClue}
                 note={puzzle.note}
                 copyright={puzzle.copyright}
@@ -2572,21 +2297,7 @@ export function LiveGame({
         <RemoveDialog remove={remove} />
         {inviteCrew.dialog}
 
-        {/* The status pill speaks only to a lost-then-recovering connection: `resyncing`
-            (a gap) and `reconnecting` (a post-drop backoff). The honest first connect is
-            `connecting`, covered by the pre-welcome de-emphasis above, so it never shows
-            the pill (item 3). It waits out the grace window (showReconnectPill) so a routine
-            proxy cycle stays silent; the text still switches with the live sync state once shown. */}
-        {showReconnectPill && (
-          <div
-            className="absolute top-12 inset-x-0 flex justify-center z-[var(--z-toast)] pointer-events-none"
-            aria-live="polite"
-          >
-            <span className="inline-block px-3 py-0.5 rounded-full border border-border bg-panel shadow-md text-text-muted text-caption font-semibold">
-              {connectionLine(store.sync)}
-            </span>
-          </div>
-        )}
+        {boardCompleted && lost && <LostPill sync={store.sync} />}
       </div>
 
       <RoomPrint puzzle={puzzle} words={printed} />

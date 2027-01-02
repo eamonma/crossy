@@ -31,6 +31,25 @@ export interface FileOpenSquare {
 export type FileSquare =
   FileOpenSquare | { readonly kind: "block" } | { readonly kind: "void" };
 
+/** Fields of a file as the file has them. A stranger's data: it is carried, and never shown or run. */
+export type Fields = Readonly<Record<string, unknown>>;
+/** What one program said for itself. */
+export interface FileExtension {
+  readonly value: unknown;
+  /** The file's fields that it goes with, by name with commas between. Once one of them is another, it is no longer
+   * true. `*` is any of them. */
+  readonly goesWith: string;
+}
+/** What a file has that nothing in `PuzzleFile` holds, for whoever writes the same kind of file again. */
+export interface FileKept {
+  /** The file's own fields. */
+  readonly fields: Fields;
+  /** By square: `cell`, what its square of the grid says, and `solution`, what its square of the answers does. */
+  readonly squares: ReadonlyMap<number, Fields>;
+  /** What the two lists of clues are called, where that is not Across and Down. */
+  readonly headings: { readonly across?: string; readonly down?: string };
+}
+
 /** One entry of the grid, and what the file says of it. */
 export interface FileEntry {
   readonly number: number;
@@ -44,6 +63,8 @@ export interface FileEntry {
   readonly answer?: FileAnswer;
   /** Plain text, for whoever has solved the puzzle. It says the answer, so it is one (INV-6). */
   readonly explanation?: FileAnswer;
+  /** What else the file says of the clue. */
+  readonly kept?: Fields;
 }
 
 export interface PuzzleFile {
@@ -66,10 +87,12 @@ export interface PuzzleFile {
   readonly editor: string | null;
   /** `YYYY-MM-DD`. */
   readonly date: string | null;
-  /** What the file has that nothing above holds. */
+  /** What the file has that nothing above holds, by its name for whoever adds a puzzle. */
   readonly beyond: ReadonlySet<LeftOut>;
-  /** What one program says for itself, in fields named in a domain of its own: `com.example:notes`. */
-  readonly extensions?: Readonly<Record<string, unknown>>;
+  /** The same as it was, from a kind of file that it can be written back to. */
+  readonly kept?: FileKept;
+  /** What programs say for themselves, in fields named in a domain of their own: `com.example:notes`. */
+  readonly extensions?: Readonly<Record<string, FileExtension>>;
 }
 
 /** Why a file is not read. Each is an error of PROTOCOL.md section 12 too. */
