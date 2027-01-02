@@ -55,6 +55,26 @@
   line-height: 1rem;
 }
 
+/* While a file is dragged over the page. */
+.sf-drop {
+  position: fixed;
+  inset: var(--spacing-3);
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--color-focus-ring);
+  border-radius: var(--radius-5);
+  background: color-mix(in srgb, var(--color-panel) 88%, transparent);
+  pointer-events: none;
+}
+.sf-drop > p {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-lead);
+  font-weight: 600;
+  text-align: center;
+}
+
 .sf-news {
   display: flex;
   flex-direction: column;
