@@ -83,11 +83,27 @@ function swept(look: Look): Look {
 /** A change to one board. Changed back to what the board before has, it is no change. */
 export function setOn(look: Look, k: number, changes: Own): Look {
   const before = k === 0 ? {} : flatOf(look, k - 1);
-  const own: Record<string, LookValue> = { ...look.boards[k]!.own };
+  const board = look.boards[k]!;
+  const own: Record<string, LookValue> = { ...board.own };
   for (const [key, value] of Object.entries(changes))
     if (equal(read(before, key), value)) delete own[key];
     else own[key] = value;
-  return withBoard(look, k, { own });
+  return cameWith(
+    withBoard(look, k, { own }),
+    k,
+    (board.came ?? []).filter((key) => !Object.hasOwn(changes, key)),
+  );
+}
+/** The board's own light, letters and line that came with the look: these, and no others. */
+export function cameWith(look: Look, k: number, keys: readonly string[]): Look {
+  const { came, ...board } = look.boards[k]!;
+  if (String(came ?? []) === String(keys)) return look;
+  return {
+    ...look,
+    boards: look.boards.map((one, i) =>
+      i === k ? { ...board, ...(keys.length > 0 && { came: [...keys] }) } : one,
+    ),
+  };
 }
 /** Something put on a board, over the rest, as it is from there on. */
 export function putOn(
@@ -215,7 +231,20 @@ export function undress(look: Look): Look {
   );
   const { wears: _was, ...rest } = forget(look, (id) => came.has(id));
   void _was;
-  return rest;
+  return {
+    ...rest,
+    boards: rest.boards.map(({ came = [], ...board }) =>
+      came.length === 0
+        ? board
+        : {
+            ...board,
+            own: without(board.own, (key) => came.includes(key)),
+            comes: without(board.comes, (key) =>
+              came.some((of) => isOf(key, of)),
+            ),
+          },
+    ),
+  };
 }
 /** What came with the look is another color, on this board and from there on, and so is what comes later. */
 export const recolor = (look: Look, k: number, colors: string): Look =>

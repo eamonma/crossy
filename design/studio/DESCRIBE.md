@@ -9,7 +9,7 @@ part of the board and type what should change, and only that part changes. This 
 work runs, what is sent and kept, what may be spent, and what a model may not do. PROTOCOL.md section 12c
 has the route. DESIGN.md D55 is the decision.
 
-Built so far: patterns (section 8, part 2). Section 8 lists the parts, each behind the feature `suggest-looks`.
+Built so far: patterns, the reader and the instructions (section 8, parts 2 and 3). Section 8 lists the parts, each behind the feature `suggest-looks`.
 
 **This round** covers the website, describing, and pointing. Three things can come later from the same
 parts: ideas for a maker who has none, a check for what is wrong with a look, and a trick on exact squares.
@@ -76,9 +76,9 @@ the part or the squares pointed at.
 **Never sent:** the answers, the letters in the grid, the clues, the notes, or the account. The API sends the
 maker an id for the ask and no account.
 
-The browser has the letters, so two things are settled there. An ending's line arrives as up to four
-candidates, best first, and the browser uses the first that the grid can spell. A place such as "beside the
-black squares" becomes a list of squares in the browser.
+The browser has the letters, so two things are settled there. A line for the ending arrives as up to four
+candidates, best first, and the browser uses the first that the grid can spell. With none, the ending has no line. A
+place such as "beside the black squares" becomes a list of squares in the browser.
 
 **Each row has one writer (INV-7):**
 
@@ -116,10 +116,14 @@ parts that pass are sent on. The browser reads each line again with the same rea
 - **A closed set.** Colors are `#rrggbb`. Shapes are one of five, with numbers in a range. The rest is where
   marks repeat, how marks move, and an ending's steps with their times. The reader has no form for code,
   markup, an address or a picture.
-- **No sentence by the model is shown.** Two kinds of word can reach the screen, and each is one plain word of
-  at most 16 letters. A part's name is the maker's own word, or a word that passes the list Slop keeps of
-  slurs; any other part arrives without a name. A thing that was left out is named only with a word that the
-  maker typed. Our own copy makes the sentence round that word.
+- **No sentence by the model speaks for Crossy.** What was drawn and what was left out is told in our own copy. A name,
+  of a pattern or a part, is one whole word of at most 16 letters: the maker's own word, or one with no caution in
+  Slop's dictionary. Anything else arrives without a name. A pattern is never named after a word of the title, and no
+  two parts share a name. A thing that was left out is named only with a word that the maker typed.
+- **A line for the ending is the maker's to keep.** When the maker asks for a message, the model offers up to four
+  lines of letters and spaces, each at most 40 letters and 7 words. Every word is looked up as names are, and so are the
+  letters of the line run together. One failure drops the line whole. Words the maker typed in quotation marks come
+  first, as typed. The maker sees the line before anybody else, and can change or clear it in Look.
 - **A failed part is dropped.** When too little is left to be the thing described, the maker asks the model
   once more. After a second failure the ask has failed.
 - **No large figures.** One drawing across the whole grid shows only through the open squares, so black
@@ -165,7 +169,9 @@ to the first mark of every call, so the real wait will be known.
 1. The protocol, the flag and this document.
 2. Patterns: a new kind of thing in a look, saved in the document, drawn on the board and published, with a
    small panel. A maker can add a plain pattern by hand, then pick, recolor, rename and remove its parts.
-3. The reader, the instructions for the model, and the shared words about refusals.
+3. The reader, the instructions for the model, and the shared words about refusals. `packages/studio/src/described`
+   reads a described look and lays one on a puzzle. `packages/slop/src/look` has what the model is told and turns an
+   answer into a described look as it arrives. `packages/slop/src/refusing.ts` has the refusals.
 4. The server: the tables, the maker's address, the route and the limits.
 5. The website: the field and pointing.
 6. Evals, run by hand and never in CI.

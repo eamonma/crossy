@@ -23,6 +23,12 @@ export const MOST = { boards: 6, things: 20, ms: 15_000 } as const;
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+/** A key that is there, and is the board's and no thing's. */
+const isOwnOf = (own: unknown, key: unknown): boolean =>
+  typeof key === "string" &&
+  ofKey(key) === BOARD &&
+  isObject(own) &&
+  Object.hasOwn(own, key);
 const isTime = (value: unknown): boolean =>
   value === undefined ||
   (typeof value === "number" && value >= 0 && value <= MOST.ms);
@@ -72,7 +78,14 @@ export function brokenIn(look: unknown): string[] {
     return [...broken, "look/boards"];
   const ids = new Set<string>();
   for (const board of boards as unknown[]) {
-    const { id, ms, hold, own = {}, comes = {} } = isObject(board) ? board : {};
+    const {
+      id,
+      ms,
+      hold,
+      own = {},
+      comes = {},
+      came = [],
+    } = isObject(board) ? board : {};
     if (!isId(id)) {
       broken.push("look/boards");
       continue;
@@ -83,7 +96,8 @@ export function brokenIn(look: unknown): string[] {
       !isTime(ms) ||
       !isTime(hold) ||
       !isObject(own) ||
-      !isObject(comes)
+      !isObject(comes) ||
+      !(Array.isArray(came) && came.every((key) => isOwnOf(own, key)))
     )
       broken.push(at);
     ids.add(id);

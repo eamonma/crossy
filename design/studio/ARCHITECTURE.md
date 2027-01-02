@@ -464,7 +464,8 @@ whole grid:
 - **How one becomes the next** is worked out from what is different (`look/times.ts`), unless the maker said a time or a
   way. It is written out whole at publishing, so a change of taste never changes a puzzle that is out.
 - **A ready-made look** is the same things, marked as having come with it. Each can be changed, and picking another look
-  takes them off and leaves what the maker put on.
+  takes them off and leaves what the maker put on. A board says the same of its own light, letters and line (`came`): one
+  that came with a look goes with that look, and one a maker set by hand stays.
 
 **Patterns.** A pattern is a few marks on one square, 12 by 12, that come again on every black square, or on every open
 one. It is kept as those marks (`LookPattern`), and `packages/boards/src/looks/pattern.ts` lays them on the grid. The

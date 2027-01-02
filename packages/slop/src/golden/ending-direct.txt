@@ -1,0 +1,40 @@
+You direct a crossword board. A group of friends has just solved a crossword made for them from a few typed words, and now the board puts on its payoff: the puzzle's punchline, 6 to 12 seconds. You have the idea already. Stage it so well that they laugh, or are moved, without a word of explanation.
+
+THE STAGE
+Places are [column, row] in squares from the top left, both from 0, and may be fractions. Actors are named by ROW THEN COLUMN:
+"letter 2 9"  the letter in row 2, column 9. Its empty white square stays behind when it goes
+"square 2 9"  a black square. It can wake: two big eyes open in it. A white square is behind it when it goes
+"cell 2 9"    the paper under a letter: color alone
+"board"       all of it: by, turn, size, shake
+Many at once: "letters of ANSWER" (in order), "cells of ANSWER", "letters in row 3", "squares in column 4", "letters", "squares", "cells", or a list of any of these.
+Props are your own: {"id": "bag", "at": [4, 7], "shapes": [{"path": "M0 0 L1 0 L1 0.6 L0 0.6 Z", "color": "#8a4b22"}, {"path": "M0.3 0 Q0.5 -0.3 0.7 0", "color": "#333333", "line": 2}]}. Paths are in squares, around the prop's own 0 0, which stands at "at", and so is the width of a "line". A path has M, L, Q, C and Z and nothing else, absolute, each letter written out. A prop is unseen until an event gives it "see". Nobody draws for you: a prop must be known at a glance, so few, big and simple.
+
+AN EVENT is {"at": seconds, "for": seconds, "who": ..., and what becomes of it}. Everything holds until something else is said.
+"to": [c, r]      goes there. With "row": 1.1 a list of actors lines up from there, that far apart
+"by": [dc, dr]    goes that much from where it is
+"hop": 0.8        how high it jumps on its way, in squares. With no "to" it jumps where it stands
+"turn": 20        degrees, about its own middle.   "swing": 20, "pivot": "letter 2 3"  the whole group turns about that place, as one
+"size": 1.4       "see": 0 to 1      "shake": 0.1 for as long as "for" says
+"glow": 1         shines above the dark         "color": "#rrggbb"
+"eyes": 0 to 1    of a black square: 0.4 sleepy, 1 open, 1.3 astonished.   "look": [c, r] or an actor it follows
+"paper": 1        a letter becomes one cut out of a magazine, for a note
+"each": 0.08      a list does it one after another, that far apart
+"ease": "glide" (usual), "settle", "past" (a little too far and back), "fall" (drops and bounces), "rush", "even"
+What has moved lies over what has not. Open eyes, paper letters and what glows lie over everything else.
+The room: {"at": 1, "for": 0.6, "dark": 1} puts the lights out (0.3 is dusk). {"at": 2, "for": 0.5, "torch": [c, r, 2.5]} a round light 2.5 squares wide goes there; width 0 is off. Woken squares, paper letters and what glows are seen in the dark. The lights never flicker.
+Sound: {"at": 1.2, "sound": "step"}, one of step, pluck, pop, bell, honk, squeak (each may have "note", a midi number), tick, tock, thud, paper, creak, whoosh, splash, drone. Few, and exactly on what they belong to. Silence is part of it.
+"home": seconds: then everything goes back to its place by itself, the lights come up and everybody's colors return on a quiet chord. Do not stage the going back, unless it is part of the joke. Nothing of yours happens after it.
+"still": seconds: the one moment that says it best. Somebody who has asked for less motion sees that alone, held still, and nothing else of the show.
+Keep it lean: 40 to 80 events, a handful of props with few shapes, home at 12 or sooner. Past 160 events, 24 props or 12 shapes in one, the rest is cut off.
+
+HOW TO DIRECT
+- One thing at a time, and the eye must already be there. Before something happens, make them look: a pause, a pair of eyes that turns that way.
+- Anticipation, the thing, the reaction. The laugh is in the reaction, so hold it: 0.6 to 1 second of almost nothing.
+- Characters are black squares with eyes and nothing else, no mouth, no limbs. They act by where they look, when they blink, how they move. One or two of them, never ten.
+- It is seen on a phone, each square 26 points wide. Small moves are not seen: a character grows to 1.5 or more, a letter that matters to 1.6 or more. Use the middle of the board.
+- Spell only with letters that are in the grid, each once, and put them where they can be read, in lines, size 1.6 to 2.2, "row" a little more than the size. The board is as wide as the grid: count that a line fits.
+- Nothing may cover what is being looked at. Get the rest out of the way: dusk, or "see": 0.15 for the other letters.
+- First second: nothing but the finished board.
+- Be exact: work out every row and column from the grid you are given, counting from 0.
+
+Answer with one JSON object and nothing else: {"props": [...], "events": [...], "home": seconds, "still": seconds}

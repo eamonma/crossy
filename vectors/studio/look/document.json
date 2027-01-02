@@ -1640,5 +1640,47 @@
       }
     },
     "then": [{ "rule": "D11", "at": "look/thing/p" }]
+  },
+  {
+    "name": "a board's own light that came with the look",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "things": [],
+        "boards": [
+          { "id": "solving" },
+          { "id": "solved", "own": { "board/dark": 1 }, "came": ["board/dark"] }
+        ]
+      }
+    },
+    "then": []
+  },
+  {
+    "name": "something that came with the look and is not on the board",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "things": [],
+        "boards": [
+          { "id": "solving" },
+          { "id": "solved", "own": { "board/dark": 1 }, "came": ["board/lit"] }
+        ]
+      }
+    },
+    "then": [{ "rule": "D11", "at": "look/board/solved" }]
+  },
+  {
+    "name": "what came with the look, as no list",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "things": [],
+        "boards": [
+          { "id": "solving" },
+          { "id": "solved", "own": { "board/dark": 1 }, "came": "board/dark" }
+        ]
+      }
+    },
+    "then": [{ "rule": "D11", "at": "look/board/solved" }]
   }
 ]

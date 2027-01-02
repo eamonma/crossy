@@ -16,3 +16,4 @@ export { unsaid } from "./given";
 export { ENDING_STEPS, NEW_WORK, ran, spent, STEPS } from "./work";
 export type * from "./work";
 export * from "./ending/index";
+export * from "./look/index";

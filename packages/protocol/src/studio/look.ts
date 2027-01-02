@@ -50,6 +50,9 @@ export interface LookBoard {
   /** How long it then stays. */
   hold?: number;
   own?: Record<string, LookValue>;
+  /** Which keys of `own` that are the board's, such as `board/dark`, came with the look, and go when another is picked.
+   * A maker who sets one by hand has it for their own. */
+  came?: string[];
   comes?: Record<string, Way | Part>;
 }
 
