@@ -53,7 +53,7 @@ class AskDismissals(
         val one = clues.keys.singleOrNull()
         places.post(
             one?.let { Copy.asking.dismiss.done(label = AskWords.label(it)) } ?: Copy.asking.dismiss.doneMany(count = clues.size),
-            place, leavesRoom = leavesRoom, clue = one, gone = { if (held[place] === mine) commit(place) },
+            place, leavesRoom = leavesRoom, standsAside = true, clue = one, gone = { if (held[place] === mine) commit(place) },
         ) {
             if (held[place] !== mine) return@post
             held -= place

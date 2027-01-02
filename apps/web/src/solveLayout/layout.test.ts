@@ -91,6 +91,14 @@ describe("at every window and puzzle", () => {
         expect(Math.max(board.w, board.h)).toBeLessThanOrEqual(1001);
       }
   });
+  it("gives the reactions the room a toast needs to lie over them and nothing else", () => {
+    for (const w of windows)
+      for (const keys of [0, 151]) {
+        const { tray } = solve(ask(w, FIFTEEN, { keys }));
+        expect(tray.w, w).toBeGreaterThanOrEqual(260);
+        expect(tray.h, w).toBeGreaterThanOrEqual(36);
+      }
+  });
   it("gives the story a column wide enough for its controls", () => {
     for (const w of windows)
       expect(solve(ask(w)).story.w, w).toBeGreaterThanOrEqual(290);
