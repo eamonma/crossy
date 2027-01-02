@@ -125,6 +125,52 @@
             XCTAssertEqual(rig.port.dismissed, [])
         }
 
+        /// Asked, they go, and then they press the ×: to read the clue.
+        private func wentAndDismissed(_ rig: AskRoomRig, _ clue: ClueEntry) async {
+            await seen(rig, clue)
+            guard let there = rig.asks.pressLine(selection: rig.selection.selection, filled: []) else {
+                return XCTFail("the line leads nowhere")
+            }
+            rig.selection.jump(to: there)
+            _ = await rig.settled()
+            rig.asks.dismiss(clue.ref)
+            _ = await rig.settled()
+        }
+
+        private struct Room {
+            let name: String
+            var phone = AskRoomRig.Phone.proMax
+            var type = DynamicTypeSize.large
+            var wide: WideLayout?
+        }
+
+        private static let rooms = [
+            Room(name: "phone"), Room(name: "small", phone: .se), Room(name: "largest", type: .accessibility5),
+            Room(name: "pad-lists", phone: .pad, wide: .lists), Room(name: "pad-ways", phone: .pad, wide: .ways),
+            Room(name: "pad-upright-lists", phone: .padUpright, wide: .lists),
+            Room(name: "pad-upright-ways", phone: .padUpright, wide: .ways),
+        ]
+
+        /// The first half of the clue is as it is in a room where nobody asked anything.
+        func test_A26_theClueCanBeReadAtOnceAfterIt_inEveryRoom_andUndoIsStillThere() async throws {
+            for room in Self.rooms {
+                let plain = await AskRoomRig(on: room.phone, type: room.type, wide: room.wide).settled()
+                let clue = try XCTUnwrap(plain.clues.across.first { $0.text == "Not at home" })
+                let there = ClueBrowserList.rowTapTarget(clue, filled: [])
+                plain.selection.jump(to: there)
+                _ = await plain.settled()
+                let rig = await AskRoomRig(on: room.phone, type: room.type, wide: room.wide).settled()
+                await wentAndDismissed(rig, clue)
+                try rig.save("dismissed-\(room.name)")
+                let words = plain.layout.clueSlot.insetBy(dx: 8, dy: 4).divided(
+                    atDistance: plain.layout.clueSlot.width * 0.5, from: .minXEdge).slice
+                XCTAssertEqual(rig.ink(in: words), plain.ink(in: words), room.name)
+                XCTAssertEqual(rig.notice.said?.hasUndo, true, room.name)
+                rig.notice.pressUndo()
+                XCTAssertEqual(rig.asks.book.asks.count, 1, room.name)
+            }
+        }
+
         // MARK: - A1, A4
 
         func test_A1_aHeldSquare_movesTheCursorThere_directionUnchanged_andTheMoveGoesOut() async {

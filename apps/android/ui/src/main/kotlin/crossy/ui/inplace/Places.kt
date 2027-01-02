@@ -67,6 +67,8 @@ data class PlaceMessage(
     val clue: ClueName? = null,
     /** What to press instead of Undo: where the message leads. */
     val way: String? = null,
+    /** What it says is over and done with, so a room's clue keeps its bar and only the button is there. */
+    val standsAside: Boolean = false,
 ) {
     val hasButton: Boolean get() = hasUndo || way != null
 }
@@ -119,8 +121,8 @@ class Places(
      *  the same place ends the one before, and what that one could undo is done. */
     fun post(
         text: String, at: Place = Place.Heading, isFailure: Boolean = false, time: Time = Time.Usual, leavesRoom: Boolean = false,
-        called: RoomCalled? = null, clue: ClueName? = null, gone: (() -> Unit)? = null, undo: (() -> Unit)? = null,
-    ) = say(PlaceMessage(++count, text, hasUndo = undo != null, isFailure = isFailure, called = called, clue = clue), at, Ends(time, undo, gone, leavesRoom))
+        standsAside: Boolean = false, called: RoomCalled? = null, clue: ClueName? = null, gone: (() -> Unit)? = null, undo: (() -> Unit)? = null,
+    ) = say(PlaceMessage(++count, text, hasUndo = undo != null, isFailure = isFailure, called = called, clue = clue, standsAside = standsAside), at, Ends(time, undo, gone, leavesRoom))
 
     /** The same with somewhere to go in place of Undo. */
     fun lead(text: String, way: String, at: Place, ms: Long, onWay: () -> Unit) =
