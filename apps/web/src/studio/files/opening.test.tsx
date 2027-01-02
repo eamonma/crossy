@@ -5,6 +5,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@crossy/waits";
 import { Copy } from "@crossy/copy/studio";
 import { PUZZLE_FILE_MAX_BYTES } from "@crossy/protocol";
 import { writeFile } from "@crossy/studio-formats";
@@ -69,13 +70,10 @@ async function give(...files: File[]): Promise<void> {
   );
 }
 const until = (check: () => void): Promise<void> =>
-  vi.waitFor(
-    async () => {
-      await act(async () => {});
-      check();
-    },
-    { timeout: 10_000 },
-  );
+  waitFor(async () => {
+    await act(async () => {});
+    check();
+  });
 const box = (): string =>
   document.querySelector('[role="dialog"]')?.textContent ?? "";
 const press = (name: string) =>

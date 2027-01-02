@@ -6,6 +6,7 @@ import { act as reactAct } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@crossy/waits";
 import { Copy } from "@crossy/copy/studio";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import {
@@ -163,7 +164,7 @@ describe("the menu on the grid", () => {
     expect(looks()).toEqual(["...", "..."]);
     expect(document.querySelector('[role="menu"]')).toBeNull();
     // The grid has the keyboard again, so typing goes on.
-    await vi.waitFor(() => expect(document.activeElement).toBe(grid()));
+    await waitFor(() => expect(document.activeElement).toBe(grid()));
   });
 
   it("shows a command's key only where there is a keyboard to press it on", async () => {
@@ -174,13 +175,13 @@ describe("the menu on the grid", () => {
       const menu = document.querySelector('[role="menu"]')!;
       expect(menu.textContent?.includes("Ctrl+K")).toBe(!finger);
       await press(/^All commands/, '[role="menuitem"]');
-      await vi.waitFor(() =>
+      await waitFor(() =>
         expect(named(/^Autofill grid/, "[cmdk-item]")).toBeDefined(),
       );
       const row = named(/^Autofill grid/, "[cmdk-item]")!;
       expect(row.textContent?.includes("Ctrl+")).toBe(!finger);
       await key("Escape");
-      await vi.waitFor(() =>
+      await waitFor(() =>
         expect(document.querySelector("[cmdk-item]")).toBeNull(),
       );
       await act(async () => grid().focus());
@@ -199,7 +200,7 @@ describe("the menu on the grid", () => {
     await open(["CAT", "..."]);
     await key("F10", { shiftKey: true });
     await press(/^All commands/, '[role="menuitem"]');
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(named(/^Autofill grid/, "[cmdk-item]")).toBeDefined(),
     );
   });
@@ -256,7 +257,7 @@ describe("the toolbar", () => {
     expect(preferences.read().showToolbar).toBe(false);
     await press("Commands");
     await press(/^Show toolbar/, "[cmdk-item]");
-    await vi.waitFor(() => expect(bar()).toBeDefined());
+    await waitFor(() => expect(bar()).toBeDefined());
   });
 
   it("ends its commands with the menu a right click opens, for the same entry", async () => {
@@ -333,7 +334,7 @@ describe("Publish puzzle", () => {
     ).toBeDefined();
     expect(filled()).toBe(true);
     await press("Publish puzzle");
-    await vi.waitFor(async () => {
+    await waitFor(async () => {
       await frame();
       expect(document.activeElement?.closest("[data-panel]")).toBe(
         document.querySelector('[data-panel="problems"]'),
@@ -361,7 +362,7 @@ describe("Publish puzzle", () => {
       li.textContent?.startsWith("1 clue has warnings."),
     )!;
     await act(async () => row.querySelector("button")!.click());
-    await vi.waitFor(async () => {
+    await waitFor(async () => {
       await frame();
       expect(
         named("Warnings (1)", '[role="radio"][aria-checked="true"]'),
@@ -487,7 +488,7 @@ describe("the places the frame keeps", () => {
     expect(banner.textContent).toContain("another device");
     await press("Commands");
     await press(/^Edit layout/, "[cmdk-item]");
-    await vi.waitFor(() => expect(named("Done", "button")).toBeDefined());
+    await waitFor(() => expect(named("Done", "button")).toBeDefined());
     await press("Way out");
     expect(list()).not.toBeNull();
     expect(named("Done", "button")).toBeUndefined();
@@ -542,12 +543,17 @@ describe("a lock in the way", () => {
 });
 
 it("says a puzzle is open in another tab once that has lasted, so opening one never jumps", async () => {
-  notice = { ...notice, elsewhere: true };
-  await open(["CAT"]);
-  expect(text()).not.toContain("This puzzle is open in another tab.");
-  await act(() => new Promise((done) => setTimeout(done, 450)));
-  expect(text()).toContain("This puzzle is open in another tab.");
-  notice = { ...notice, elsewhere: false };
+  vi.useFakeTimers();
+  try {
+    notice = { ...notice, elsewhere: true };
+    await open(["CAT"]);
+    expect(text()).not.toContain("This puzzle is open in another tab.");
+    await act(async () => void (await vi.advanceTimersByTimeAsync(450)));
+    expect(text()).toContain("This puzzle is open in another tab.");
+  } finally {
+    notice = { ...notice, elsewhere: false };
+    vi.useRealTimers();
+  }
 });
 
 it("Undo moves the cursor to what it changed", async () => {
@@ -578,9 +584,7 @@ describe("puzzle settings", () => {
     await act(async () => store.run({ type: "lock", squares: [11] }));
     await press("Commands");
     await press(/^Puzzle settings/, "[cmdk-item]");
-    await vi.waitFor(() =>
-      expect(named("Puzzle settings", "h2")).toBeDefined(),
-    );
+    await waitFor(() => expect(named("Puzzle settings", "h2")).toBeDefined());
     await type("Columns", "3");
     expect(text()).toContain("This size cuts off 2 letters. 1 is locked.");
     await type("Byline", "A. Maker");
@@ -597,7 +601,7 @@ it("lists the Studio's own keys, the grid's and the commands'", async () => {
   await open(["CAT", "..."]);
   await mod("/");
   // The list is a file of its own, fetched when it is first opened.
-  await vi.waitFor(async () => {
+  await waitFor(async () => {
     await frame();
     expect(document.querySelector(".st-keys")).not.toBeNull();
   });

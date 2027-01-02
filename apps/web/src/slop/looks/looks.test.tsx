@@ -3,6 +3,7 @@
 // look comes onto a page or does not.
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@crossy/waits";
 import { show, stubApi } from "../../crews/crews.test-util";
 import type { Deck, Look } from "./look";
 import { loadLook, LOOK_NAMES, lookFor } from "./index";
@@ -214,7 +215,7 @@ describe("how a page gets its look", () => {
         return null;
       }
       const page = await show(<Page />);
-      await vi.waitFor(() => expect(seen.at(-1)).toBe("plain"));
+      await waitFor(() => expect(seen.at(-1)).toBe("plain"));
       expect(seen).not.toContain("dressed");
       await page.close();
     },

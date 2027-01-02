@@ -1,6 +1,7 @@
 // What one maker's open page does once someone else has signed in on the same browser: the work it
 // still has to save or send stays its maker's, and nothing is asked in the other's name.
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { waitFor } from "@crossy/waits";
 import { drawing, drawn } from "../contracts/fakes";
 import type {
   MakerSession,
@@ -51,7 +52,7 @@ async function begin(
   const id = await here.puzzles.create(document);
   const puzzle = await here.page(id);
   open.unshift(puzzle);
-  await vi.waitFor(() => {
+  await waitFor(() => {
     expect(puzzle.store.read().editable).toBe(true);
     expect(puzzle.notice.read().account?.held).toBeTruthy();
   });
@@ -126,14 +127,14 @@ describe("a page whose maker is no longer the one signed in", () => {
     await here.device.save(id, drawn(["DOG"]), revision);
     here.signIn(OTHER);
     await puzzle.save();
-    await vi.waitFor(() => expect(puzzle.notice.read().copyId).not.toBeNull());
+    await waitFor(() => expect(puzzle.notice.read().copyId).not.toBeNull());
     const copy = puzzle.notice.read().copyId!;
     expect((await here.device.record(copy))?.owner).toBe("me");
     expect(await here.puzzles.list()).toEqual([]);
     expect(await here.puzzles.open(copy)).toBeNull();
     // It is all there for its maker, in their own account.
     here.signIn(ME);
-    await vi.waitFor(() => {
+    await waitFor(() => {
       const kept = account.puzzles.get(copy);
       expect(kept?.owner).toBe("me");
       expect(drawing(kept!.document)).toEqual(["RAT"]);
@@ -149,7 +150,7 @@ describe("a page whose maker is no longer the one signed in", () => {
       for (const row of await device.rows()) seen.push(row.account?.owner);
     };
     void puzzles.create(CAT).catch(() => {});
-    await vi.waitFor(async () => {
+    await waitFor(async () => {
       await look();
       expect(seen.length).toBeGreaterThan(0);
     });
@@ -161,7 +162,7 @@ describe("a page whose maker is no longer the one signed in", () => {
     const page = publishingFor(puzzle);
     page.answers.now = false;
     page.publish();
-    await vi.waitFor(() => expect(page.askers("publish")).toEqual(["me"]));
+    await waitFor(() => expect(page.askers("publish")).toEqual(["me"]));
     here.signIn(OTHER);
     here.tell("online");
     await pause();
@@ -170,7 +171,7 @@ describe("a page whose maker is no longer the one signed in", () => {
     // Its maker is back, and hears what came of it.
     page.answers.now = true;
     here.signIn(ME);
-    await vi.waitFor(() => expect(page.presses.sent(id)).toBeNull());
+    await waitFor(() => expect(page.presses.sent(id)).toBeNull());
     expect(page.askers("publish")).toEqual(["me"]);
   });
 
@@ -178,12 +179,12 @@ describe("a page whose maker is no longer the one signed in", () => {
     const { puzzle } = await begin(READY);
     const page = publishingFor(puzzle);
     page.publish();
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(page.publishing.read().editions).toHaveLength(1),
     );
     page.answers.now = false;
     void page.publishing.withdraw();
-    await vi.waitFor(() => expect(page.askers("withdraw")).toEqual(["me"]));
+    await waitFor(() => expect(page.askers("withdraw")).toEqual(["me"]));
     here.signIn(OTHER);
     here.tell("online");
     await pause();

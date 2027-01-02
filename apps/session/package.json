@@ -21,6 +21,7 @@
     "ws": "^8.23.4"
   },
   "devDependencies": {
+    "@crossy/waits": "workspace:*",
     "@testcontainers/postgresql": "^10.0.0",
     "@types/node": "^24.0.0",
     "@types/pg": "^8.11.0",

@@ -6,6 +6,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@crossy/waits";
 import { Copy } from "@crossy/copy/studio";
 import { derive } from "@crossy/studio";
 import { drawn } from "../contracts/fakes";
@@ -182,7 +183,7 @@ describe("the pages", () => {
     await choose(words.export.pdf.name);
     await press(words.export.pdf.go);
     expect(open).toBe(false);
-    await vi.waitFor(async () => {
+    await waitFor(async () => {
       await act(async () => {});
       expect(sheets()).toHaveLength(1);
     });
@@ -192,7 +193,7 @@ describe("the pages", () => {
     await act(async () =>
       document.querySelector<HTMLElement>('[role="switch"]')!.click(),
     );
-    await vi.waitFor(async () => {
+    await waitFor(async () => {
       await act(async () => {});
       expect(sheets()).toHaveLength(2);
     });
