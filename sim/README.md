@@ -69,6 +69,7 @@ Default run counts are bounded so `pnpm test` stays fast and deterministic on a 
 | Exactly one completion under races and in-place correction           | INV-3                     | 60           | `completion.property.test.ts` |
 | Terminal freeze: post-terminal mutations rejected server-side        | INV-4                     | 60           | `completion.property.test.ts` |
 | Bounded-loss: rehydrate is consistent, clients converge via rollback | INV-5                     | 12           | `crash.property.test.ts`      |
+| Two processes with one game: what one saved stays, and both converge | INV-7                     | 12           | `crash.property.test.ts`      |
 
 The measurement (`flush-measurement.test.ts`) is not a property; it drives the actor at the
 DESIGN.md section 15 default thresholds and prints observed flush batch sizes and cadence.
@@ -80,14 +81,14 @@ that mirrors the session-owned tables (append the `cell_events`, `check_events`,
 `check_vote_events` logs, upsert the `game_state` snapshot; `src/sim.ts`, #318). No Docker,
 no sockets, thousands of programs per second.
 
-Only INV-5 genuinely needs a real flush and rehydrate, because the "snapshot and log agree"
+Only INV-5 and INV-7 genuinely need a real flush and rehydrate, because the "snapshot and log agree"
 guarantee is a property of the one real write-behind transaction (`apps/session/src/writer.ts`)
-and the real hydrate read path (`repo.ts`, `hydrate.ts`), not of a fake. That property runs
+and the real hydrate read path (`repo.ts`, `hydrate.ts`), not of a fake. Those properties run
 against Testcontainers Postgres, the pattern already used in `apps/session` and
-`packages/db`. It runs as the least-privilege `crossy_session` role, so the flush is
+`packages/db`. They run as the least-privilege `crossy_session` role, so the flush is
 exercised against the real grants (INV-7).
 
-No silent skip: if Docker is unreachable the INV-5 suite FAILS with a clear message rather
+No silent skip: if Docker is unreachable their suite FAILS with a clear message rather
 than skipping, matching the repo stance (a skipped infrastructure test reads as a passing
 one).
 

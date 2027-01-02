@@ -640,10 +640,10 @@ fun RoomScreen(
             it.crews.finish(CrewsFinish(room.gameId, it.crewId(room), room.completedAt, playing = !titlesGiven))
         }
     }
-    // How this phone stages the titles, decided once as they arrive: alone in the room or not, with a
-    // TV paired or not. Only at a finish this phone saw land (owner ruling 2026-12-19): a room opened
-    // afterwards plays none by itself, nor does one opened to watch its replay.
-    val revealScene = remember(endgameTitles) {
+    // How this phone stages the titles, decided once the finish has fired and they are there, whichever is last: alone in
+    // the room or not, with a TV paired or not. Only at a finish this phone saw land: a room opened afterwards plays none
+    // by itself, nor does one opened to watch its replay.
+    val revealScene = remember(endgameTitles, celebrationFired) {
         val titles = endgameTitles
         if (titles == null || titles.reveal.isEmpty() || endgame.opening.asked == RoomOpening.REPLAY) {
             null

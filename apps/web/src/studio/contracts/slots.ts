@@ -20,6 +20,8 @@ export interface LookStepProps {
   readonly newId: () => string;
   /** Say something to a screen reader. */
   readonly say: (text: string) => void;
+  /** A pattern can be put on by hand. One that is there can be changed by anybody. */
+  readonly mayDescribe?: boolean | undefined;
   /** The board a problem is about, by its id, to begin at. */
   readonly board?: string | undefined;
   /** A phone's row of tabs, to stand under the grid as it does in every other tab. */

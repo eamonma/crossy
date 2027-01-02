@@ -1,5 +1,5 @@
 # Session service image (apps/session). Same shape as apps/api: multi-stage, pnpm
-# workspace-aware, prod-only final stage, non-root, run under a pinned tsx. Build context
+# workspace-aware, prod-only final stage, non-root, run by node with tsx as its loader. Build context
 # is the repo ROOT: `docker build -f apps/session/Dockerfile .` from root.
 #
 # The session holds the WebSocket fleet (ws) and is the single writer for game_state /
@@ -16,7 +16,7 @@ WORKDIR /repo
 COPY . .
 RUN pnpm install --frozen-lockfile
 # Prod-only tree: app source, @crossy/* workspace source, and the runtime externals
-# (ws, pg, jose via @crossy/auth, drizzle-orm, @crossy/engine + protocol source).
+# (ws, pg, tsx, jose via @crossy/auth, drizzle-orm, @crossy/engine + protocol source).
 RUN pnpm --filter @crossy/session deploy --prod --legacy /prod/session
 
 # --- runtime ----------------------------------------------------------------------------
@@ -27,12 +27,12 @@ ENV NODE_ENV=production
 # second, domain-less port reachable only over the private network (see deploy/README.md).
 ENV PORT=8081
 
-RUN npm install -g tsx@4.23.0 && npm cache clean --force
-
 WORKDIR /app
 COPY --from=build --chown=node:node /prod/session ./
 
 USER node
 EXPOSE 8081
 # Entry is the session composition root (apps/session/src/main.ts -> src/main.ts here).
-CMD ["tsx", "src/main.ts"]
+# tsx as a loader and not as a command: the command is a process of its own in front of the service, and kills one
+# that is busy for 30 ms when it is told to stop (deploy/README.md).
+CMD ["node", "--import", "tsx", "src/main.ts"]

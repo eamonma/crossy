@@ -439,7 +439,11 @@ fun CrossyApp(
     LifecycleStartEffect(account) {
         val known = me
         val reads = if (known == null || (crews.isOn && slop.isOn && hasStudio)) null else scope.launch {
-            runCatching { session.api.me() }.onSuccess { if (it.userId == me?.userId) account.are(it) }
+            runCatching { session.api.me() }.onSuccess {
+                if (it.userId != me?.userId) return@onSuccess
+                me = me?.copy(features = it.features)
+                account.are(it)
+            }
         }
         onStopOrDispose { reads?.cancel() }
     }
@@ -1795,6 +1799,7 @@ private fun SettingsContent(
             displayName = me.displayName,
             provider = accountProvider(session.auth.provider),
             isGuest = me.isAnonymous,
+            features = me.features,
         ),
         solving = navPrefs.solvingPrefs,
         onSolvingChange = navPrefs::update,

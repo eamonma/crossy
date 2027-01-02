@@ -16,6 +16,8 @@ export type {
 } from "./strip";
 export { shapesAt } from "./drawing";
 export type { Matrix, Shape } from "./drawing";
+export { apart } from "./lab";
+export type { Rgb } from "./lab";
 export { squareAt } from "./squares";
 export type { GridSize } from "./squares";
 export { readDrawing, readLayers, readStrip } from "./reading";
