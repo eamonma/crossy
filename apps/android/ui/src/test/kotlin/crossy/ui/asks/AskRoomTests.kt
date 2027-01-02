@@ -366,7 +366,9 @@ class AskRoomTests {
 
     private fun toggleList(now: String = Copy.solve.clueList.show) {
         compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, now)).performSemanticsAction(SemanticsActions.OnClick)
-        step(600)
+        // The press is heard, and then the list goes all the way.
+        step()
+        step(1_500)
     }
 
     /** The row says so in the clue list, so its Undo has its time there and the server hears with the list still out. */
@@ -381,8 +383,9 @@ class AskRoomTests {
         compose.onNode(hasText(Copy.asking.dismiss.undo)).assertExists()
         assertEquals(emptyList<ClueName>(), told)
         step(1_500)
-        compose.onNode(hasText(Copy.asking.dismiss.undo)).assertDoesNotExist()
         assertEquals(listOf(ClueName(2, Direction.DOWN)), told)
+        step(600)
+        compose.onNode(hasText(Copy.asking.dismiss.undo)).assertDoesNotExist()
     }
 
     /** Nobody can see that one while the list is out. */
