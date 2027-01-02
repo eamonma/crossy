@@ -26,6 +26,8 @@
                 await rig.until("the titles, \(first) first") { rig.hasCeremony || rig.credits != nil }
                 XCTAssertNil(rig.credits, "said before they were given, with the \(first) first")
                 await rig.until("their ceremony, \(first) first") { rig.hasCeremony }
+                XCTAssertEqual(rig.plays, 1)
+                XCTAssertEqual(rig.thuds, 1)
                 rig.close()
             }
         }
@@ -62,6 +64,7 @@
             await rig.answer.open()
             await rig.until("the titles") { rig.hasCeremony }
             XCTAssertEqual(rig.plays, 1)
+            XCTAssertEqual(rig.thuds, 1)
             rig.close()
         }
 
