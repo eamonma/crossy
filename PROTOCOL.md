@@ -659,7 +659,7 @@ The game `name` is optional user content shown back verbatim. It is never normal
 
 **Reaction set (`GET /me`, `PATCH /me`).** Every account carries a personal reaction set, the five emoji its client offers to send (section 9). `GET /me` returns `reactionSet`, either an array of five graphemes in slot order or null; null means the default five (section 9) and is the state of every account until it chooses otherwise, so a client with no stored preference renders the defaults without a write, and a fresh guest reads null like any account. `PATCH /me` is the single write path: `reactionSet` accepts null, which resets to the defaults, or an array of exactly five entries, each exactly one RGI emoji grapheme within the section 9 shape bound (matches `/^\p{RGI_Emoji}$/v`, at most 32 UTF-8 bytes), and all five distinct. There is no curated catalog: any emoji may fill a slot, the same posture the send gate takes (section 9). The set is account-synced, not device-local, so it follows a user across web and iOS, and it works for a guest, whose durable `users` row (the JIT upsert, DESIGN.md section 8) holds the column like any account's. Distinctness compares the exact grapheme strings: two entries that render alike but differ in code points (a variation selector, a skin-tone modifier) are distinct. A malformed body (wrong type, not an array of strings) is 400 `VALIDATION`; a well-formed body whose set violates a rule returns a named 422 in the style of the `NAME_*` codes, `REACTION_SET_LENGTH` (not exactly five), `REACTION_SET_INVALID` (an entry is not one RGI emoji grapheme within the bound), or `REACTION_SET_DUPLICATE` (a repeated entry). The API is the single writer of `users` (INV-7), so the set lives in one column it owns; the session service never reads it, since a `react` carries the grapheme itself (section 9). Both routes are additive and bump no version (section 14).
 
-**Features (`GET /me`, `PATCH /me`).** A feature is a part of Crossy that is on for some accounts and off for the rest. Both routes return `features`, an array of the names on for the caller, each at most once, in no promised order. The names are a closed list this document owns: `studio` (the Studio, for making crosswords), `crews` (section 12d, which also names it for anyone in a crew or asked into one), and `slop`, `slopmaking` and `slopunlimited` (section 12e). The API decides and the client only reads. The array holds only what is on: a feature that is off, or that the server could not decide in time, is absent, and a guest's array is always empty. A client MUST treat a missing `features` as empty and ignore a name it does not know. `features` tells a client what to show; it never grants access. The API checks again on every route a feature gates, and answers an authenticated caller without the feature exactly as it answers an unknown route, `404` with the same body, so no error code is added. A change to who has a feature may take up to a minute to appear. The field is additive and bumps no version (section 14).
+**Features (`GET /me`, `PATCH /me`).** A feature is a part of Crossy that is on for some accounts and off for the rest. Both routes return `features`, an array of the names on for the caller, each at most once, in no promised order. The names are a closed list this document owns: `studio` (the Studio, for making crosswords), `crews` (section 12d, which also names it for anyone in a crew or asked into one), `slop`, `slopmaking` and `slopunlimited` (section 12e), and `suggest-looks` (section 12c, "Describing a look"). The API decides and the client only reads. The array holds only what is on: a feature that is off, or that the server could not decide in time, is absent, and a guest's array is always empty. A client MUST treat a missing `features` as empty and ignore a name it does not know. `features` tells a client what to show; it never grants access. The API checks again on every route a feature gates, and answers an authenticated caller without the feature exactly as it answers an unknown route, `404` with the same body, so no error code is added. A change to who has a feature may take up to a minute to appear. The field is additive and bumps no version (section 14).
 
 The puzzle `title` and `author` are display metadata parsed from the uploaded document at ingestion. They are shown back verbatim and are never normalized or compared, so INV-1 casing does not apply, and they are not solutions, so INV-6 is untouched; ingestion entity-decodes, trims, and caps each at 200 characters, and absent, null, empty, or non-string all read as null. One exception (owner ruling 2026-07-12, #186): a titleless NYT daily is named at ingest from the document's `publicationDate`, formatted "Weekday, Month D, YYYY" (e.g. "Sunday, July 12, 2026") from hardcoded English names, never locale-aware formatting, so the string is deterministic across servers and locales (the INV-1 spirit applied to display metadata). An explicit title always wins over synthesis. The date is parsed strictly (`YYYY-MM-DD`, round-trip validated, so a rolled-over date like `2026-02-30` is rejected); a malformed or absent date falls back to null and the client's "Untitled" rendering. Naming is display metadata and MUST NOT reject the puzzle. The day a document is dated, its number, its publisher and its editor are kept beside them where the document says so (DESIGN.md D44); they too never reject a puzzle, and no payload carries them but for the publisher, in `puzzleFrom` below. They live on the `puzzles` row (not on `ClientPuzzle`/`ServerPuzzle`, which the solve screen does not need), so they surface only where a client shows them back: `title` and `author` on `GET /puzzles`, `title` in the `puzzle` summary on `GET /games`, and both as the additive top-level `puzzleTitle`/`puzzleAuthor` on the `GET /games/{id}` view (the share card's masthead reads them there; the fields sit beside `puzzle`, which stays exactly `ClientPuzzle`).
 
@@ -982,6 +982,7 @@ The Studio is where people make crosswords. A puzzle being made is one JSON docu
 | `POST /studio/puzzles/{id}/editions` with `Idempotency-Key: {uuid}` | publish; `{revision}`; `201 {edition}`, or `200 {edition, unchanged: true}`; a puzzle's first edition is behind the `studio` feature |
 | `GET /studio/puzzles/{id}/editions` | `{editions}`, latest first, each `{number, puzzleId, change, revision, publishedAt, withdrawnAt}` |
 | `POST /studio/puzzles/{id}/editions/{number}/withdraw` | `200 {edition}`; the same again if it is withdrawn already |
+| `POST /studio/looks` | describe a look, behind the features `studio` and `suggest-looks`; "Describing a look" below |
 
 **Ids and revisions.** The device mints a puzzle's id, a UUID, so a puzzle can start offline. `revision` starts at 1 and goes up by one with each accepted save or restore. A client builds `If-Match` from the `revision` it was given and never from a received `ETag`, which a proxy may have weakened. `If-Match` names exactly one strong tag.
 
@@ -991,7 +992,7 @@ The Studio is where people make crosswords. A puzzle being made is one JSON docu
 - the same maker with a different document gets `412 REVISION_MISMATCH`, as a save that started from nothing would;
 - anyone else gets `409 PUZZLE_EXISTS`, which says nothing more.
 
-A caller without the feature gets section 12's `404`, which has no error code. The puzzle stays on the device. Publishing a puzzle's first edition asks for the feature too. No other route does: owning a puzzle is what lets a maker read it and save it.
+A caller without the feature gets section 12's `404`, which has no error code. The puzzle stays on the device. Publishing a puzzle's first edition asks for the feature too, and so does describing a look. No other route does: owning a puzzle is what lets a maker read it and save it.
 
 **Saving.** Every save names the revision it started from (INV-S6). Without `If-Match` it is `428 PRECONDITION_REQUIRED`. When another save landed first it is `412 REVISION_MISMATCH` with the current `revision`, and nothing is written. The device then opens the current document, settles the two, and saves again from the new revision. When it cannot settle them it sends its own document with `keepPrevious: "clash"`, and the copy being replaced is kept as a version in the same transaction, so neither is lost.
 
@@ -1017,6 +1018,36 @@ A save whose document equals the stored one is answered `200` with the current r
 - **The maker's own upload** of the same puzzle is the same puzzle in the library. Replacing or withdrawing an edition leaves it there, and uploading a puzzle that was withdrawn brings it back. So does another Studio puzzle whose latest edition is the same.
 - **The trash.** A deleted puzzle's editions stay published. They can be listed and withdrawn while it is in the trash and after it is gone.
 
+**Describing a look.** `POST /studio/looks` takes a maker's words for how a puzzle should look and answers with a look as it is drawn. It names no puzzle and changes none: what comes is for the client to put in its document, or not. Without both features it is section 12's `404`. `design/studio/DESCRIBE.md` has the reasons.
+
+```json
+{
+  "words": "an iron fence, and ivy grows through it once it is solved",
+  "title": "Good Neighbors",
+  "grid": { "rows": 15, "cols": 15, "black": 38 },
+  "now": null,
+  "at": null
+}
+```
+
+- `words` is one line of 1 to 300 characters after trimming. `title` is at most 200, and may be empty.
+- A client MUST NOT send a letter of the grid, an answer or a clue. `grid` has no field for one.
+- `now` is the described look that is on the board, or null for none. With it the words change that look; without it they make one.
+- `at` is what the maker points at: `{"part": "ivy"}`, a part of `now` by its name, or `{"squares": ["0/2"]}`, each `row/col` from 0; or null. What is not pointed at comes back as it was.
+- `only: "ending"`, which may be left out, asks for the ending alone.
+
+The answer is `200` with `Content-Type: application/x-ndjson`: one JSON object on a line, each with a `type`, sent as soon as there is something to draw.
+
+| `type` | Carries | Meaning |
+| --- | --- | --- |
+| `look` | `look`, `whole` | the described look as far as it is drawn, all of it, in place of the last. With `whole: true` it can be kept: a look comes whole first, and then again with its ending |
+| `done` | `said`, `cannot` | nothing more comes. `said` is a few words on what is there or what changed. `cannot` is what was asked for and cannot be drawn, in a sentence, or null |
+| `failed` | `why` | nothing more comes: `refused`, `slow` or `unfinished`. A look that came whole before it stands |
+
+An answer that ends with neither `done` nor `failed` was cut off, and is read as `unfinished`. A client ignores a `type` it does not know, reads a `why` it does not know as `unfinished`, and reads each `look` with the reader in `packages/studio`, keeping only what passes. It SHOULD draw what is not whole, and MUST NOT save it.
+
+Closing the request stops the work. A person has one ask at a time; a second is `409 LOOK_RUNNING`. They have a number of asks in any 24 hours, counted back from now, and past it an ask is `429 LOOK_DAY_FULL` with `nextAt` and `Retry-After`. An ask counts once a model has been asked. When nothing can be drawn for anybody it is `503 LOOK_CLOSED`, which covers every reason there is for that, and no answer says which.
+
 **Limits.** A request body is at most 1 MB (1,048,576 bytes), refused with `413 DOCUMENT_TOO_LARGE` before it is parsed. An account holds at most 500 puzzles outside the trash (create and undelete), and a puzzle at most 200 named versions (naming one); past either is `422 LIMIT_REACHED` with `limit` (`puzzles` or `versions`) and `max`, and nothing is written. A save is never refused for a count. Each account may make 60 writes and 600 reads a minute, and publish 20 times an hour, then gets `429 RATE_LIMITED` with `Retry-After`.
 
 **Errors.** Section 12's body, `{error, message}`, with these codes added. The API logs codes and counts, never a document, an address in one, or a title (INV-S11).
@@ -1030,6 +1061,7 @@ A save whose document equals the stored one is answered `200` with the current r
 | `PUZZLE_DELETED` | 409 | the puzzle is in the trash |
 | `VERSION_PUBLISHED` | 409 | the version is an edition's, and stays as it is |
 | `SCHEMA_TOO_OLD` | 409 | the stored document has a newer schema than the one sent; reload |
+| `LOOK_RUNNING` | 409 | the caller has a look being described |
 | `REVISION_MISMATCH` | 412 | the puzzle is not at the revision named; carries the current `revision` |
 | `DOCUMENT_TOO_LARGE` | 413 | the body is over 1 MB |
 | `DOCUMENT_INVALID` | 422 | the document breaks a rule; carries `problems`, at most 50 |
@@ -1038,6 +1070,8 @@ A save whose document equals the stored one is answered `200` with the current r
 | `IDEMPOTENCY_KEY_REUSED` | 422 | the key published something else |
 | `LIMIT_REACHED` | 422 | a limit above; carries `limit` and `max` |
 | `PRECONDITION_REQUIRED` | 428 | a save or a restore without `If-Match` |
+| `LOOK_DAY_FULL` | 429 | the caller has described their looks for now; carries `nextAt`, and `Retry-After` |
+| `LOOK_CLOSED` | 503 | no look can be described for now |
 
 ## 12d. Crews
 
