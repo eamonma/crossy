@@ -407,7 +407,7 @@ object Copy {
         object hold {
             /**
              * Hold
-             * Note: Beside Check puzzle when the room has other people in it, telling the person to press and hold.
+             * Note: Beside Check puzzle when the room has other people in it, telling the person to press and hold. Not read by a screen reader.
              */
             val cue: String get() = CopyRuntime.string(R.string.check_hold_cue)
         }

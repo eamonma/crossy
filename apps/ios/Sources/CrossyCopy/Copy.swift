@@ -364,6 +364,12 @@ public enum Copy {
             CopyTable.format("check.count", "Check", count)
         }
 
+        public enum hold {
+            /// Hold
+            /// Note: Beside Check puzzle when the room has other people in it, telling the person to press and hold. Not read by a screen reader.
+            public static var cue: String { CopyTable.string("check.hold.cue", "Check") }
+        }
+
         /// Proposes a check for the room.
         /// Note: What activating Check puzzle does for a screen reader, which proposes at once with no hold. TalkBack says it after "Double tap to".
         public static var propose: String { CopyTable.string("check.propose", "Check") }
