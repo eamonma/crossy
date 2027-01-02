@@ -92,6 +92,8 @@ dependencies {
     implementation(project(":longplayer"))
     // Which notes a finished puzzle plays, which crossy.ui.finishsound plays.
     implementation(project(":finishsound"))
+    // The shape of a handwritten letter, which crossy.ui.hands fills.
+    implementation(project(":hand"))
     // How a dressed puzzle's boards are read and where everything on them is, which crossy.ui.pictures draws.
     implementation(project(":boards"))
     // Where everything of a show is at a moment, which crossy.ui.show draws.

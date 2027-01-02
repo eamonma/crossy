@@ -47,7 +47,7 @@ private val ACTION_PADDING = 12.dp
 internal fun EndgameActions(
     ground: GridGround,
     onOpenClues: () -> Unit,
-    onShareCard: (() -> Unit)?,
+    shareCard: ShareCardAct?,
     hasReactions: Boolean,
     modifier: Modifier = Modifier,
     /** The phone remote, while a TV is in the room: the bar holds the TV's menu. */
@@ -64,7 +64,7 @@ internal fun EndgameActions(
         BoxWithConstraints(Modifier.weight(1f).padding(start = 8.dp, end = if (hasReactions) 64.dp else 8.dp)) {
             val actions = listOfNotNull(
                 Triple(Copy.solve.clueList.title, null, onOpenClues),
-                onShareCard?.let { Triple(Copy.share.card.action, Copy.share.card.hint, it) },
+                shareCard?.let { Triple(if (it.isPreparing) Copy.share.card.preparing else Copy.share.card.action, Copy.share.card.hint, it::press) },
             )
             // The bar keeps its height and its words, so they share the width there is.
             val room = maxWidth - ACTION_PADDING * 2 * actions.size - if (remote != null) 48.dp else 0.dp
@@ -175,13 +175,12 @@ internal fun EndgameClueSheet(
     val downRows = remember(puzzle, current) {
         ClueBrowser.completedRows(puzzle.clues.down, isAcross = false, current?.takeIf { it.direction == Direction.DOWN }?.number)
     }
-    ClueBrowserSheet(
-        acrossRows = acrossRows,
-        downRows = downRows,
+    ClueListSheet(
+        across = acrossRows,
+        down = downRows,
         ground = ground,
         onJump = { row -> onChoose(ClueRef(row.number, if (row.isAcross) Direction.ACROSS else Direction.DOWN)) },
         onDismiss = onDismiss,
-        endgameClues = true,
         head = { onReplayEnding?.let { ReplayEndingRow(ground, it) } },
     )
 }

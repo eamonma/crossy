@@ -185,7 +185,7 @@ fun EndgameRoom(
     settled: Boolean = true,
     onStepTick: () -> Unit = {},
     bloomBoard: @Composable (Modifier) -> Unit = {},
-    onShareCard: (() -> Unit)? = null,
+    shareCard: ShareCardAct? = null,
     reactionEmojis: List<String> = ReactionPolicy.defaultSet,
     onReact: ((String, Int?) -> Unit)? = null,
     boardOverlay: @Composable BoxScope.() -> Unit = {},
@@ -365,7 +365,7 @@ fun EndgameRoom(
             EndgameActions(
                 ground = ground,
                 onOpenClues = { cluesOpen = true },
-                onShareCard = onShareCard,
+                shareCard = shareCard,
                 hasReactions = onReact != null,
                 modifier = Modifier.align(Alignment.BottomCenter),
                 remote = follower?.takeIf { it.face != RemoteFace.HIDDEN },

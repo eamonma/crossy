@@ -149,7 +149,8 @@ class VoteRoomTests {
         open()
         step(1_500)
         answer(CHECK).assertDoesNotExist()
-        text(Copy.solve.direction.name(direction = "across")).assertExists()
+        // The letter keys are still there under the list, where no reader goes.
+        compose.onNode(hasText(Copy.solve.direction.name(direction = "across")), useUnmergedTree = true).assertExists()
         pair().assertExists()
     }
 

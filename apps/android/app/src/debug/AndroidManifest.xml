@@ -22,6 +22,11 @@
             android:name=".PencilLabActivity"
             android:exported="true"
             android:theme="@style/Theme.Crossy" />
+        <!-- The hands bench (HandsLabActivity): a room whose letters were written by nobody. -->
+        <activity
+            android:name=".HandsLabActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Crossy" />
         <!-- The rebus bench (RebusLabActivity): a live room busy with rebus squares of every length. -->
         <activity
             android:name=".RebusLabActivity"

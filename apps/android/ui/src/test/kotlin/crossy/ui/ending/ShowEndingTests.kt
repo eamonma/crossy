@@ -20,6 +20,7 @@ import crossy.ui.GridGround
 import crossy.ui.GridModule
 import crossy.ui.copy.Copy
 import crossy.ui.copy.EnglishCopy
+import crossy.ui.hands.cross
 import crossy.ui.pictures.Shot
 import crossy.ui.pictures.Shots
 import crossy.ui.pictures.WrittenOutlines
@@ -102,6 +103,32 @@ class ShowEndingTests {
             for ((x, y) in listOf(50f to 0.5f, 50f to -0.5f, 36f to 20f, 40f to 33f, 54f to 54f, 18f to 76f, 107f to 18f, 90f to 1.5f)) {
                 assertColor(own.at(AIR + x, AIR + y), first.at(AIR + x, AIR + y))
             }
+        }
+    }
+
+    /** As it was written, where it was written, until it is cut out of a magazine. */
+    @Test
+    fun aHandIsTheBoardsOwn_movesAsItIs_andIsInPrintOnceItIsCutOut_D54() {
+        val written = SolvedBoard(board.geometry, board.letters, board.closest, hands = mapOf(0 to cross(null)))
+        for (ground in grounds) {
+            val ink = ground.tokens.ink
+            val own = Shots(compose, width = SIDE.toInt(), density = SCALE).of {
+                CrossyGrid(
+                    board.geometry, board.letters, selection = null, activeWord = emptySet(), presence = emptyMap(), ground = ground, cursorTint = RGBColor(0),
+                    hands = written.hands, modifier = Modifier.fillMaxSize().background(ground.tokens.canvas.toColor()).padding(AIR.dp),
+                )
+            }
+            val first = shot("", 0.0, on = written, ground = ground)
+            for ((x, y) in listOf(0.15f to 0.5f, 0.5f to 0.25f, 0.5f to 0.5f, 0.84f to 0.5f, 0.5f to 0.78f)) {
+                assertColor(ink, own.on(x, y))
+                assertColor(ink, first.on(x, y))
+            }
+            // Its long arm is upright now.
+            val turned = shot("""{"at":1,"for":0.2,"who":["letter 0 0"],"turn":90}""", 2000.0, on = written, ground = ground)
+            assertColor(ink, turned.on(0.5f, 0.17f))
+            assertColor(ground.board.cell, first.on(0.5f, 0.17f))
+            val cut = """{"at":1,"for":0.2,"who":["letter 0 0"],"paper":1}"""
+            assertTrue(shot(cut, 2000.0, on = written, ground = ground).pixels.sameAs(shot(cut, 2000.0, ground = ground).pixels))
         }
     }
 

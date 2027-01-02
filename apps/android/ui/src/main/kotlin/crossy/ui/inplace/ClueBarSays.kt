@@ -165,19 +165,20 @@ internal fun clueType(type: SlotTypeScale): TextStyle = TextStyle(fontSize = fix
 @Composable
 internal fun tagType(type: SlotTypeScale): TextStyle = TextStyle(fontSize = fixedSp(type.tag), lineHeight = fixedLine(type.tag, type.tag * 1.25f), fontWeight = FontWeight.SemiBold)
 
-/** Over the clue slot, in its frame. [end]: what else stands at the bar's end. [isAside]: somebody's line stands where this
- *  does, and whoever cannot see Undo has no time to press it. [onGoOn]: the words were pressed, for the clue under them. */
+/** Over the clue slot, in its frame. [end]: what else stands at the bar's end. [isAside]: somebody's line or the clue list
+ *  stands where this does. [waits]: nobody can see the message anywhere, and whoever cannot see Undo has no time to press
+ *  it. [onGoOn]: the words were pressed, for the clue under them. */
 @Composable
 internal fun ClueBarSays(
-    places: Places, gameId: String, bar: DynamicClueBar, type: SlotTypeScale, ground: GridGround, avatars: RosterAvatars, end: Dp, isAside: Boolean,
+    places: Places, gameId: String, bar: DynamicClueBar, type: SlotTypeScale, ground: GridGround, avatars: RosterAvatars, end: Dp, isAside: Boolean, waits: Boolean,
     onAsk: (RosterMember, RoomCalled) -> Unit, onGoOn: () -> Unit, modifier: Modifier = Modifier,
 ) {
     val now = places.heading(gameId)
     LaunchedEffect(now?.second?.id) { bar.stand(now?.second) }
     DisposableEffect(bar) { onDispose { bar.stand(null) } }
     now?.let { (place, said) ->
-        DisposableEffect(place, said.id, isAside) {
-            places.hold(place, isAside, Places.Hold.ASIDE)
+        DisposableEffect(place, said.id, waits) {
+            places.hold(place, waits, Places.Hold.ASIDE)
             onDispose { places.hold(place, false, Places.Hold.ASIDE) }
         }
     }

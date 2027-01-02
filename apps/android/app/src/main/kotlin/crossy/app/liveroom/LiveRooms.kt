@@ -40,7 +40,10 @@ data class LiveRoomFacts(
     val here: List<String?>,
     val filled: Int,
     val total: Int,
-)
+) {
+    /** Somebody has begun it, and it is not over: there is something to follow. */
+    val isRunning: Boolean get() = isOngoing && firstFillAt != null
+}
 
 /** The room as this phone shows it. */
 data class LiveRoom(
@@ -123,7 +126,7 @@ class LiveRooms(
         val token = token() ?: return
         val facts = onScreen?.invoke() ?: return
         val firstFillAt = facts.firstFillAt
-        if (!facts.isOngoing || firstFillAt == null || !phone.isAllowed()) return
+        if (!facts.isRunning || firstFillAt == null || !phone.isAllowed()) return
         val room = LiveRoom(
             facts.gameId, facts.title, firstFillAt, you, facts.names, token, leftAt = now(), at = null,
             here = facts.here.filter { it != you }, filled = facts.filled, total = facts.total,

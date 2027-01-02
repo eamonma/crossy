@@ -105,7 +105,7 @@ internal fun fixedSp(dpValue: Float): TextUnit = with(LocalDensity.current) { dp
 internal fun fixedLine(size: Float, line: Float): TextUnit = (line / size).em
 
 /** The chrome spring (response 0.30, no overshoot) and the key press's quicker one (0.14). */
-private const val CHROME_STIFFNESS = 438.6f
+internal const val CHROME_STIFFNESS = 438.6f
 private const val PRESS_STIFFNESS = 2014f
 
 /** The keys' surface: the deck's quiet tint laid over the canvas, opaque, so pieces that pass over one
