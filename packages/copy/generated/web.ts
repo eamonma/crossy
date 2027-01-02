@@ -5225,15 +5225,15 @@ export const join = {
      */
     title: "Solve this one together.",
     /**
-     * Your friends have this puzzle open. Sign in to join them.
-     * Note: Line under the heading when the link carries an invite and guests can't watch. The sign-in buttons follow it.
+     * Your friends have this puzzle open.
+     * Note: Line under the heading when the link carries an invite. The ways in follow it, and each says what it leads to.
      */
-    body: "Your friends have this puzzle open. Sign in to join them.",
+    body: "Your friends have this puzzle open.",
     /**
-     * Your friends have this puzzle open. Sign in to join them, or watch as a guest.
-     * Note: Line under the heading when the link carries an invite and a guest can watch. The sign-in buttons follow it, then Watch as a guest; a guest can watch but not solve.
+     * Sign in to solve
+     * Note: Over the sign-in buttons when the link carries an invite. Watch as a guest (arrival.guest.watch) stands under them where a guest can watch, and the two are read as a choice.
      */
-    bodyGuest: "Your friends have this puzzle open. Sign in to join them, or watch as a guest.",
+    signIn: "Sign in to solve",
     /**
      * This link has no invite in it. If you've already joined the room, sign in. If not, ask your friends for the invite link.
      * Note: Line under the heading when the link carries no invite code, so only a person already in the room can open it. The sign-in buttons follow it.
@@ -5255,10 +5255,10 @@ export const join = {
      */
     openAppNothing: "Nothing happened? Update Crossy, or carry on here.",
     /**
-     * or solve on the web
-     * Note: Words set in a dashed rule between the app buttons and the sign-in buttons, which solve in the browser. Hidden from screen readers.
+     * or on the web
+     * Note: Words set in a dashed rule between the app buttons and the ways in that stay in the browser. Hidden from screen readers.
      */
-    orWeb: "or solve on the web",
+    orWeb: "or on the web",
   },
 } as const;
 
@@ -9170,10 +9170,10 @@ export const slop = {
      */
     signInWait: "Sign in to wait with friends and solve the puzzle.",
     /**
-     * Sign in to join the puzzle.
-     * Note: Over the sign-in buttons while the puzzle is being solved. Signing in comes back to the page.
+     * Sign in to solve the puzzle.
+     * Note: Over the sign-in buttons while the puzzle is being solved. Signing in comes back to the page. On web, Watch as a guest (arrival.guest.watch) stands under them, and the two are read as a choice.
      */
-    signInSolve: "Sign in to join the puzzle.",
+    signInSolve: "Sign in to solve the puzzle.",
     /**
      * Sign in to start a room and solve the puzzle.
      * Note: Over the sign-in buttons once the puzzle has been solved by others.

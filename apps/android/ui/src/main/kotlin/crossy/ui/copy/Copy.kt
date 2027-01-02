@@ -7495,8 +7495,8 @@ object Copy {
             val signInWait: String get() = CopyRuntime.string(R.string.slop_link_sign_in_wait)
 
             /**
-             * Sign in to join the puzzle.
-             * Note: Over the sign-in buttons while the puzzle is being solved. Signing in comes back to the page.
+             * Sign in to solve the puzzle.
+             * Note: Over the sign-in buttons while the puzzle is being solved. Signing in comes back to the page. On web, Watch as a guest (arrival.guest.watch) stands under them, and the two are read as a choice.
              */
             val signInSolve: String get() = CopyRuntime.string(R.string.slop_link_sign_in_solve)
 
