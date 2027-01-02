@@ -229,23 +229,27 @@ struct EndgamePaperForm: View {
                 parts.map { model.storyScene(d, parts: $0, step: step, at: t, ground: ground, people: people) }
             }
             ZStack(alignment: .topLeading) {
-                StageBoard(
-                    puzzle: model.puzzle, ground: ground, viewport: viewport, occlusion: occlusion,
-                    snapshot: snapshot, label: boardLabel(model, pos: f.pos),
-                    reading: model.boardReading(
-                        boardWord, snapshot: snapshot,
-                        adjust: { boardWord = model.reading.adjusted(boardWord, by: $0) },
-                        open: { word in detail?.word.clue == word.clue ? () : open(word) }),
-                    around: around
-                )
+                RoomPart {
+                    StageBoard(
+                        puzzle: model.puzzle, ground: ground, viewport: viewport, occlusion: occlusion,
+                        snapshot: snapshot, label: boardLabel(model, pos: f.pos),
+                        reading: model.boardReading(
+                            boardWord, snapshot: snapshot,
+                            adjust: { boardWord = model.reading.adjusted(boardWord, by: $0) },
+                            open: { word in detail?.word.clue == word.clue ? () : open(word) }),
+                        around: around
+                    )
+                }
                 .contentShape(Rectangle())
                 .gesture(boardGesture)
                 .modifier(StageStepsBack(around: around, camera: camera, puzzle: model.puzzle))
                 .offset(x: viewport.minX, y: viewport.minY)
                 .accessibilitySortPriority(EndgameReadingOrder.priority(.board))
 
-                pageView(
-                    f, p: p, line: line, end: end, heights: heights, sentence: sentence, presence: presence)
+                RoomPart {
+                    pageView(
+                        f, p: p, line: line, end: end, heights: heights, sentence: sentence, presence: presence)
+                }
                     .frame(width: p.width, height: p.height, alignment: .topLeading)
                     .offset(x: place.frame.minX, y: place.frame.minY)
 
@@ -253,12 +257,14 @@ struct EndgamePaperForm: View {
                 // above the bar; the log stays mounted beneath it, hidden and inert.
                 if let detail, let parts, let scene {
                     let frame = EndgameStory.frame(viewport: viewport, dock: dock, page: place)
-                    EndgameStory(
-                        scene: scene, size: frame.size, actions: storyActions(parts),
-                        offset: sheetY,
-                        neighbour: { delta in model.restingScene(
-                                beside: detail.word, by: delta, at: t, ground: ground, people: people) },
-                        pose: storyPose, remote: remote.flatMap { $0.face == .hidden ? nil : $0 })
+                    RoomPart {
+                        EndgameStory(
+                            scene: scene, size: frame.size, actions: storyActions(parts),
+                            offset: sheetY,
+                            neighbour: { delta in model.restingScene(
+                                    beside: detail.word, by: delta, at: t, ground: ground, people: people) },
+                            pose: storyPose, remote: remote.flatMap { $0.face == .hidden ? nil : $0 })
+                    }
                         // While the word replays, a still touch on its page is the hold for 2x
                         // (section 2.6), a row's go included. A tap on a row lifts before a hold
                         // arms. The tape is the bar's, so a thumb on it never boosts.
@@ -280,7 +286,7 @@ struct EndgamePaperForm: View {
                         EndgameFoldBar(dock: dock, ground: ground) { playFromFold() }
                             .transition(.opacity)
                     } else {
-                        dockView(f, scene: scene, parts: parts)
+                        RoomPart { dockView(f, scene: scene, parts: parts) }
                             .transition(.opacity)
                     }
                 }
@@ -288,10 +294,10 @@ struct EndgamePaperForm: View {
                 .accessibilitySortPriority(EndgameReadingOrder.priority(.transport))
 
                 // A word up on the TV: its line floats over the bar while the log is up.
-                shownLine
+                RoomPart { shownLine }
 
                 if let key = reactions {
-                    reactLayer(key, lit: f.lit)
+                    RoomPart { reactLayer(key, lit: f.lit) }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
