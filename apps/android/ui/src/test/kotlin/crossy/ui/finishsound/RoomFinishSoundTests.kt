@@ -11,7 +11,6 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
-import crossy.finishsound.FinishGrid
 import crossy.protocol.Board
 import crossy.protocol.Cell
 import crossy.protocol.CellSetMessage
@@ -46,18 +45,8 @@ class RoomFinishSoundTests {
     @get:Rule val compose = createEmptyComposeRule()
     private var scenario: ActivityScenario<ComponentActivity>? = null
     private val store = GameStore()
-    private val told = mutableListOf<String>()
-    private val player = object : FinishPlaying {
-        override fun ready() {
-            told += "ready"
-        }
-        override fun play(puzzle: FinishGrid, loud: Float, withinMs: Long) {
-            told += "play ${puzzle.cols}"
-        }
-        override fun stop() {
-            told += "stop"
-        }
-    }
+    private val player = ToldPlayer()
+    private val told get() = player.told
 
     @Before
     fun setUp() {
@@ -101,7 +90,8 @@ class RoomFinishSoundTests {
         assertEquals(listOf("ready"), told)
         finish()
         compose.mainClock.advanceTimeBy(500)
-        assertEquals(listOf("ready", "play 3"), told)
+        assertEquals(listOf("ready", "play"), told)
+        assertEquals(3, player.grid?.cols)
     }
 
     @Test
@@ -126,7 +116,7 @@ class RoomFinishSoundTests {
         finish(Instant.now().minusSeconds(5))
         scenario!!.moveToState(Lifecycle.State.RESUMED)
         compose.mainClock.advanceTimeBy(500)
-        assertEquals(0, told.count { it.startsWith("play") })
+        assertEquals(0, player.plays)
     }
 
     private companion object {

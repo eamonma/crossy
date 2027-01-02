@@ -34,24 +34,26 @@ Gradle modules; arrows point inward only. An undeclared module dependency is an
 unresolved import at compile time, so `settings.gradle.kts` plus each module's
 dependency block is the dependency-cruiser, exactly as `Package.swift` is on iOS.
 
-| module         | ring             | imports                                                                         | iOS twin            | JVM-pure |
-| -------------- | ---------------- | ------------------------------------------------------------------------------- | ------------------- | -------- |
-| `:engine`      | domain           | nothing                                                                         | `CrossyEngine`      | yes      |
-| `:protocol`    | domain edge      | kotlinx.ser                                                                     | `CrossyProtocol`    | yes      |
-| `:store`       | application      | engine, protocol                                                                | `CrossyStore`       | yes      |
-| `:api`         | adapter          | protocol                                                                        | `CrossyAPI`         | yes      |
-| `:session`     | adapter          | store, protocol                                                                 | `CrossySession`     | yes      |
-| `:design`      | adapter          | nothing                                                                         | `CrossyDesign`      | yes      |
-| `:party`       | domain           | nothing                                                                         | none yet            | yes      |
-| `:crews`       | domain           | protocol                                                                        | `CrossyCrews`       | yes      |
-| `:slop`        | domain           | protocol                                                                        | `CrossySlop`        | yes      |
-| `:floor`       | domain           | kotlinx.ser                                                                     | `CrossyFloor`       | yes      |
-| `:longplayer`  | domain           | kotlinx.ser                                                                     | none yet            | yes      |
-| `:finishsound` | domain           | nothing                                                                         | `CrossyFinishSound` | yes      |
-| `:hand`        | domain           | nothing                                                                         | `CrossyHand`        | yes      |
-| `:boards`      | domain           | kotlinx.ser                                                                     | `CrossyBoards`      | yes      |
-| `:ui`          | adapter          | store, design, party, crews, slop, floor, longplayer, finishsound, boards, hand | `CrossyUI`          | no       |
-| `:app`         | composition root | everything                                                                      | app target          | no       |
+| module         | ring             | imports                                                                                           | iOS twin            | JVM-pure |
+| -------------- | ---------------- | ------------------------------------------------------------------------------------------------- | ------------------- | -------- |
+| `:engine`      | domain           | nothing                                                                                           | `CrossyEngine`      | yes      |
+| `:protocol`    | domain edge      | kotlinx.ser                                                                                       | `CrossyProtocol`    | yes      |
+| `:store`       | application      | engine, protocol                                                                                  | `CrossyStore`       | yes      |
+| `:api`         | adapter          | protocol                                                                                          | `CrossyAPI`         | yes      |
+| `:session`     | adapter          | store, protocol                                                                                   | `CrossySession`     | yes      |
+| `:design`      | adapter          | nothing                                                                                           | `CrossyDesign`      | yes      |
+| `:party`       | domain           | nothing                                                                                           | none yet            | yes      |
+| `:crews`       | domain           | protocol                                                                                          | `CrossyCrews`       | yes      |
+| `:slop`        | domain           | protocol                                                                                          | `CrossySlop`        | yes      |
+| `:floor`       | domain           | kotlinx.ser                                                                                       | `CrossyFloor`       | yes      |
+| `:longplayer`  | domain           | kotlinx.ser                                                                                       | none yet            | yes      |
+| `:finishsound` | domain           | nothing                                                                                           | `CrossyFinishSound` | yes      |
+| `:hand`        | domain           | nothing                                                                                           | `CrossyHand`        | yes      |
+| `:boards`      | domain           | kotlinx.ser                                                                                       | `CrossyBoards`      | yes      |
+| `:stage`       | domain           | boards                                                                                            | `CrossyStage`       | yes      |
+| `:showsound`   | domain           | stage                                                                                             | `CrossyShowSound`   | yes      |
+| `:ui`          | adapter          | store, design, party, crews, slop, floor, longplayer, finishsound, boards, stage, showsound, hand | `CrossyUI`          | no       |
+| `:app`         | composition root | everything                                                                                        | app target          | no       |
 
 `:engine` carries the D32 vote machine (Vote.kt ports `applyWithVote`, #320); the
 `families` list in `apps/android/vectors.skip.json` is drained to `[]`, so every
@@ -118,6 +120,23 @@ and opened in `EndingAnswer`. `StripEnding` is a strip of boards, with all that 
 a maker's own pictures, whose files `Film` takes apart, since the system plays a moving one by its own clock. The puzzles
 in `fixtures/boards` are written by `apps/web/scripts/android-boards.ts` and `scripts/moonrise.py`, for the tests and for
 the debug build's `DressedLabActivity`, which also logs an ending's frame times.
+
+`:stage` carries a show, what a board puts on once its puzzle is solved (PROTOCOL.md section 12, "A show"): what is left
+of one as it was sent, and where everything is at a moment, as plain data in the order it is painted. It is the website's
+`packages/stage` and runs every file of `vectors/stage`. It is told the time and has no clock. A prop's path
+and a show's numbers are read as `:boards` reads them.
+
+`:showsound` carries what a show sounds like: the website's fourteen sounds and their room, made from the same arithmetic,
+and all that is heard of one show as one sound, to be started once. Its tests hold every sound to the numbers that the
+website keeps of its own (`apps/web/src/art/ending/sound/heard.json`).
+
+`:ui` plays a show as one kind of ending. `ShowEnding` in `crossy.ui.ending` is the piece that the host plays, and
+`crossy.ui.show` draws it: `ShowMoment` says what is no longer as the board has it, and only that is drawn. The board at
+rest and the squares that changed are each one picture (`ShowSheet`) that the graphics chip keeps until something else is on
+it. Every letter is an outline, set once. Its faces are `packages/slop`'s files, which the build puts among the assets.
+`crossy.ui.finishsound` has it heard, by the finish's rules and off the finish's switch, and a show that was heard takes the
+place of the finish's piece. A debug build has the website's sample shows on a bench, from the link
+`crossy://debug-show` (`ShowLabActivity`), and from there each in a room with one letter to go (`DressedLabActivity`).
 
 `:ui`'s `crossy.ui.floor` draws the floor in OpenGL ES 3, with no library, on a surface under the page.
 `FloorStage` has the floor and belongs to the page: `:app` keeps it in `Screen.CrewFloor`, so a room opened over

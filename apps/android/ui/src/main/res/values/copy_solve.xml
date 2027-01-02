@@ -42,6 +42,8 @@
     <string name="solve_ending_replay">Replay ending</string>
     <!-- Spoken once, never visible, when a solved puzzle's ending comes up and its maker wrote no words for it. Where the maker wrote some, those are spoken in place of this. -->
     <string name="solve_ending_picture">The puzzle ends with a picture. Its maker didn\'t describe the picture.</string>
+    <!-- Spoken once, never visible, when the ending of a solved puzzle is a show. For some ten seconds the letters and the black squares of the board move, and then all of them are back in their places. Nothing says more exactly what happens in it. -->
+    <string name="solve_ending_show">The puzzle ends with a short show on its board.</string>
     <!-- Spoken state of the board, read when the cursor moves. row and column count from 1 at the top left; letter is what the square holds (a few letters for a rebus square); direction is across or down, the way typing moves. -->
     <string name="solve_grid_cursor__across">Row %1$,d, column %2$,d, letter %3$s, across</string>
     <string name="solve_grid_cursor__other">Row %1$,d, column %2$,d, letter %3$s, down</string>

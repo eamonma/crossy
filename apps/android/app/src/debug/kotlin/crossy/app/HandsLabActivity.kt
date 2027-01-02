@@ -9,6 +9,7 @@
 //   solved   a room opened after its finish, with a play log
 //   finish   a room of the titles fixtures, written by hand and solved two seconds in: its titles fire the board
 //   board    one of fixtures/boards, which its maker dressed: some, full or typed, and finish plays what it ends with
+//   show     one of the website's lab puzzles that end with a show, as board is
 //   pinch    two fingers go out and in on the board for six seconds, and the frame times are logged (HandsPerf)
 
 package crossy.app
@@ -52,6 +53,7 @@ import crossy.ui.RoomScreen
 import crossy.ui.copy.CopyRuntime
 import crossy.ui.groundFor
 import crossy.ui.pictures.RoomDressing
+import crossy.ui.show.puzzleWithShow
 import crossy.ui.toColor
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.jsonObject
@@ -64,9 +66,9 @@ class HandsLabActivity : ComponentActivity() {
         enableEdgeToEdge()
         val state = intent.getStringExtra("state") ?: "some"
         fun asset(name: String) = assets.open(name).bufferedReader().readText()
-        val dressed = intent.getStringExtra("board")
+        val dressed = intent.getStringExtra("board")?.let { asset("boards/$it.json") } ?: intent.getStringExtra("show")?.let { puzzleWithShow(assets, it)!!.toString() }
         val bench = when {
-            dressed != null -> HandsBench.dressed(asset("boards/$dressed.json"), state)
+            dressed != null -> HandsBench.dressed(dressed, state)
             state == "finish" -> HandsBench.of(TitlesLabRoom.read(asset("titles/rooms.json"), intent.getStringExtra("room") ?: "five-quick")!!)
             else -> HandsBench.made(intent.getIntExtra("size", 15), state)
         }

@@ -7400,6 +7400,12 @@ object Copy {
              * Note: Spoken once, never visible, when a solved puzzle's ending comes up and its maker wrote no words for it. Where the maker wrote some, those are spoken in place of this.
              */
             val picture: String get() = CopyRuntime.string(R.string.solve_ending_picture)
+
+            /**
+             * The puzzle ends with a short show on its board.
+             * Note: Spoken once, never visible, when the ending of a solved puzzle is a show. For some ten seconds the letters and the black squares of the board move, and then all of them are back in their places. Nothing says more exactly what happens in it.
+             */
+            val show: String get() = CopyRuntime.string(R.string.solve_ending_show)
         }
 
         object keys {
