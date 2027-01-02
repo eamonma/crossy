@@ -12,6 +12,7 @@
 # common.geometry; network and unknown failures are common.errors; You and Someone are crews.you and
 # common.someone; a guest's line over the board is room.spectator.signIn. The link's preview is site.slop.
 surface: slop
+feature: slop
 platforms: [web, ios, android]
 banned:
   it: Name the puzzle, the words, the room or the link.

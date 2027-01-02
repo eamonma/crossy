@@ -13,7 +13,8 @@
     "tokens": "tsx scripts/ds-theme.ts",
     "tokens:check": "tsx scripts/ds-theme.ts --check",
     "ds:validate": "tsx scripts/ds-validate.ts",
-    "android-boards": "tsx scripts/android-boards.ts"
+    "android-boards": "tsx scripts/android-boards.ts",
+    "help:shortcuts": "tsx scripts/help-shortcuts.ts"
   },
   "dependencies": {
     "@crossy/air-hockey": "workspace:*",

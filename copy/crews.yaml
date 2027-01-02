@@ -11,6 +11,7 @@
 # common.time.ago; a puzzle with no title is common.untitledRoom; network and unknown failures are
 # common.errors; New game is shell.nav.newGame. The link's preview is site.crew.
 surface: crews
+feature: crews
 platforms: [web, ios, android]
 banned:
   slot: Never visible or spoken. A person has a chair and a colour.

@@ -1,0 +1,44 @@
+{
+  "first-puzzle": {
+    "copy shell.nav.studio": "Studio",
+    "copy studio.create.mini": "Mini",
+    "copy studio.create.submit": "Create puzzle",
+    "copy studio.editor.saved": "Saved in your account",
+    "copy studio.editor.savedHere": "Saved in this browser only",
+    "copy studio.layouts.clues.name": "Clues",
+    "copy studio.layouts.review.name": "Review",
+    "copy studio.list.new": "New puzzle",
+    "copy studio.list.untitled": "Untitled",
+    "copy studio.start.word": "Start with a word",
+    "copy studioClues.entry.nextWithoutClue": "Next without a clue",
+    "copy studioFill.ending.filledNext": "Accept the words you want to keep.",
+    "copy studioPublish.publish.action": "Publish puzzle",
+    "copy studioPublish.room.copy": "Copy link",
+    "copy studioPublish.room.start": "Start a room",
+    "copy studioWords.fill.acceptAll": "Accept all suggestions",
+    "copy studioWords.fill.autofill": "Autofill grid",
+    "copy studioWords.fill.autofillAgain": "Autofill again",
+    "copy studioWords.fill.word.accept": "Accept word",
+    "copy studioWords.problems.errors": "Errors",
+    "copy studioWords.problems.ready": "Ready to publish",
+    "copy studioWords.problems.toFinish": "To finish",
+    "vectors studio/create.json": "ec17edece753",
+    "vectors studio/publish.json": "5a0436400c59"
+  },
+  "join": {
+    "copy arrival.guest.watch": "Watch as a guest",
+    "copy arrival.name.title": "What should we call you?",
+    "copy arrival.welcome.anotherWay": "Continue another way",
+    "copy arrival.welcome.continueWith": "{provider, select, apple {Continue with Apple} discord {Continue with Discord} hisbaan {Continue with Hisbaan} email {Continue with email} other {Continue}}",
+    "copy join.invite.signIn": "Sign in to solve",
+    "copy settings.account.guestExplanation": "Guests can watch. Sign in to solve or start a game.",
+    "vectors identity/room-colors.json": "deb506e12423"
+  },
+  "rebus": {
+    "copy solve.rebus.legend": "Rebus",
+    "copy solve.rebus.start": "Rebus",
+    "shortcut rebus": "Escape | Insert",
+    "shortcut rebusDone": "Enter | Escape",
+    "vectors v1/reducer/normalization.json": "ae05a92f5fb4"
+  }
+}

@@ -16,6 +16,31 @@ const settings = (
 const rules = (diagnostics: readonly Diagnostic[]) =>
   diagnostics.map((d) => d.rule);
 
+describe("a surface behind a feature", () => {
+  const title = `
+  settings.title:
+    text: Settings
+    note: Screen title.
+`;
+  const surfaceWith = (header: string) =>
+    parseCatalog([settings(title, header)]);
+
+  it("says which feature it belongs to, and a surface that says none belongs to everybody", () => {
+    const gated = surfaceWith("platforms: [web]\nfeature: crews");
+    expect(gated.diagnostics).toEqual([]);
+    expect(gated.catalog.surfaces[0]?.feature).toBe("crews");
+    expect(
+      surfaceWith("platforms: [web]").catalog.surfaces[0]?.feature,
+    ).toBeNull();
+  });
+
+  it("bad-feature: the feature is a name", () => {
+    expect(
+      rules(surfaceWith("platforms: [web]\nfeature: [crews]").diagnostics),
+    ).toEqual(["bad-feature"]);
+  });
+});
+
 describe("a clean surface", () => {
   it("loads every entry kind with no diagnostics", () => {
     const { catalog, diagnostics } = parseCatalog([

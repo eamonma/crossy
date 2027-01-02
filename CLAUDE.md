@@ -56,6 +56,12 @@ counts going down, not up.
 - Never quote the owner in this repo, which is public: not in docs, the brand log, comments,
   test names, commits or PRs. Say what was decided, in our own words.
 
+## Help changes with the product
+
+A change that somebody can see comes with its help in the same pull request, or with a reason for none
+in `help/coverage.yaml`, behind the same flag as the change. `pnpm help:check` runs in `pnpm lint`.
+Before touching `help/`, or when that check fails, use the `help` skill (`.claude/skills/help/SKILL.md`).
+
 ## Working model
 
 Claude orchestrates; substantive implementation goes to worktree-isolated subagents.

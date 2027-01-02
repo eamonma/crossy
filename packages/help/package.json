@@ -1,0 +1,29 @@
+{
+  "name": "@crossy/help",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "check": "tsx src/cli.ts check",
+    "read": "tsx src/cli.ts read",
+    "stamp": "tsx src/cli.ts stamp",
+    "planned": "tsx src/cli.ts planned",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@crossy/copy": "workspace:*",
+    "@crossy/engine": "workspace:*",
+    "@crossy/protocol": "workspace:*",
+    "yaml": "^2.9.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.0.0"
+  }
+}
