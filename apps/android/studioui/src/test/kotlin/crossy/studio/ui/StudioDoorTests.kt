@@ -190,6 +190,17 @@ class StudioDoorTests {
         }
     }
 
+    /** The undo steps are written down as a puzzle closes, which is no change to the puzzle, and the list says nothing of that. */
+    @Test
+    fun aPuzzleTheAccountHasIsNotOnItsWayAgainAsItCloses() = onHome(folder) {
+        signIn("me")
+        val (home, puzzle) = begin()
+        sent("CAT..")
+        puzzle.until(SyncStatus.Saved)
+        home.close()
+        home.until("it is closed and well") { it.kept.singleOrNull()?.run { summary.filled.size == 3 && waits == null } == true }
+    }
+
     // MARK: Two devices
 
     @Test

@@ -105,10 +105,12 @@ private object StudioLab {
 
     /** As another device types in the first square. */
     private fun StudioDocument.withAnotherLetter(): StudioDocument {
-        val squares = json["squares"] as JsonArray
+        val grid = json["grid"] as JsonObject
+        val squares = grid["squares"] as JsonArray
         val first = squares.indexOfFirst { (it as JsonObject)["kind"] == JsonPrimitive("open") }
         val typed = JsonObject(squares[first] as JsonObject + ("fill" to JsonPrimitive("Z")))
-        return (openDocument(JsonObject(json + ("squares" to JsonArray(squares.toMutableList().also { it[first] = typed })))) as Opened.Document).document
+        val next = JsonObject(grid + ("squares" to JsonArray(squares.toMutableList().also { it[first] = typed })))
+        return (openDocument(JsonObject(json + ("grid" to next))) as Opened.Document).document
     }
 
     fun forget(context: Context) {

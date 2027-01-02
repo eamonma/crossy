@@ -2,6 +2,7 @@ package crossy.studio.account
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /** What the list says stands between a puzzle and its maker's account, and that it says nothing when nothing does. */
@@ -22,6 +23,27 @@ class WaitsTests {
         }
         phone.letGo()
         wait()
+        assertNull(phone.waits(id))
+    }
+
+    /** The list asks when it is told, and not by itself: what it was last told has to be how things are. */
+    @Test
+    fun theListIsToldOnceTheAccountHasAPuzzle_openOrClosed() = inWorld {
+        val phone = phone()
+        var hasAll = false
+        phone.puzzles.changed.add { hasAll = phone.database.rows().all { it.account?.saved == it.revision } }
+        val id = phone.create("...")
+        val page = phone.page(id)
+        TestEditor(page)
+        page.run(letter(0, "C"))
+        arrives(id, "C..")
+        pass(5_000)
+        assertTrue(hasAll, "open")
+        page.run(letter(1, "A"))
+        page.close()
+        arrives(id, "CA.")
+        pass(5_000)
+        assertTrue(hasAll, "closed")
         assertNull(phone.waits(id))
     }
 
