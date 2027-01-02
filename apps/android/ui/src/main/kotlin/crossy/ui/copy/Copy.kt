@@ -6655,16 +6655,22 @@ object Copy {
                 val slop: String get() = CopyRuntime.string(R.string.settings_account_delete_confirm_slop)
 
                 /**
-                 * You leave every game. Each game you host passes to the solver who joined first, or ends if no solver is left. Letters you entered stay, without your name.
-                 * Note: Part of the body, always there. A solver is a player who fills in the grid, as opposed to a spectator.
+                 * You leave every game. Each game you host passes to the solver who joined first, or ends if no solver is left. Letters you entered and puzzles that can be played stay, without your name.
+                 * Note: Part of the body, always there. A solver is a player who fills in the grid, as opposed to a spectator. Puzzles that can be played are those the person added from a file, published or had made, which somebody may be in the middle of. One that is still being written cannot be played.
                  */
                 val games: String get() = CopyRuntime.string(R.string.settings_account_delete_confirm_games)
 
                 /**
-                 * You also leave every crew.
-                 * Note: The last part of the body, for somebody who has crews. It comes after the part about games. A crew is a group that solves together.
+                 * You also leave every crew. A crew ends when nobody is left.
+                 * Note: Part of the body, for somebody who has crews. It comes after the part about games. A crew is a group that solves together.
                  */
                 val crews: String get() = CopyRuntime.string(R.string.settings_account_delete_confirm_crews)
+
+                /**
+                 * Anything else you made or wrote in Crossy is deleted too.
+                 * Note: The last part of the body, always there. It names nothing, so that somebody who has puzzles or words in a part of Crossy that is turned off for them is told of those as well.
+                 */
+                val rest: String get() = CopyRuntime.string(R.string.settings_account_delete_confirm_rest)
 
                 /**
                  * Delete account

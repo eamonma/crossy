@@ -1,6 +1,6 @@
 // What the dialog before an account is deleted says (vectors/settings/deleteAccount.json): what goes for everybody,
-// and a sentence for each part of Crossy that this account has. Somebody without the Studio, Slop or crews may
-// never have heard of them.
+// a sentence for each part of Crossy that this account has, and that anything else goes too. Somebody without the
+// Studio, Slop or crews may never have heard of them.
 
 import CrossyCopy
 import CrossyProtocol
@@ -16,6 +16,7 @@ enum DeleteAccountBody {
         if has(AccountFeature.slop) { parts.append(Words.slop) }
         parts.append(Words.games)
         if has(AccountFeature.crews) { parts.append(Words.crews) }
+        parts.append(Words.rest)
         return parts.joined(separator: " ")
     }
 }

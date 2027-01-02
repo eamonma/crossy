@@ -25,7 +25,10 @@ class DeleteAccountBodyTests {
     @Test
     fun everyMixOfFeaturesIsToldOfWhatItHas_andEverythingBeforeTheAnswer() {
         val words = Copy.settings.account.deleteConfirm
-        val parts = mapOf("identity" to words.identity, "studio" to words.studio, "slop" to words.slop, "games" to words.games, "crews" to words.crews)
+        val parts = mapOf(
+            "identity" to words.identity, "studio" to words.studio, "slop" to words.slop, "games" to words.games, "crews" to words.crews,
+            "rest" to words.rest,
+        )
         val cases = Json.parseToJsonElement(table.readText()).jsonObject.getValue("cases").jsonArray
         assertTrue(cases.isNotEmpty())
         for (case in cases.map { it.jsonObject }) {

@@ -358,7 +358,7 @@ A pushed page titled "Account".
 - **Delete account…**: its own group at the bottom, destructive red text, never a filled
   red button or a capsule. It opens the system confirmation (iOS `confirmationDialog`,
   web Dialog). Its body names what goes for everybody, and the Studio, Slop and crews to whoever
-  has them (`vectors/settings/deleteAccount.json`). "The solver who joined first" is what
+  has them (`vectors/settings/deleteAccount.json`). Its last sentence covers the rest and names nothing. "The solver who joined first" is what
   `succeedHost` does (it orders solvers by `joinedAt` ascending,
   `apps/api/src/identity/succession.ts`). In flight: a spinner, label unchanged. Failure
   renders inline under the row, retryable, never silent. The failure line never claims

@@ -26,7 +26,7 @@ final class DeleteAccountBodyTests: XCTestCase {
         typealias Words = Copy.settings.account.deleteConfirm
         let parts = [
             "identity": Words.identity, "studio": Words.studio, "slop": Words.slop, "games": Words.games,
-            "crews": Words.crews,
+            "crews": Words.crews, "rest": Words.rest,
         ]
         let cases = try JSONDecoder().decode(Table.self, from: Data(contentsOf: Self.table)).cases
         XCTAssertFalse(cases.isEmpty)

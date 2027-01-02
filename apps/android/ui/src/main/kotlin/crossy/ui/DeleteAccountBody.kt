@@ -1,6 +1,6 @@
-// What the dialog before an account is deleted says (vectors/settings/deleteAccount.json): what goes for everybody, and a
-// sentence for each part of Crossy that this account has. Somebody without the Studio, Slop or crews may never have
-// heard of them. The twin of iOS DeleteAccountBody.
+// What the dialog before an account is deleted says (vectors/settings/deleteAccount.json): what goes for everybody, a
+// sentence for each part of Crossy that this account has, and that anything else goes too. Somebody without the Studio,
+// Slop or crews may never have heard of them. The twin of iOS DeleteAccountBody.
 
 package crossy.ui
 
@@ -18,5 +18,6 @@ internal fun deleteAccountBody(features: List<String>?): String {
         words.slop.takeIf { has(AccountFeature.SLOP) },
         words.games,
         words.crews.takeIf { has(AccountFeature.CREWS) },
+        words.rest,
     ).joinToString(" ")
 }

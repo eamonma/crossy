@@ -16,7 +16,7 @@ const { cases } = JSON.parse(
 ) as {
   cases: {
     features: Feature[] | null;
-    says: ("identity" | "studio" | "slop" | "games" | "crews")[];
+    says: ("identity" | "studio" | "slop" | "games" | "crews" | "rest")[];
   }[];
 };
 

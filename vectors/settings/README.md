@@ -61,8 +61,10 @@ with a space between them.
 
 - `features`: what `GET /me` names for the account (PROTOCOL.md section 12, "Features"). `null` while it has not
   answered: then the dialog says everything, since it may not say less than what is deleted.
-- `says`: `identity` and `games` are always there. `studio`, `slop` and `crews` are there for whoever has the
-  feature, and for nobody else, who may never have heard of them.
+- `says`: `identity`, `games` and `rest` are always there. `studio`, `slop` and `crews` are there for whoever has
+  the feature, and for nobody else, who may never have heard of them. A feature can be missing for an account that
+  has something of its kind: its flag was turned off, or could not be read in time. `rest` is for them. It says
+  that everything else is deleted and names no feature, and `games` says what stays.
 
 ## Adding a setting
 

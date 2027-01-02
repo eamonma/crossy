@@ -2,43 +2,43 @@
   "cases": [
     {
       "features": null,
-      "says": ["identity", "studio", "slop", "games", "crews"]
+      "says": ["identity", "studio", "slop", "games", "crews", "rest"]
     },
     {
       "features": [],
-      "says": ["identity", "games"]
+      "says": ["identity", "games", "rest"]
     },
     {
       "features": ["studio"],
-      "says": ["identity", "studio", "games"]
+      "says": ["identity", "studio", "games", "rest"]
     },
     {
       "features": ["slop"],
-      "says": ["identity", "slop", "games"]
+      "says": ["identity", "slop", "games", "rest"]
     },
     {
       "features": ["crews"],
-      "says": ["identity", "games", "crews"]
+      "says": ["identity", "games", "crews", "rest"]
     },
     {
       "features": ["studio", "slop"],
-      "says": ["identity", "studio", "slop", "games"]
+      "says": ["identity", "studio", "slop", "games", "rest"]
     },
     {
       "features": ["studio", "crews"],
-      "says": ["identity", "studio", "games", "crews"]
+      "says": ["identity", "studio", "games", "crews", "rest"]
     },
     {
       "features": ["slop", "crews"],
-      "says": ["identity", "slop", "games", "crews"]
+      "says": ["identity", "slop", "games", "crews", "rest"]
     },
     {
       "features": ["studio", "slop", "crews"],
-      "says": ["identity", "studio", "slop", "games", "crews"]
+      "says": ["identity", "studio", "slop", "games", "crews", "rest"]
     },
     {
       "features": ["slopmaking", "slopunlimited", "suggest-looks", "tomorrow"],
-      "says": ["identity", "games"]
+      "says": ["identity", "games", "rest"]
     }
   ]
 }
