@@ -79,7 +79,7 @@ export const studio = {
     unreachable: "Your account can’t be reached. Check your connection, then try again.",
     /**
      * In this browser only
-     * Note: On a puzzle in the list that is not in the person's account, when their other puzzles are. The button beside it is Save to your account.
+     * Note: On a puzzle in the list that is not in the person's account, when their other puzzles are. Save to your account is the button beside it on the web, and in the puzzle's menu on a phone.
      */
     onlyHere: "In this browser only",
     refused: {

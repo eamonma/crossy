@@ -163,7 +163,7 @@ class ReadAloudTests {
             RuntimeEnvironment.setQualifiers(size)
             RuntimeEnvironment.setFontScale(font)
             val home = inTurn { home().also { it.create(TestHome.MINI) } }
-            show { PuzzleList(home, paint, {}, {}, {}) }
+            show { PuzzleList(home, paint, {}, {}, {}, {}) }
             compose.waitUntil(WAIT) { spoken().any { it.words.startsWith("Options for") } }
             compose.onNodeWithContentDescription("Options for Untitled").performClick()
             compose.onNodeWithText(Copy.studio.list.delete).performClick()

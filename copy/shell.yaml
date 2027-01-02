@@ -19,8 +19,8 @@ messages:
     note: Name of the screen that lists the puzzles the person uploaded. Label of its tab (iOS, Android) or sidebar item (web, also its tooltip), and the screen's title.
   shell.nav.studio:
     text: Studio
-    platforms: [web, ios]
-    note: Names the part of Crossy for making crosswords. On web, the label of its sidebar item, and its tooltip. On iPhone, the button beside the title of Puzzles that opens it. Only some accounts have it.
+    platforms: [web, ios, android]
+    note: Names the part of Crossy for making crosswords. On web, the label of its sidebar item, and its tooltip. On a phone, the button beside the title of Puzzles that opens it. Only some accounts have it.
   shell.nav.newGame:
     text: New game
     platforms: [web, ios, android]

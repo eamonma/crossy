@@ -36,7 +36,7 @@ import kotlinx.coroutines.launch
 
 /** The open puzzle: the bar, the grid, and under it what the step is worked on with. */
 @Composable
-internal fun PuzzleScreen(puzzle: StudioPuzzle, paint: StudioPaint, onBack: () -> Unit) {
+internal fun PuzzleScreen(puzzle: StudioPuzzle, paint: StudioPaint, ways: AccountWays, onBack: () -> Unit) {
     val state by puzzle.state.collectAsStateWithLifecycle()
     val kept by puzzle.kept.collectAsStateWithLifecycle()
     val step by puzzle.step.collectAsStateWithLifecycle()
@@ -76,6 +76,10 @@ internal fun PuzzleScreen(puzzle: StudioPuzzle, paint: StudioPaint, onBack: () -
                 gridActions(state, puzzle::press), onHold = haptics::keyTick, modifier,
             )
         }
+        val notice = @Composable {
+            val says by puzzle.accountSays.collectAsStateWithLifecycle()
+            AccountNotice(says, paint, ways, puzzle::putNewsAway, Modifier.layoutFrame(layout.grid))
+        }
         if (step == DeskStep.FILL) {
             grid(Modifier.layoutFrame(layout.grid))
             val isListing = showsWords && !layout.wordsAreBeside
@@ -92,6 +96,7 @@ internal fun PuzzleScreen(puzzle: StudioPuzzle, paint: StudioPaint, onBack: () -
                 state, layout, paint, haptics, puzzle::press, puzzle::blackKey, puzzle::commands,
                 isRefused = { puzzle.state.value.says.any { it.kind == DeskSaying.Kind.REFUSAL } },
             )
+            notice()
             return@BoxWithConstraints
         }
         // Back puts the keyboard away and leaves the field as it was, so the field is let go of here.
