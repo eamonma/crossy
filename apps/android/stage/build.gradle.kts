@@ -1,7 +1,7 @@
 // The show a board puts on once its puzzle is solved (PROTOCOL.md section 12, "A show"): what is left of one as it was
 // sent, and where everything is at a moment. packages/stage in Kotlin. JVM-pure: it is told the time, and has no clock,
-// no chance and nothing that draws. Its one dependency reads a show, and StagePurityTest holds that. :ui draws it
-// (crossy.ui.show), and :showsound has what is heard.
+// no chance and nothing that draws. It depends on :boards alone, whose paths and numbers a show has too, and
+// StagePurityTest holds that. :ui draws it (crossy.ui.show), and :showsound has what is heard.
 plugins {
     alias(libs.plugins.kotlin.jvm)
 }
@@ -9,7 +9,7 @@ plugins {
 kotlin { jvmToolchain(21) }
 
 dependencies {
-    api(libs.kotlinx.serialization.json)
+    api(project(":boards"))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
 }

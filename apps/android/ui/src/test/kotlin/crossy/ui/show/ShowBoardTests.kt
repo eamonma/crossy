@@ -2,7 +2,6 @@ package crossy.ui.show
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Paint
 import android.graphics.RectF
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
@@ -26,7 +25,7 @@ import crossy.ui.GridCamera
 import crossy.ui.GridGeometry
 import crossy.ui.GridGround
 import crossy.ui.GridModule
-import crossy.ui.faceOutline
+import crossy.ui.pictures.WrittenOutlines
 import crossy.ui.toColor
 import kotlin.math.abs
 import org.junit.After
@@ -137,15 +136,14 @@ class ShowBoardTests {
     /** Every letter of a rebus is there, on two lines and inside the scrap. */
     @Test
     fun aRebusIsCutOutWhole() {
-        val type = ShowPen.type().apply { textAlign = Paint.Align.CENTER }
         fun size(value: String, face: StageFace) = RectF().also { box ->
-            faceOutline(value, type.apply { typeface = ShowFaces(context.assets)[face] }).computeBounds(box, true)
+            WrittenOutlines.letter(value, ShowFaces(context.assets)[face]).computeBounds(box, true)
         }
         for (face in StageFace.entries) {
             val one = size("H", face)
             val all = size("HEART", face)
             assertTrue("$face: $one, $all", all.width() > one.width() && all.width() < 0.92 * UNIT && all.height() > 0)
-            assertEquals("$face stands about its middle", 0f, all.centerX(), 1.5f)
+            assertEquals("$face stands in the middle", UNIT / 2, all.centerX(), 1.5f)
         }
     }
 

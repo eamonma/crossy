@@ -33,6 +33,7 @@ import crossy.stage.StagePose
 import crossy.ui.GridCamera
 import crossy.ui.GridGround
 import crossy.ui.GridModule
+import crossy.ui.pictures.saved
 import kotlin.math.ceil
 import kotlin.math.floor
 
@@ -68,7 +69,7 @@ private data class BoardPlace(val x: Float, val y: Float, val px: Float, val col
     val height: Float get() = rows * GridModule.UNIT * px
 
     /** In module units, down from the board's corner. */
-    inline fun on(canvas: Canvas, draw: (Canvas) -> Unit) = canvas.kept {
+    inline fun on(canvas: Canvas, draw: (Canvas) -> Unit) = canvas.saved {
         translate(x, y)
         scale(px, px)
         draw(this)

@@ -12,6 +12,8 @@ import crossy.ui.GridGround
 import crossy.ui.GridModule
 import crossy.ui.GridModule.UNIT
 import crossy.ui.RebusFace
+import crossy.ui.pictures.WrittenOutlines
+import crossy.ui.pictures.saved
 
 /** [letters] are outlines about the middle of each square's letters, and [px] the screen's points to a module unit. */
 internal class ShowSquares(private val geometry: GridGeometry, private val letters: Map<Int, Path>, private val ground: GridGround, private val px: Float) {
@@ -29,7 +31,7 @@ internal class ShowSquares(private val geometry: GridGeometry, private val lette
 
     /** Each about the corner of its square. */
     private val numbers: Map<Int, Path> = run {
-        val type = ShowPen.type().apply { textSize = GridModule.NUMBER_FONT_SIZE * px }
+        val type = WrittenOutlines.type().apply { textSize = GridModule.NUMBER_FONT_SIZE * px }
         // The board sets a number's line one point under the square's top, and a line begins at a whole point.
         val baseline = (1 - type.fontMetricsInt.ascent) / px
         type.textSize = GridModule.NUMBER_FONT_SIZE
@@ -51,7 +53,7 @@ internal class ShowSquares(private val geometry: GridGeometry, private val lette
             printed(canvas, one, counts = 1.0)
             val letter = letters[one] ?: continue
             val at = square(one)
-            canvas.kept {
+            canvas.saved {
                 translate(at.centerX(), at.top + RebusFace.BOARD_CENTRE)
                 drawPath(letter, pen.filling(ground.tokens.ink.argb))
             }
@@ -81,7 +83,7 @@ internal class ShowSquares(private val geometry: GridGeometry, private val lette
         }
         if (cell in geometry.circles) canvas.drawCircle(at.centerX(), at.centerY(), GridModule.CIRCLE_RADIUS, pen.drawing(number, ring))
         val count = numbers[cell] ?: return
-        canvas.kept {
+        canvas.saved {
             translate(at.left, at.top)
             drawPath(count, pen.filling(number, counts))
         }

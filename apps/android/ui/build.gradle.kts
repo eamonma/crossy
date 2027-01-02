@@ -41,6 +41,9 @@ tasks.withType<Test>().configureEach {
     inputs.dir(sharedVectors)
         .withPropertyName("vectors")
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(rootProject.file("fixtures/boards"))
+        .withPropertyName("dressedPuzzles")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 /** Files that are somebody else's, put among the app's assets as they are, so that there is no copy to hold to them. */
@@ -89,6 +92,8 @@ dependencies {
     implementation(project(":longplayer"))
     // Which notes a finished puzzle plays, which crossy.ui.finishsound plays.
     implementation(project(":finishsound"))
+    // How a dressed puzzle's boards are read and where everything on them is, which crossy.ui.pictures draws.
+    implementation(project(":boards"))
     // Where everything of a show is at a moment, which crossy.ui.show draws.
     implementation(project(":stage"))
     implementation(platform(libs.compose.bom))

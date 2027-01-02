@@ -34,25 +34,26 @@ Gradle modules; arrows point inward only. An undeclared module dependency is an
 unresolved import at compile time, so `settings.gradle.kts` plus each module's
 dependency block is the dependency-cruiser, exactly as `Package.swift` is on iOS.
 
-| module         | ring             | imports                                                                  | iOS twin            | JVM-pure |
-| -------------- | ---------------- | ------------------------------------------------------------------------ | ------------------- | -------- |
-| `:engine`      | domain           | nothing                                                                  | `CrossyEngine`      | yes      |
-| `:protocol`    | domain edge      | kotlinx.ser                                                              | `CrossyProtocol`    | yes      |
-| `:store`       | application      | engine, protocol                                                         | `CrossyStore`       | yes      |
-| `:api`         | adapter          | protocol                                                                 | `CrossyAPI`         | yes      |
-| `:session`     | adapter          | store, protocol                                                          | `CrossySession`     | yes      |
-| `:design`      | adapter          | nothing                                                                  | `CrossyDesign`      | yes      |
-| `:party`       | domain           | nothing                                                                  | none yet            | yes      |
-| `:crews`       | domain           | protocol                                                                 | `CrossyCrews`       | yes      |
-| `:slop`        | domain           | protocol                                                                 | `CrossySlop`        | yes      |
-| `:floor`       | domain           | kotlinx.ser                                                              | `CrossyFloor`       | yes      |
-| `:longplayer`  | domain           | kotlinx.ser                                                              | none yet            | yes      |
-| `:finishsound` | domain           | nothing                                                                  | `CrossyFinishSound` | yes      |
-| `:hand`        | domain           | nothing                                                                  | `CrossyHand`        | yes      |
-| `:stage`       | domain           | kotlinx.ser                                                              | `CrossyStage`       | yes      |
-| `:showsound`   | domain           | stage                                                                    | `CrossyShowSound`   | yes      |
-| `:ui`          | adapter          | store, design, party, crews, slop, floor, longplayer, finishsound, stage | `CrossyUI`          | no       |
-| `:app`         | composition root | everything                                                               | app target          | no       |
+| module         | ring             | imports                                                                                     | iOS twin            | JVM-pure |
+| -------------- | ---------------- | ------------------------------------------------------------------------------------------- | ------------------- | -------- |
+| `:engine`      | domain           | nothing                                                                                     | `CrossyEngine`      | yes      |
+| `:protocol`    | domain edge      | kotlinx.ser                                                                                 | `CrossyProtocol`    | yes      |
+| `:store`       | application      | engine, protocol                                                                            | `CrossyStore`       | yes      |
+| `:api`         | adapter          | protocol                                                                                    | `CrossyAPI`         | yes      |
+| `:session`     | adapter          | store, protocol                                                                             | `CrossySession`     | yes      |
+| `:design`      | adapter          | nothing                                                                                     | `CrossyDesign`      | yes      |
+| `:party`       | domain           | nothing                                                                                     | none yet            | yes      |
+| `:crews`       | domain           | protocol                                                                                    | `CrossyCrews`       | yes      |
+| `:slop`        | domain           | protocol                                                                                    | `CrossySlop`        | yes      |
+| `:floor`       | domain           | kotlinx.ser                                                                                 | `CrossyFloor`       | yes      |
+| `:longplayer`  | domain           | kotlinx.ser                                                                                 | none yet            | yes      |
+| `:finishsound` | domain           | nothing                                                                                     | `CrossyFinishSound` | yes      |
+| `:hand`        | domain           | nothing                                                                                     | `CrossyHand`        | yes      |
+| `:boards`      | domain           | kotlinx.ser                                                                                 | `CrossyBoards`      | yes      |
+| `:stage`       | domain           | boards                                                                                      | `CrossyStage`       | yes      |
+| `:showsound`   | domain           | stage                                                                                       | `CrossyShowSound`   | yes      |
+| `:ui`          | adapter          | store, design, party, crews, slop, floor, longplayer, finishsound, boards, stage, showsound | `CrossyUI`          | no       |
+| `:app`         | composition root | everything                                                                                  | app target          | no       |
 
 `:engine` carries the D32 vote machine (Vote.kt ports `applyWithVote`, #320); the
 `families` list in `apps/android/vectors.skip.json` is drained to `[]`, so every
@@ -108,10 +109,20 @@ an emulator (`FinishSoundFilesTests`), which CI does not run.
 to a moment. It is the website's `packages/hand` function by function and runs every file of `vectors/hand`. Like
 `:engine` it declares no main dependency, and its guard test holds that.
 
+`:boards` carries a dressed puzzle (PROTOCOL.md section 12, "A strip of boards"): how a layer, a drawing or a strip is
+read, where everything on a strip is at a millisecond, and which shapes a drawing paints. It is the player's half of
+`packages/boards` and runs the files of `vectors/boards` marked "player"; `steps.json` and `cut.json` are the server's.
+`:ui`'s `crossy.ui.pictures` draws it on the board people solve on: once, away from the main thread, into pictures that
+`CrossyGrid` lays under everything that says something, each open square holding back what its letter needs.
+`crossy.ui.ending` is what a solved puzzle ends with. `PuzzleEnding` is the host: when one plays, what waits for it, and
+how it is skipped and replayed. `EndingPiece` is a thing that plays there, `EndingStage` its canvas, and `StripEnding`
+the first kind; another kind is read and opened in `EndingAnswer`. The tests' puzzles are `fixtures/boards`, which
+`apps/web/scripts/android-boards.ts` writes.
+
 `:stage` carries a show, what a board puts on once its puzzle is solved (PROTOCOL.md section 12, "A show"): what is left
 of one as it was sent, and where everything is at a moment, as plain data in the order it is painted. It is the website's
-`packages/stage` and runs every file of `vectors/stage`. It is told the time and has no clock. Its one dependency reads a
-show. `StagePath` reads a prop's path, as the website's `packages/boards` does.
+`packages/stage` and runs every file of `vectors/stage`. It is told the time and has no clock. A prop's path
+and a show's numbers are read as `:boards` reads them.
 
 `:showsound` carries what a show sounds like: the website's fourteen sounds and their room, made from the same arithmetic,
 and all that is heard of one show as one sound, to be started once. Its tests hold every sound to the numbers that the

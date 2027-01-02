@@ -2,7 +2,7 @@
 
 package crossy.stage
 
-import java.math.BigDecimal
+import crossy.boards.written
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -15,7 +15,7 @@ internal fun StageShow.toJson(): JsonObject = said(
 
 private fun StageProp.toJson(): JsonObject = said(
     "id" to JsonPrimitive(id), "at" to at.toJson(),
-    "shapes" to JsonArray(shapes.map { said("path" to JsonPrimitive(it.path), "color" to JsonPrimitive(it.color), "line" to it.line?.toJson()) }),
+    "shapes" to JsonArray(shapes.map { said("path" to JsonPrimitive(it.path.toString()), "color" to JsonPrimitive(it.color), "line" to it.line?.toJson()) }),
 )
 
 private fun StageEvent.toJson(): JsonObject = said(
@@ -35,7 +35,7 @@ private fun StageTarget.toJson(): JsonElement = when (this) {
 
 private fun StagePlace.toJson(): JsonArray = JsonArray(listOf(x.toJson(), y.toJson()))
 
-private fun Double.toJson(): JsonPrimitive = JsonPrimitive(BigDecimal(written(this)))
+private fun Double.toJson(): JsonPrimitive = JsonPrimitive(written(this))
 
 /** An object of whatever was said. */
 private fun said(vararg fields: Pair<String, JsonElement?>): JsonObject =

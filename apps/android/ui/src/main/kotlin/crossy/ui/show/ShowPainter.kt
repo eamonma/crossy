@@ -6,7 +6,6 @@
 package crossy.ui.show
 
 import android.graphics.Canvas
-import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.Shader
@@ -14,7 +13,6 @@ import android.graphics.Typeface
 import crossy.stage.StageEyes
 import crossy.stage.StageFace
 import crossy.stage.StagePainted
-import crossy.stage.StagePath
 import crossy.stage.StagePose
 import crossy.stage.StageProp
 import crossy.stage.StageScrap
@@ -22,7 +20,9 @@ import crossy.stage.StageTorch
 import crossy.ui.GridGround
 import crossy.ui.GridModule.UNIT
 import crossy.ui.RebusFace
-import crossy.ui.faceOutline
+import crossy.ui.pictures.WrittenOutlines
+import crossy.ui.pictures.outline
+import crossy.ui.pictures.saved
 
 /** [px] is how many of the screen's points a module unit has. */
 internal class ShowPainter(private val staged: StagedShow, private val ground: GridGround, faces: ShowFaces, px: Float) {
@@ -39,15 +39,15 @@ internal class ShowPainter(private val staged: StagedShow, private val ground: G
     private data class Cut(val value: String, val face: StageFace)
 
     init {
-        val type = ShowPen.type().apply { textAlign = Paint.Align.CENTER }
-        fun outline(value: String, face: Typeface): Path = faceOutline(value, type.apply { typeface = face })
+        // Each about its own middle, since it may turn and grow.
+        fun outline(value: String, face: Typeface) = WrittenOutlines.letter(value, face).apply { offset(-UNIT / 2, -RebusFace.BOARD_CENTRE) }
         val values = staged.letters.values.toSet()
         val own = Typeface.create(Typeface.DEFAULT, ground.glyphWeight, false)
         val set = values.associateWith { outline(it, own) }
         letters = staged.letters.mapValues { set.getValue(it.value) }
         val isCutOut = staged.show.events.any { (it.paper ?: 0.0) > 0 }
         cuts = if (!isCutOut) emptyMap() else values.flatMap { value -> StageFace.entries.map { Cut(value, it) } }.associateWith { outline(it.value, faces[it.face]) }
-        props = staged.show.props.map { prop -> prop.shapes.map { outlineOf(StagePath.words(it.path).orEmpty()) } }
+        props = staged.show.props.map { prop -> prop.shapes.map { it.path.outline() } }
         squares = ShowSquares(geometry, letters, ground, px)
     }
 
@@ -77,15 +77,15 @@ internal class ShowPainter(private val staged: StagedShow, private val ground: G
 
     private fun paint(canvas: Canvas, one: StagePainted) {
         when (val what = one.what) {
-            is StagePainted.Letter -> canvas.kept {
+            is StagePainted.Letter -> canvas.saved {
                 stand(one.at, per = 1f)
                 if (what.paper == null) letter(one, what) else cutOut(one, what, what.paper!!)
             }
-            is StagePainted.Square -> canvas.kept {
+            is StagePainted.Square -> canvas.saved {
                 stand(one.at, per = UNIT)
                 square(one.see, what)
             }
-            is StagePainted.Prop -> canvas.kept {
+            is StagePainted.Prop -> canvas.saved {
                 stand(one.at, per = UNIT)
                 prop(one.see, what.shapes, props[one.n])
             }
@@ -116,7 +116,7 @@ internal class ShowPainter(private val staged: StagedShow, private val ground: G
         }
         scrap.close()
         // It lies on the board and does not belong to it.
-        kept {
+        saved {
             translate(0.9f, 1.6f)
             drawPath(scrap, pen.filling(SHADE, 0.22 * one.see))
         }
@@ -138,7 +138,7 @@ internal class ShowPainter(private val staged: StagedShow, private val ground: G
         eye(0.22f, see, eyes)
     }
 
-    private fun Canvas.eye(x: Float, see: Double, eyes: StageEyes) = kept {
+    private fun Canvas.eye(x: Float, see: Double, eyes: StageEyes) = saved {
         translate(x, -0.05f)
         scale(eyes.wide.toFloat(), eyes.open.toFloat())
         drawCircle(0f, 0f, 0.2f, pen.filling(EYE, see))

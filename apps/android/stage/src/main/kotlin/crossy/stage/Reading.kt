@@ -4,6 +4,8 @@
 
 package crossy.stage
 
+import crossy.boards.BoardPath
+import crossy.boards.rounded
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -17,7 +19,7 @@ object StageReading {
         val (props, names) = props(value["props"])
         val read = value["events"].list.orEmpty().take(StageLimit.EVENTS).mapNotNull { EventReader(it, names).event() }.sortedBy { it.at }
         val home = when (val said = value["home"]) {
-            null, JsonNull -> rounded(((read.maxOfOrNull { it.at + it.takes } ?: 0.0) + 0.5).coerceIn(StageLimit.HOME))
+            null, JsonNull -> rounded(((read.maxOfOrNull { it.at + it.takes } ?: 0.0) + 0.5).coerceIn(StageLimit.HOME), THOUSANDTHS)
             else -> said.number(StageLimit.HOME) ?: StageLimit.HOME.start
         }
         val show = StageShow(props, steady(read.filter { it.at < home }), home, still = value["still"].number(0.0..home) ?: home)
@@ -26,9 +28,9 @@ object StageReading {
     }
 
     private fun shape(raw: JsonElement): StageProp.Shape? {
-        val words = raw["path"].text?.let(StagePath::words) ?: return null
+        val path = raw["path"].text?.let { BoardPath.of(it, THOUSANDTHS) } ?: return null
         val color = raw["color"].color ?: return null
-        return StageProp.Shape(StagePath.text(words), color, line = raw["line"].number(0.01..5.0))
+        return StageProp.Shape(path, color, line = raw["line"].number(0.01..5.0))
     }
 
     /** And what each was called by whoever wrote it, with what it is called from here on. */
@@ -123,9 +125,14 @@ private class EventReader(private val raw: JsonElement, private val names: Map<S
 
 // A value as it came. Each is null for anything that is not one.
 
+/** Every number is kept to three places, which is a tenth of a pixel. */
+private const val THOUSANDTHS = 1000
 private val TURNS = -3600.0..3600.0
 private val FAR = -50.0..50.0
 private val COLOR = Regex("#[0-9A-Fa-f]{6}")
+
+/** Of ASCII alone (INV-1). */
+private fun lower(text: String): String = text.map { if (it in 'A'..'Z') it + 32 else it }.joinToString("")
 
 private operator fun JsonElement?.get(key: String): JsonElement? = (this as? JsonObject)?.get(key)
 
@@ -136,7 +143,7 @@ private val JsonElement?.text: String? get() = (this as? JsonPrimitive)?.takeIf 
 private val JsonElement?.color: String? get() = text?.takeIf(COLOR::matches)?.let(::lower)
 
 private fun JsonElement?.number(bounds: ClosedFloatingPointRange<Double>): Double? =
-    (this as? JsonPrimitive)?.takeUnless { it.isString }?.content?.toDoubleOrNull()?.takeIf { it.isFinite() }?.let { rounded(it.coerceIn(bounds)) }
+    (this as? JsonPrimitive)?.takeUnless { it.isString }?.content?.toDoubleOrNull()?.takeIf { it.isFinite() }?.let { rounded(it.coerceIn(bounds), THOUSANDTHS) }
 
 private fun place(x: JsonElement, y: JsonElement): StagePlace? {
     return StagePlace(x.number(FAR) ?: return null, y.number(FAR) ?: return null)

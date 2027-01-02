@@ -125,7 +125,7 @@ private fun StagePainted.toJson(): JsonObject {
         )
         is StagePainted.Prop -> jsonOf(
             "shapes" to JsonArray(
-                what.shapes.map { jsonOf("path" to JsonPrimitive(it.path), "color" to JsonPrimitive(it.color), "line" to it.line?.let(::JsonPrimitive)) },
+                what.shapes.map { jsonOf("path" to JsonPrimitive(it.path.toString()), "color" to JsonPrimitive(it.color), "line" to it.line?.let(::JsonPrimitive)) },
             ),
         )
         is StagePainted.Dark -> jsonOf(

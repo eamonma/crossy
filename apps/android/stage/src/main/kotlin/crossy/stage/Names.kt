@@ -2,6 +2,8 @@
 
 package crossy.stage
 
+import crossy.boards.isSpace
+
 internal object StageName {
     private val MANY = setOf("letters", "squares", "cells")
     private val ONE = setOf("letter", "square", "cell")
@@ -27,7 +29,10 @@ internal object StageName {
     private fun words(said: String): List<String> =
         said.map { if (isSpace(it)) ' ' else it }.joinToString("").split(' ').filter { it.isNotEmpty() }
 
-    private fun isCount(text: String): Boolean = text.length in 1..2 && text.all(::isDigit)
+    private fun isCount(text: String): Boolean = text.length in 1..2 && text.all { it in '0'..'9' }
 
-    private fun isAnswer(text: String): Boolean = text.length in 2..25 && text.all(::isLetter)
+    private fun isAnswer(text: String): Boolean = text.length in 2..25 && text.all { it in 'A'..'Z' || it in 'a'..'z' }
+
+    /** Of ASCII alone (INV-1). */
+    private fun upper(text: String): String = text.map { if (it in 'a'..'z') it - 32 else it }.joinToString("")
 }

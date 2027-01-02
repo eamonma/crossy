@@ -10,10 +10,10 @@ class StagePurityTest {
     private val module = File(System.getProperty("user.dir"))
 
     @Test
-    fun `it depends on what reads a show, and on nothing else`() {
+    fun `it depends on how a board is read, and on nothing else`() {
         val block = File(module, "build.gradle.kts").readText().substringAfter("dependencies {").substringBefore("\n}")
         assertEquals(
-            listOf("api(libs.kotlinx.serialization.json)"),
+            listOf("api(project(\":boards\"))"),
             block.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("test") },
         )
     }
@@ -25,7 +25,7 @@ class StagePurityTest {
         for (file in sources) {
             val text = file.readText()
             for (line in text.lines().filter { it.startsWith("import ") }) {
-                val isFine = line.startsWith("import kotlin.math.") || line == "import java.math.BigDecimal" ||
+                val isFine = line.startsWith("import kotlin.math.") || line.startsWith("import crossy.boards.") ||
                     file.name in listOf("Reading.kt", "Written.kt") && line.startsWith("import kotlinx.serialization.json.")
                 assertTrue(isFine, "${file.name}: $line")
             }

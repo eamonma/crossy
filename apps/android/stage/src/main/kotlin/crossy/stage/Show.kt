@@ -3,6 +3,8 @@
 
 package crossy.stage
 
+import crossy.boards.BoardPath
+
 /** In squares from the grid's top left corner, both from 0. */
 data class StagePlace(val x: Double, val y: Double)
 
@@ -18,7 +20,7 @@ enum class StageSound(val word: String) {
 /** Something that is not on the board until it is seen. Its own 0 0 stands at [at]. */
 data class StageProp(val id: String, val at: StagePlace, val shapes: List<Shape>) {
     /** A filled path, or one that is drawn along with a [line] this wide. Both in squares. */
-    data class Shape(val path: String, val color: String, val line: Double?)
+    data class Shape(val path: BoardPath, val color: String, val line: Double?)
 }
 
 sealed interface StageTarget {
