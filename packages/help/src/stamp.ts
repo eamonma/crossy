@@ -1,9 +1,11 @@
 // What an article was held to when somebody last read it (help/read.json). Each name, shortcut and vector
 // file is an item of its own, with its words where it has some, so a change can be shown and not only told.
 import type { Message } from "@crossy/copy/catalog";
+import { parseMessage, referencedArgs } from "@crossy/copy/message";
 import { DEVICES } from "./article";
-import type { Article } from "./article";
+import type { Article, Device } from "./article";
 import type { Help, Stamp } from "./help";
+import { saying } from "./names";
 import { passagesOf } from "./passages";
 
 export interface Change {
@@ -15,7 +17,7 @@ export interface Change {
 
 export const nameItem = (key: string): string => `copy ${key}`;
 export const shortcutItem = (id: string): string => `shortcut ${id}`;
-const vectorItem = (path: string): string => `vectors ${path}`;
+export const vectorItem = (path: string): string => `vectors ${path}`;
 
 export function stampOf(article: Article, help: Help): Stamp {
   const quoted = passagesOf(article).flatMap((passage) => passage.words);
@@ -51,6 +53,27 @@ function saidBy(message: Message | undefined): string {
   return others.length === 0
     ? message.text
     : `${message.text} (${others.join("; ")})`;
+}
+
+const DEVICE = `(?:${DEVICES.join("|")}): `;
+const WITH_DEVICES = new RegExp(`^(.*?)(?: \\((${DEVICE}.*)\\))?$`, "s");
+const NEXT_DEVICE = new RegExp(`; (?=${DEVICE})`);
+
+/** What a stamped message said on a device with these arguments. Where it took others, its text as stamped. */
+export function saidThen(
+  stamped: string,
+  device: Device,
+  args: Readonly<Record<string, string>>,
+): string {
+  const [, all = stamped, others = ""] = WITH_DEVICES.exec(stamped) ?? [];
+  const own = others
+    .split(NEXT_DEVICE)
+    .find((one) => one.startsWith(`${device}: `));
+  const text = own?.slice(`${device}: `.length) ?? all;
+  const parts = parseMessage(text);
+  return [...referencedArgs(parts)].every((one) => one in args)
+    ? saying(parts, args)
+    : text;
 }
 
 export function changesSince(

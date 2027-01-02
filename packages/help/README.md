@@ -13,7 +13,7 @@ draws. How to word an article is `help/WRITING.md`. When to write one, and how t
 | `help/<article>.md`   | an article, at `/help/<article>`                                     | people                                     |
 | `help/contents.yaml`  | whether the help is open, and the groups                             | people                                     |
 | `help/coverage.yaml`  | each surface of the copy catalogue: its articles, or why it has none | people                                     |
-| `help/read.json`      | what each article was held to when it was last read                  | `pnpm help:read <article>`                 |
+| `help/read.json`      | what each article was held to when it was last read                  | `pnpm help:stamp <article>`                |
 | `help/shortcuts.json` | the website's shortcuts and their keys                               | `pnpm --filter @crossy/web help:shortcuts` |
 
 `pnpm help:check` runs in `pnpm lint`, and `repo.test.ts` runs the same checks in `pnpm test`.
@@ -92,8 +92,10 @@ get it green.
 - **Coverage.** Every surface has an article, a plan for one, or a reason for none, in a sentence. A plan is
   no reason.
 - **Reading.** `help/read.json` holds every name, shortcut and vector file an article rests on, as it was when
-  the article was last read. When one changes, the article is read again. The order, the layout and the notes
-  of a vector file or a copy file change nothing.
+  the article was last read. When one changes, `pnpm help:read <article>` shows each sentence that quotes it,
+  with the old words and with the new, and changes no file. `pnpm help:stamp <article>` comes after the
+  reading, and refuses while a name is missing. The order, the layout and the notes of a vector file or a copy
+  file change nothing.
 - **Opening.** `open: true` in `help/contents.yaml` is refused while an article is planned or a stand-in.
 
 - **Endings.** No sentence trails off in "in it", "on it", "for it" and the like. A verb and "it" is plain

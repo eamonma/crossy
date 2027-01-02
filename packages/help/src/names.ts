@@ -22,7 +22,14 @@ export function nameOn(
   device: Device,
   args: Readonly<Record<string, string>>,
 ): string {
-  const { parts } = message.overrides[device] ?? message;
+  return saying((message.overrides[device] ?? message).parts, args);
+}
+
+/** A message's words with its arguments filled in. */
+export function saying(
+  parts: readonly Part[],
+  args: Readonly<Record<string, string>>,
+): string {
   const shape = shapeOf(parts);
   if (shape.kind === "simple") return say(shape.parts, args, "");
   const value = args[shape.arg] ?? "";

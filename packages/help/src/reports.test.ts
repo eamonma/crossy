@@ -21,13 +21,71 @@ const rebus = (help: Help) =>
   help.articles.find((one) => one.slug === "rebus")!;
 
 describe("pnpm help:read", () => {
-  it("shows what has changed, as it was and as it is, beside the sentences that quote it", () => {
-    const report = readingReport(rebus(renamed), renamed);
-    expect(report).toContain("copy solve.rebus");
-    expect(report).toContain("was  Rebus");
-    expect(report).toContain("now  Letters");
-    expect(report).toContain("help/rebus.md:1  Press [Letters], then type.");
-    expect(report).not.toContain("shortcut rebus");
+  it("shows each sentence that quotes what has changed, with the old words and with the new", () => {
+    expect(readingReport(rebus(renamed), renamed))
+      .toBe(`Changed since help/rebus.md was read: 1.
+
+copy solve.rebus
+  was  Rebus
+  now  Letters
+  help/rebus.md:1
+    was  Press [Rebus], then type.
+    now  Press [Letters], then type.
+
+Read the article against this, put right what is no longer so, and try its steps. Then pnpm help:stamp rebus.`);
+  });
+
+  it("shows a shortcut's old keys and its new", () => {
+    const moved = { ...read, shortcuts: { rebus: "F2" } };
+    expect(readingReport(rebus(moved), moved)).toContain(
+      "    was  Press [Escape | Insert] on a keyboard.\n    now  Press [F2] on a keyboard.",
+    );
+  });
+
+  it("shows the old words of the device that the sentence speaks of, its arguments filled in", () => {
+    const withOverride = (words: string) =>
+      smallHelp({
+        ...changedArticle(
+          "rebus",
+          "## In a puzzle",
+          "## On an iPhone\n\nplatform: ios\n\nTap {solve.fill count=3}.\n\n## In a puzzle",
+        ),
+        catalog: catalogOf(
+          `${SOLVE}  solve.fill:
+    text: "{count, plural, one {Fill # square} other {Fill # squares}}"
+    args: { count: number }
+    note: A button.
+    overrides:
+      ios:
+        text: "{count, plural, one {${words} #} other {${words} #}}"
+        why: Shorter.
+`,
+        ),
+      });
+    const now = {
+      ...withOverride("Put in"),
+      stamps: withOverride("Fill").stamps,
+    };
+    const report = readingReport(rebus(now), now);
+    expect(report).toContain("was  Tap [Fill 3].");
+    expect(report).toContain("now  Tap [Put in 3].");
+  });
+
+  it("says that a name has gone, and where it stood", () => {
+    const gone = {
+      ...smallHelp({ catalog: catalogOf(SOLVE.replaceAll("rebus", "reb")) }),
+      stamps: read.stamps,
+    };
+    const report = readingReport(rebus(gone), gone);
+    expect(report).toContain("  now  (gone)");
+    expect(report).toContain("was  Press [Rebus], then type.");
+    expect(report).toContain("now  Press [solve.rebus: gone], then type.");
+  });
+
+  it("shows an article nobody has read what it rests on, and nothing as it was", () => {
+    const report = readingReport(rebus(read), { ...read, stamps: {} });
+    expect(report).toContain("now  Press [Rebus], then type.");
+    expect(report).not.toContain("was  ");
   });
 
   it("says where to see how a vector file has changed, since a stamp cannot", () => {
@@ -43,7 +101,9 @@ describe("pnpm help:read", () => {
   it("says when nothing has changed", () => {
     expect(readingReport(rebus(read), read)).toContain("Nothing has changed");
   });
+});
 
+describe("pnpm help:stamp", () => {
   it("stamps nothing that is not there: the article is put right first", () => {
     const gone = smallHelp(changedArticle("rebus", "solve.rebus", "solve.reb"));
     expect(cannotStamp(rebus(gone), gone)).toMatch(/solve\.reb/);
@@ -71,7 +131,7 @@ it("pnpm help:planned lists what is to be written, and for which surfaces", () =
 describe("after an edit to a copy file", () => {
   it("names each article that quotes or watches it, and what has changed in it", () => {
     expect(editReport("solve", renamed)).toBe(
-      "copy/solve.yaml is quoted or watched by help/rebus.md. Changed since it was read: copy solve.rebus. Read the article again with pnpm help:read rebus, and change its steps if they are no longer so.",
+      "copy/solve.yaml is quoted or watched by help/rebus.md. Changed since it was read: copy solve.rebus. Read the article again: pnpm help:read rebus shows it beside the sentences. Change what is no longer so, then pnpm help:stamp rebus.",
     );
   });
 

@@ -1,7 +1,8 @@
 // The help's commands, from the root of the repo:
 //
 //   pnpm help:check            what is wrong with the help, and how to get it green
-//   pnpm help:read <article>   what has changed beside the article since it was read, and the new stamp
+//   pnpm help:read <article>   what has changed since the article was read, beside its sentences
+//   pnpm help:stamp <article>  says that somebody has read the article as all of that now stands
 //   pnpm help:planned          the articles that are to be written
 //
 // and one for the hook that runs after an edit to a copy file (.claude/hooks/help-quotes.sh):
@@ -9,6 +10,8 @@
 //   edited <surface>           which articles quote or watch it, in the form the agent is shown
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileOf } from "./article";
+import type { Article } from "./article";
 import { checkHelp } from "./checks/index";
 import { READ } from "./help";
 import { REPO_ROOT, loadHelp } from "./load";
@@ -29,6 +32,16 @@ function fail(...lines: readonly string[]): never {
   process.exit(1);
 }
 
+function articleNamed(slug: string | undefined): Article {
+  return (
+    help.articles.find((one) => one.slug === slug) ??
+    fail(
+      ...problems.map(({ where, message }) => `${where}: ${message}`),
+      `Name an article that can be read: ${help.articles.map((one) => one.slug).join(", ")}.`,
+    )
+  );
+}
+
 switch (command) {
   case "check": {
     for (const one of warningsOf(help)) console.warn(`worth a look: ${one}`);
@@ -46,20 +59,15 @@ switch (command) {
     );
     break;
   }
-  case "read": {
-    const article = help.articles.find((one) => one.slug === subject);
-    if (article === undefined)
-      fail(
-        ...problems.map(({ where, message }) => `${where}: ${message}`),
-        `Name an article that can be read: ${help.articles.map((one) => one.slug).join(", ")}.`,
-      );
-    console.log(readingReport(article, help));
+  case "read":
+    console.log(readingReport(articleNamed(subject), help));
+    break;
+  case "stamp": {
+    const article = articleNamed(subject);
     const why = cannotStamp(article, help);
-    if (why !== null) fail("", why);
+    if (why !== null) fail(why);
     writeFileSync(join(REPO_ROOT, READ), stampsWith(article, help));
-    console.log(
-      "\nStamped. The stamp says that somebody has read the article against this: change a sentence that is no longer so, and try its steps.",
-    );
+    console.log(`${fileOf(article.slug)} is stamped as read. Commit ${READ}.`);
     break;
   }
   case "planned":
@@ -79,5 +87,7 @@ switch (command) {
     break;
   }
   default:
-    fail("usage: help:check | help:read <article> | help:planned");
+    fail(
+      "usage: help:check | help:read <article> | help:stamp <article> | help:planned",
+    );
 }

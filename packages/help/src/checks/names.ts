@@ -107,13 +107,16 @@ function deviceProblem(
   ];
 }
 
+/** The watched vectors of which no file is left. */
+export const goneVectors = (article: Article, help: Help): readonly string[] =>
+  article.watches.vectors.filter(
+    (watched) => ![...help.vectors.keys()].some((path) => holds(watched, path)),
+  );
+
 function watchProblems(article: Article, help: Help): readonly Problem[] {
   const gone = [
     ...article.watches.keys.filter((key) => !help.names.has(key)),
-    ...article.watches.vectors.filter(
-      (watched) =>
-        ![...help.vectors.keys()].some((path) => holds(watched, path)),
-    ),
+    ...goneVectors(article, help),
   ];
   return gone.map((watched) => ({
     rule: "watch-missing",

@@ -9,6 +9,7 @@
   "scripts": {
     "check": "tsx src/cli.ts check",
     "read": "tsx src/cli.ts read",
+    "stamp": "tsx src/cli.ts stamp",
     "planned": "tsx src/cli.ts planned",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"

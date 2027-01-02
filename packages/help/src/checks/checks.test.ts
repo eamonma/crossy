@@ -267,9 +267,25 @@ describe("reading", () => {
       rule: "unread",
       where: "help/rebus.md",
       message: expect.stringMatching(
-        /copy solve\.rebus.*pnpm help:read rebus/s,
+        /copy solve\.rebus.*pnpm help:read rebus.*pnpm help:stamp rebus/s,
       ),
     });
+  });
+
+  it("a key, a shortcut or a vector file that has gone is told once, as missing", () => {
+    const without = (changed: Partial<Help>) =>
+      rules({ ...read, ...changed, stamps: read.stamps });
+    const catalog = catalogOf(SOLVE.replaceAll("rebus", "reb"));
+    expect(without({ names: smallHelp({ catalog }).names })).toEqual([
+      "name-missing",
+    ]);
+    expect(without({ shortcuts: {} })).toEqual(["shortcut-missing"]);
+    expect(without({ vectors: new Map() })).toEqual(["watch-missing"]);
+  });
+
+  it("unread: one file gone from a watched folder that still has others", () => {
+    const vectors = new Map([...read.vectors].slice(1));
+    expect(rules({ ...read, vectors })).toEqual(["unread"]);
   });
 
   it("unread: an article nobody has read, and a stamp whose article has gone", () => {

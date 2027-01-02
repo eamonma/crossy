@@ -19,6 +19,7 @@
     "copy:check": "pnpm --filter @crossy/copy check",
     "help:check": "pnpm --silent --filter @crossy/help run check",
     "help:read": "pnpm --silent --filter @crossy/help run read",
+    "help:stamp": "pnpm --silent --filter @crossy/help run stamp",
     "help:planned": "pnpm --silent --filter @crossy/help run planned",
     "icons:gen": "pnpm --filter @crossy/icons gen",
     "og:gen": "tsx scripts/og-generate.ts",

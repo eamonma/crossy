@@ -1,16 +1,18 @@
 // An article is read again when something it rests on has changed, and its stamp says so (stamp.ts).
 import { fileOf } from "../article";
-import type { Problem } from "../article";
+import type { Article, Problem } from "../article";
 import { READ } from "../help";
 import type { Help } from "../help";
-import { changesSince, stampOf } from "../stamp";
+import { changesSince, stampOf, vectorItem } from "../stamp";
+import type { Change } from "../stamp";
+import { goneVectors } from "./names";
 
 export function checkReading(help: Help): readonly Problem[] {
   const unread = help.articles.flatMap((article) => {
     const changes = changesSince(
       help.stamps[article.slug],
       stampOf(article, help),
-    );
+    ).filter((change) => !isMissing(change, article, help));
     if (changes.length === 0) return [];
     const why =
       help.stamps[article.slug] === undefined
@@ -20,7 +22,7 @@ export function checkReading(help: Help): readonly Problem[] {
       {
         rule: "unread",
         where: fileOf(article.slug),
-        message: `${why} Run pnpm help:read ${article.slug}, read the article against what it shows, and commit ${READ}.`,
+        message: `${why} Run pnpm help:read ${article.slug}, read the article against what it shows, then run pnpm help:stamp ${article.slug} and commit ${READ}.`,
       },
     ];
   });
@@ -33,3 +35,14 @@ export function checkReading(help: Help): readonly Problem[] {
     }));
   return [...unread, ...gone];
 }
+
+/** What is not there any more is told by checks/names.ts, which says what to do about it. */
+const isMissing = (
+  { item, now }: Change,
+  article: Article,
+  help: Help,
+): boolean =>
+  now === "" ||
+  goneVectors(article, help).some((watched) =>
+    `${item}/`.startsWith(`${vectorItem(watched)}/`),
+  );

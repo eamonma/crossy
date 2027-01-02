@@ -39,7 +39,7 @@ write is the sign to go back to the screen.
 5. Do the steps on each device you wrote them for. If you could not, say so when you hand over.
 6. Somebody other than the writer reads it last, with the reader's screen and trouble and nothing else. An
    agent asks for a fresh one. No check can tell whether this was done, so say in the pull request who the reader was.
-7. `pnpm help:read <article>`, then `pnpm help:check`.
+7. `pnpm help:stamp <article>`, then `pnpm help:check`.
 
 Words that only hold a place have `standIn: true`, which keeps the help closed.
 
@@ -55,12 +55,14 @@ this", a picture.
 
 ## Read one again
 
-`unread` means that something the article rests on has changed. `pnpm help:read <article>` shows what, as it was
-and as it is, beside the sentences that quote it, and stamps the article.
+`unread` means that something the article rests on has changed. `pnpm help:read <article>` shows what, and each
+sentence that quotes it with the old words and with the new. It changes no file.
 
-The stamp says that somebody has read the article. So read the whole article, not only those sentences, and try the
-steps that the change touches. A vector file that changed is shown by the command it prints. Change what is no
-longer so before you commit the stamp. If the change could not have made the article wrong, and this keeps
-happening, the article watches too much: make `watches` smaller.
+Read the whole article, not only those sentences, and try the steps that the change touches. A vector file that
+changed is shown by the command it prints. Change what is no longer so.
+
+Then `pnpm help:stamp <article>` says that somebody has read the article. It refuses while a name is missing. If
+the change could not have made the article wrong, and this keeps happening, the article watches too much: make
+`watches` smaller.
 
 Never stamp in order to get a build green.
