@@ -702,23 +702,19 @@ describe("A11 to A15 being asked", () => {
   const small = () =>
     document.querySelector<HTMLButtonElement>("[data-ask-small]");
 
-  it("A14, A25: a notice marks the clue and says so, whole until the board is touched after 5 seconds; no cursor moves and a key types", async () => {
+  it("A14, A25, A27: a notice marks the clue and says so, whole until the board is touched; no cursor moves and a key types", async () => {
     await open();
     await notice("mara", 4, "across");
     expect(marked()).toHaveLength(1);
     expect(line()!.textContent).toContain("Mara asked you about 4 Across");
     expect(cursor()).toBeNull();
-    await type("q");
-    expect(frames).toContainEqual(
-      expect.objectContaining({ type: "placeLetter", cell: 0, value: "Q" }),
-    );
     await wait(60_000);
     expect(line()).not.toBeNull();
     await type("Shift");
     expect(line()).not.toBeNull();
-    await type("r");
+    await type("q");
     expect(frames).toContainEqual(
-      expect.objectContaining({ type: "placeLetter", cell: 1, value: "R" }),
+      expect.objectContaining({ type: "placeLetter", cell: 0, value: "Q" }),
     );
     expect(line()).toBeNull();
     expect(small()!.textContent).toContain("4A");
@@ -731,7 +727,6 @@ describe("A11 to A15 being asked", () => {
   it("A25: pressing the small one opens the line and moves no cursor, and a press on the board shrinks it", async () => {
     await open();
     await notice("mara", 4, "across");
-    await wait(5000);
     await type("q");
     frames.length = 0;
     await click(small()!);
@@ -751,7 +746,6 @@ describe("A11 to A15 being asked", () => {
     await open({ letters: { 7: "A", 8: "B" } });
     await notice("mara", 4, "across");
     await notice("mara", 7, "across");
-    await wait(5000);
     await type("q");
     expect(small()!.textContent).toContain("7A+1");
     await click(row("7 Across"));
