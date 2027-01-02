@@ -190,7 +190,8 @@ An ask that was waiting when the room opened has its mark, and no line.
   `asking.dismiss.undo`, for 8 seconds, and for as long as a pointer or the focus is on it. Undo brings
   everything back as it was. The cursor, the focus and the keys are left alone. In the phone apps the note itself
   says it on home, each with its own Undo. In a room whoever pressed the × wants to read the clue, so the clue can
-  be read at once: in the phone apps the line is not there, and Undo alone is small at the end of the clue bar.
+  be read at once: in the phone apps the line is not there, and Undo alone is small at the end of the clue bar. On the
+  website it is a toast over the reactions, where the line stood, so over no clue, no letter and no key.
   VoiceOver and TalkBack say the line, and the small Undo says what it is of.
 - **When the server hears.** Once that time is over, or at once when the line is put away, the room is left, or the
   app or the page goes out of sight, since it may not be back. The app sends `POST /games/{id}/asks/dismissed` for
