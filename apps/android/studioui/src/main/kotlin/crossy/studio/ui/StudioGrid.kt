@@ -128,7 +128,7 @@ internal class GridLetters(paint: StudioPaint) {
 
 private fun DrawScope.drawStudioGrid(picture: GridPicture, paint: StudioPaint, camera: GridCamera, letters: GridLetters, stroke: BlackStroke?) {
     // A stroke is drawn as it goes, and is the puzzle's once the finger lifts.
-    val blocks = if (stroke == null) picture.blocks else if (stroke.adding) picture.blocks + stroke.squares else picture.blocks - stroke.squares.toSet()
+    val blocks = if (stroke == null) picture.blocks else if (stroke.adding) picture.blocks + stroke.shown else picture.blocks - stroke.shown
     val puzzle = picture.puzzle
     val cols = picture.cols
     val side = GridModule.UNIT * camera.scale * density

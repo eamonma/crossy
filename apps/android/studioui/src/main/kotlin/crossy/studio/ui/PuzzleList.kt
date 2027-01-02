@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
@@ -57,7 +58,7 @@ import kotlinx.coroutines.launch
 /** The Studio's first page: the puzzles a maker has on this phone and in their account. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun PuzzleList(home: StudioHome, paint: StudioPaint, onPuzzle: (String) -> Unit, onBack: () -> Unit) {
+internal fun PuzzleList(home: StudioHome, paint: StudioPaint, onPuzzle: (String) -> Unit, onDeleted: () -> Unit, onBack: () -> Unit) {
     val listing by home.listing.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val snacks = remember { SnackbarHostState() }
@@ -94,9 +95,7 @@ internal fun PuzzleList(home: StudioHome, paint: StudioPaint, onPuzzle: (String)
                 Text(Copy.studio.list.new, Modifier.padding(start = 12.dp))
             }
         },
-        snackbarHost = {
-            SnackbarHost(snacks, Modifier.padding(bottom = 10.dp)) { Snackbar(it, containerColor = paint.ink, contentColor = paint.canvas, actionColor = paint.canvas) }
-        },
+        snackbarHost = { Snacks(snacks, paint) },
         containerColor = paint.canvas,
     ) { inside ->
         PullToRefreshBox(
@@ -116,6 +115,12 @@ internal fun PuzzleList(home: StudioHome, paint: StudioPaint, onPuzzle: (String)
                         puzzle, paint, { onPuzzle(puzzle.id) }, { delete(puzzle) },
                         { scope.launch { say(home.saveToAccount(puzzle.id)) } },
                     )
+                }
+                if (listing.deleted.isNotEmpty()) item(key = "deleted") {
+                    PanelRow(Copy.studio.trash.title, paint, onClick = onDeleted) {
+                        Text("${listing.deleted.size}", color = paint.quiet, fontSize = 15.sp)
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, Modifier.padding(start = 6.dp), tint = paint.quiet)
+                    }
                 }
                 if (listing.kept.isNotEmpty() && !listing.isKeeping) {
                     item { Text(Copy.studio.list.kept, Modifier.padding(16.dp), color = paint.quiet, fontSize = 14.sp) }
@@ -142,14 +147,14 @@ internal fun PuzzleList(home: StudioHome, paint: StudioPaint, onPuzzle: (String)
 /** The last row can be scrolled clear of the button that stands over the list. */
 private val UNDER_BUTTON = 96.dp
 
-private val ListTrouble.words: String
+internal val ListTrouble.words: String
     get() = when (this) {
         ListTrouble.UNREACHABLE -> Copy.studio.list.unreachable
         ListTrouble.FULL -> Copy.studio.list.full
         ListTrouble.FAILED -> Copy.studio.list.failed
     }
 
-private val ShownPuzzle.title: String get() = summary.title.ifEmpty { Copy.studio.list.untitled }
+internal val ShownPuzzle.title: String get() = summary.title.ifEmpty { Copy.studio.list.untitled }
 
 @Composable
 private fun PuzzleRow(puzzle: ShownPuzzle, paint: StudioPaint, onOpen: () -> Unit, onDelete: () -> Unit, onSave: () -> Unit) {
@@ -158,13 +163,8 @@ private fun PuzzleRow(puzzle: ShownPuzzle, paint: StudioPaint, onOpen: () -> Uni
         Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(start = 16.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Silhouette(puzzle.summary.mask(), puzzle.summary.rows, puzzle.summary.cols, paint.ground, Modifier.size(56.dp).clearAndSetSemantics {})
-        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-            Text(puzzle.title, color = paint.ink, fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(puzzle.summary.size, color = paint.quiet, fontSize = 14.sp)
-            val note = if (puzzle.canSaveToAccount || puzzle.isGoneFromAccount) Copy.studio.list.goneFromAccount else Copy.studio.list.published.takeIf { puzzle.isPublished }
-            if (note != null) Text(note, color = paint.quiet, fontSize = 14.sp)
-        }
+        val isAway = puzzle.canSaveToAccount || puzzle.isGoneFromAccount
+        PuzzleFace(puzzle, paint, Modifier.weight(1f), if (isAway) Copy.studio.list.goneFromAccount else Copy.studio.list.published.takeIf { puzzle.isPublished })
         Box {
             IconButton({ hasMenu = true }) { Icon(Icons.Filled.MoreVert, Copy.studio.list.options(puzzle.title), tint = paint.quiet) }
             DropdownMenu(hasMenu, { hasMenu = false }) {
@@ -177,6 +177,25 @@ private fun PuzzleRow(puzzle: ShownPuzzle, paint: StudioPaint, onOpen: () -> Uni
             }
         }
     }
+}
+
+/** A puzzle by its black squares, its title, its size, and one thing to know of it. */
+@Composable
+internal fun PuzzleFace(puzzle: ShownPuzzle, paint: StudioPaint, modifier: Modifier, note: String?) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Silhouette(puzzle.summary.mask(), puzzle.summary.rows, puzzle.summary.cols, paint.ground, Modifier.size(56.dp).clearAndSetSemantics {})
+        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+            Text(puzzle.title, color = paint.ink, fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(puzzle.summary.size, color = paint.quiet, fontSize = 14.sp)
+            if (note != null) Text(note, color = paint.quiet, fontSize = 14.sp)
+        }
+    }
+}
+
+/** What just happened, in the app's own ink. It stands clear of the button under it. */
+@Composable
+internal fun Snacks(snacks: SnackbarHostState, paint: StudioPaint) = SnackbarHost(snacks, Modifier.padding(bottom = 10.dp)) {
+    Snackbar(it, containerColor = paint.ink, contentColor = paint.canvas, actionColor = paint.canvas)
 }
 
 /** As a room's card draws one: a row of text for each row, with # for a black square. */

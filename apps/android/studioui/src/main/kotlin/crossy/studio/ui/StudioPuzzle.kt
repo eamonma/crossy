@@ -52,6 +52,11 @@ class StudioPuzzle internal constructor(
     /** A clue is being written: its field has the keyboard. */
     val isWriting: StateFlow<Boolean> = writing.asStateFlow()
 
+    private val listing = MutableStateFlow(false)
+
+    /** Every word that fits is on screen, and not only the first of them. */
+    val showsWords: StateFlow<Boolean> = listing.asStateFlow()
+
     private val puzzle: DeskPuzzle? get() = desk.state.value.puzzle
     private val entry: DeskPuzzle.Entry? get() = desk.state.value.run { place?.entry?.let { puzzle?.entries?.getOrNull(it) } }
 
@@ -79,6 +84,9 @@ class StudioPuzzle internal constructor(
     }
 
     fun run(command: String) = press(DeskPress.command(command))
+
+    /** After the program could not be had: any press asks for it, and this one changes nothing. */
+    fun startAgain() = listWords()
 
     /** As `press`. What was refused, in words; null when it was done, or there is no desk to ask, which the state says. */
     suspend fun pressed(press: DeskPress): String? = try {
@@ -140,6 +148,7 @@ class StudioPuzzle internal constructor(
         letGo()
         shownStep.value = next
         writing.value = false
+        listing.value = false
         keepPlace()
         look()
         // Clues opens on a clue to write, unless one is in hand.
@@ -164,6 +173,15 @@ class StudioPuzzle internal constructor(
         writing.value = isOn
     }
 
+    fun showWords(isOn: Boolean) {
+        listing.value = isOn
+        listWords()
+    }
+
+    private fun listWords() = desk.press(
+        DeskPress.listWords(limit = if (step.value != DeskStep.FILL) null else if (listing.value) ALL_WORDS else WORDS),
+    )
+
     /** The keyboard's Next: the next entry with no clue, or the keyboard goes when there is none. */
     suspend fun writeNext() {
         if (pressed(DeskPress.nextClue()) != null) writing.value = false
@@ -181,13 +199,13 @@ class StudioPuzzle internal constructor(
         desk.shows = setOfNotNull(DeskPart.PUZZLE, DeskPart.PLACE, DeskPart.HAND, DeskPart.SAYS, DeskPart.AUTOFILL, own)
         desk.watches = ALWAYS + OWN[now].orEmpty()
         desk.fills = now == DeskStep.THEME || now == DeskStep.FILL
-        desk.press(DeskPress.listWords(limit = WORDS.takeIf { now == DeskStep.FILL }))
+        listWords()
     }
 
     /** A command wants this on screen. */
     internal fun show(panel: String, isField: Boolean) {
         go(if (panel == "fill") DeskStep.FILL else DeskStep.CLUES)
-        if (isField && panel != "fill") writing.value = true
+        if (panel == "fill") showWords(true) else if (isField) writing.value = true
     }
 
     // MARK: Keeping it
@@ -220,8 +238,9 @@ class StudioPuzzle internal constructor(
     }
 
     private companion object {
-        /** As many words as anybody reads through. */
+        /** As many words as anybody looks through in a row, and in a list. */
         const val WORDS = 40
+        const val ALL_WORDS = 200
 
         /** Two presses this close, in milliseconds, are one of their own. */
         const val TWICE = 420L

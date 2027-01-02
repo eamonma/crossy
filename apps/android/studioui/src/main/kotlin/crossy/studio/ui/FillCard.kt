@@ -3,6 +3,7 @@ package crossy.studio.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,12 +12,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
@@ -63,7 +67,7 @@ private val DeskState.face: Face
             place?.rebus != null -> Face.REBUS
             place?.tool == DeskPlace.Tool.BLACK_SQUARES -> Face.BLACK
             place?.area != null || place?.selecting == true -> Face.AREA
-            run?.hasLetters == true && accepts -> Face.ENDED
+            run?.hasEnded == true && (accepts || "autofill.longer" in commands || hasFixes) -> Face.ENDED
             else -> Face.ENTRY
         }
     }
@@ -72,6 +76,8 @@ private val DeskState.face: Face
 @Composable
 internal fun FillCard(
     state: DeskState, said: Said?, layout: StudioLayout, paint: StudioPaint, onAsk: suspend (List<String>) -> List<DeskCommand>, onPress: (DeskPress) -> Unit,
+    /** Null: every word is on screen already. */
+    onWords: (() -> Unit)?,
 ) {
     val face = state.face
     val onRun = { id: String -> onPress(DeskPress.command(id)) }
@@ -84,7 +90,7 @@ internal fun FillCard(
                     face == Face.REBUS -> PanelHead(Copy.studioControls.rebus, paint, letters = state.place?.rebus, isOneLine = true)
                     face == Face.BLACK -> BlackHead(state, paint)
                     face == Face.AREA -> AreaHead(state, paint)
-                    else -> EntryHead(state, paint)
+                    else -> EntryHead(state, paint, onWords)
                 }
             }
             // It keeps its place whatever is said.
@@ -100,10 +106,7 @@ internal fun FillCard(
                 Face.REBUS -> Line(Copy.studioPhone.rebus.body, paint.quiet, Modifier.padding(horizontal = 14.dp))
                 Face.BLACK -> BlackRow(state, paint, onPress)
                 Face.AREA -> AreaRow(state, paint, onAsk, onRun)
-                Face.ENDED -> Buttons {
-                    CommandButton(state.commands["fill.acceptAll"], paint, onRun, isFilled = true)
-                    CommandButton(state.commands["fill.clearAll"], paint, onRun)
-                }
+                Face.ENDED -> EndedRow(state, paint, onRun, onWords)
                 Face.ENTRY -> WordsThatFit(state, paint, onPress)
             }
         }
@@ -115,15 +118,11 @@ private val CARD = RoundedCornerShape(14.dp)
 private fun Line(text: String, color: Color, modifier: Modifier = Modifier) =
     Text(text, modifier, color = color, fontSize = 14.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
 
-@Composable
-private fun Buttons(content: @Composable () -> Unit) =
-    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { content() }
-
 /** What autofill is doing, or what the grid is asked for. */
 private val DeskState.standing: DeskSaying? get() = says.firstOrNull { it.kind == DeskSaying.Kind.NOW && it.way != null }
 
-/** It ended, its letters are in, and the grid is as it left it. */
-private val DeskAutofill.Run.hasLetters: Boolean get() = status == DeskAutofill.Run.Status.ENDED && placed && !stale
+/** Its letters are in, if it had any, and the grid is as it left it. */
+private val DeskAutofill.Run.hasEnded: Boolean get() = status == DeskAutofill.Run.Status.ENDED && placed && !stale
 
 @Composable
 private fun Progress(progress: DeskAutofill.Progress, paint: StudioPaint) {
@@ -132,10 +131,30 @@ private fun Progress(progress: DeskAutofill.Progress, paint: StudioPaint) {
     else LinearProgressIndicator({ progress.filled.toFloat() / progress.entries }, bar, color = paint.ink, trackColor = paint.crossing)
 }
 
+/** How it ended is said over this, and here is everything there is to do about that. */
+@Composable
+private fun EndedRow(state: DeskState, paint: StudioPaint, onRun: (String) -> Unit, onWords: (() -> Unit)?) {
+    val accepts = state.commands["fill.acceptAll"]?.takeIf { it.reason == null }
+    val longer = state.commands["autofill.longer"]
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp),
+        Alignment.CenterVertically,
+    ) {
+        if (accepts != null) {
+            CommandButton(accepts, paint, onRun, isFilled = true)
+            CommandButton(state.commands["fill.clearAll"], paint, onRun)
+        }
+        CommandButton(longer, paint, onRun, isFilled = accepts == null)
+        if (state.hasFixes && onWords != null) {
+            StudioButton(Copy.studioWords.fill.fixes.title, paint, isFilled = accepts == null && longer == null, onClick = onWords)
+        }
+    }
+}
+
 // MARK: An entry
 
 @Composable
-private fun EntryHead(state: DeskState, paint: StudioPaint) {
+private fun EntryHead(state: DeskState, paint: StudioPaint, onWords: (() -> Unit)?) {
     val entry = state.entry ?: return PanelHead(Copy.studioPhone.noEntry, paint, isOneLine = true)
     val fits = state.words?.takeIf { it.entry == state.place?.entry }?.heading
     val isStuck = state.autofill?.survey?.words?.getOrNull(state.place?.entry ?: -1) == 0
@@ -144,7 +163,11 @@ private fun EntryHead(state: DeskState, paint: StudioPaint) {
         entry.letters != null && entry.squares.any { it in state.puzzle!!.suggested } -> Copy.studioWords.fill.word.suggested
         else -> fits ?: Copy.studioWords.entry.length(entry.squares.size)
     }
-    PanelHead(entry.name, paint, letters = entry.letters ?: entry.pattern, fact = fact, isTrouble = isStuck, isOneLine = true)
+    val opens = if (onWords == null) Modifier else Modifier.clickable(onClickLabel = Copy.studioWords.fill.wordsLabel(entry.name), onClick = onWords)
+    Row(opens, verticalAlignment = Alignment.CenterVertically) {
+        PanelHead(entry.name, paint, Modifier.weight(1f), letters = entry.letters ?: entry.pattern, fact = fact, isTrouble = isStuck, isOneLine = true)
+        if (onWords != null) Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, Modifier.size(20.dp), tint = if (isStuck) paint.trouble else paint.quiet)
+    }
 }
 
 /**
@@ -153,6 +176,12 @@ private fun EntryHead(state: DeskState, paint: StudioPaint) {
  */
 @Composable
 private fun WordsThatFit(state: DeskState, paint: StudioPaint, onPress: (DeskPress) -> Unit) {
+    if (state.autofill?.words?.status == DeskAutofill.Words.Status.FAILED) {
+        return Row(Modifier.padding(start = 14.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Line(Copy.studioPhone.words.failed, paint.ink, Modifier.weight(1f))
+            TextButton({ onPress(DeskPress.retryWords()) }) { Text(Copy.studioWords.list.retry, color = paint.attention) }
+        }
+    }
     val words = state.words?.takeIf { it.entry == state.place?.entry }
     val here = state.entry?.letters
     val good = words?.list.orEmpty().filter { it.works != DeskWords.Works.NO && it.word != here }
