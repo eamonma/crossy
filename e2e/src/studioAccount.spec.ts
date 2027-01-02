@@ -124,7 +124,7 @@ async function openOnBoth(): Promise<[Page, Page, string]> {
   const pages = await Promise.all([open(here, id), open(there, id)]);
   for (const page of pages) {
     await expect(letters(page)).toHaveText("HELLO");
-    await says(page, "Saved");
+    await says(page, "Saved in your account");
   }
   return [...pages, id];
 }
@@ -144,7 +144,7 @@ test("a puzzle made on one device opens on the other, letters and clue included"
     .poll(async () => (made = await (await ask(id)).text()))
     .toContain("A greeting");
   expect(rowsOf(JSON.parse(made) as Saved)).toBe(HELLO);
-  await says(page, "Saved");
+  await says(page, "Saved in your account");
 
   const other = await there.newPage();
   await other.goto(`${harness.webUrl}/studio`);
@@ -171,7 +171,7 @@ test("two devices that change different entries end with both changes", async ()
   await comeBack(one);
   await expect(letters(one)).toHaveText("HOWDYWORLD");
   for (const page of [one, two]) {
-    await says(page, "Saved");
+    await says(page, "Saved in your account");
     await page.close();
   }
 });

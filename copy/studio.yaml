@@ -144,7 +144,7 @@ messages:
     platforms: [web]
     note: Under that heading.
   studio.storage.full:
-    text: This device is out of space, so the puzzle isn't saved. Free some space, then try again.
+    text: There's no space to save the puzzle on this device. Free some space, then try again.
     note: Shown when a save fails for want of space.
   studio.storage.retry:
     text: Try again
@@ -261,22 +261,30 @@ messages:
     inProgress: true
     note: Spoken while a puzzle opens, and shown in the grid's place once that takes more than a few seconds.
   studio.editor.saved:
-    text: Saved
+    text: Saved in your account
     platforms: [web]
-    note: Beside the title once the last change is saved, in the person's account if they keep puzzles there.
+    note: Under the title once the person's account has the last change.
+  studio.editor.savedShort:
+    text: In your account
+    platforms: [web]
+    note: The same, where the bar has no room for it.
   studio.editor.saving:
     text: Saving…
     inProgress: true
     platforms: [web]
-    note: Beside the title while a change is being saved.
+    note: Under the title while a change is being saved.
   studio.editor.savedHere:
-    text: Saved on this device
+    text: Saved in this browser only
     platforms: [web]
-    note: Beside the title, in place of Saved, when the change is on this device and not in the person's account.
+    note: Under the title when the last change is in this browser and not in the person's account, so another browser or device does not show it.
+  studio.editor.savedHereShort:
+    text: This browser only
+    platforms: [web]
+    note: The same, where the bar has no room for it.
   studio.editor.notSaved:
     text: Not saved
     platforms: [web]
-    note: Beside the title when the last change could not be saved.
+    note: Under the title when the last change could not be saved.
   studio.editor.publishLeft:
     text: This puzzle isn't ready to publish.
     platforms: [web]
@@ -386,6 +394,10 @@ messages:
   studio.account.save:
     text: Save to your account
     note: Button and menu item that puts a puzzle that is on this device only in the person's account too.
+  studio.account.outside:
+    text: This puzzle isn't in your account.
+    platforms: [web]
+    note: A line over the grid of a puzzle that was made before the person kept puzzles in their account. The button beside it is Save to your account.
   studio.account.clash:
     text: This puzzle was also changed on another device. That copy is saved as a version.
     note: A line over the grid when two devices changed the same part. What is on screen stays, and the other copy is kept.

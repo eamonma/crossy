@@ -235,10 +235,10 @@ export const studio = {
       body: "Private windows and some privacy settings turn saving off. Open the Studio in a regular window.",
     },
     /**
-     * This device is out of space, so the puzzle isn't saved. Free some space, then try again.
+     * There's no space to save the puzzle on this device. Free some space, then try again.
      * Note: Shown when a save fails for want of space.
      */
-    full: "This device is out of space, so the puzzle isn’t saved. Free some space, then try again.",
+    full: "There’s no space to save the puzzle on this device. Free some space, then try again.",
     /**
      * Try again
      * Note: Button beside a message that something was not saved or not read.
@@ -410,23 +410,33 @@ export const studio = {
      */
     loading: "Opening the puzzle…",
     /**
-     * Saved
-     * Note: Beside the title once the last change is saved, in the person's account if they keep puzzles there.
+     * Saved in your account
+     * Note: Under the title once the person's account has the last change.
      */
-    saved: "Saved",
+    saved: "Saved in your account",
+    /**
+     * In your account
+     * Note: The same, where the bar has no room for it.
+     */
+    savedShort: "In your account",
     /**
      * Saving…
-     * Note: Beside the title while a change is being saved.
+     * Note: Under the title while a change is being saved.
      */
     saving: "Saving…",
     /**
-     * Saved on this device
-     * Note: Beside the title, in place of Saved, when the change is on this device and not in the person's account.
+     * Saved in this browser only
+     * Note: Under the title when the last change is in this browser and not in the person's account, so another browser or device does not show it.
      */
-    savedHere: "Saved on this device",
+    savedHere: "Saved in this browser only",
+    /**
+     * This browser only
+     * Note: The same, where the bar has no room for it.
+     */
+    savedHereShort: "This browser only",
     /**
      * Not saved
-     * Note: Beside the title when the last change could not be saved.
+     * Note: Under the title when the last change could not be saved.
      */
     notSaved: "Not saved",
     /**
@@ -579,6 +589,11 @@ export const studio = {
      * Note: Button and menu item that puts a puzzle that is on this device only in the person's account too.
      */
     save: "Save to your account",
+    /**
+     * This puzzle isn't in your account.
+     * Note: A line over the grid of a puzzle that was made before the person kept puzzles in their account. The button beside it is Save to your account.
+     */
+    outside: "This puzzle isn’t in your account.",
     /**
      * This puzzle was also changed on another device. That copy is saved as a version.
      * Note: A line over the grid when two devices changed the same part. What is on screen stays, and the other copy is kept.

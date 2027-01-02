@@ -656,9 +656,14 @@ opens the Studio in that browser, until a maker with the feature presses "Save t
 is theirs alone from then on. Signing out deletes nothing. Whether anything is sent is decided in one
 place, `apps/web/src/studio/account/session.ts`.
 
-**What the maker reads.** "Saved" means the account has it, for a maker whose puzzles go there.
-Work that is on this device only says so. A deleted puzzle can be restored for 30 days. A browser
-with no room, or none at all, says so where the maker is looking.
+**What the maker reads.** The line under the title says where the last change is, and nothing until
+that is known: "Saved in your account" once the account has it, even if the browser had no room;
+"Saved in this browser only" when it is on the device and not in the account, for whatever reason;
+"Saving…" on the way to either; "Not saved" when neither has it. Where the maker can do something
+about a puzzle that is in the browser only, a line over the grid has the button: save it to the
+account, sign in, restore it. Changes made offline go by themselves, so they have none. A deleted
+puzzle can be restored for 30 days. A browser with no room, or none at all, says so where the maker is
+looking.
 
 **Noticing a change made elsewhere.** A conditional `GET` when the tab regains focus and every
 30 seconds while open. There is no push channel.

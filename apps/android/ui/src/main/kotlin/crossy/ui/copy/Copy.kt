@@ -7873,7 +7873,7 @@ object Copy {
 
         object storage {
             /**
-             * This device is out of space, so the puzzle isn't saved. Free some space, then try again.
+             * There's no space to save the puzzle on this device. Free some space, then try again.
              * Note: Shown when a save fails for want of space.
              */
             val full: String get() = CopyRuntime.string(R.string.studio_storage_full)
