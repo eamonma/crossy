@@ -727,6 +727,10 @@ function startsAWord(text: string, term: string): boolean {
   return false;
 }
 
+/** "A square with something in it." A verb and it, as in "We solved it.", is plain English and fine. */
+const ENDS_LOOSELY =
+  /\b(in|on|for|with|to|from|about|of|at|into|under|over) it[.?…:]["”’)]*(\s|$)/i;
+
 /** The house rules (docs/design/copy-catalog.md, "Lint"), on literal text only. */
 function houseRules(
   parts: readonly Part[],
@@ -746,6 +750,12 @@ function houseRules(
   }
   if (any((s) => /(^|[.?…]\s)It(['’]s)?\s/.test(s))) {
     report("loose-it", "no sentence opens with It; name the thing");
+  }
+  if (any((s) => ENDS_LOOSELY.test(s))) {
+    report(
+      "ends-in-it",
+      "no sentence trails off in words such as in it or on it; use the exact word",
+    );
   }
   if (any((s) => /\b(it|them)$/i.test(s))) {
     report("label-it", "a label is read alone; name the thing, not it or them");

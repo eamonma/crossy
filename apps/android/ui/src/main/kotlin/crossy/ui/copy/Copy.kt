@@ -6106,7 +6106,7 @@ object Copy {
             val howToSend: String get() = CopyRuntime.string(R.string.settings_reactions_how_to_send)
 
             /**
-             * Tap an emoji to replace it.
+             * Tap an emoji to choose another.
              * Note: Instruction above the five emoji. Choosing one opens the picker that replaces it.
              */
             val editInstruction: String get() = CopyRuntime.string(R.string.settings_reactions_edit_instruction)

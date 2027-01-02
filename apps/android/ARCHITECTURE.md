@@ -246,13 +246,15 @@ is what lets token twins be snapshot-tested against the iOS/web values headlessl
 
 `RoomScreen` says where a room's features stand, and no more. Each feature has an owner in a file of its own. It is
 given what it needs by name, has all of the feature's state, decides, and can be driven in a test with no screen. One
-layer reads the owner and draws. Two are out so far: the check vote (`vote/RoomVote.kt`, which `rememberRoomVote` ties to
-the screen's life, and `VoteLayer`) and reactions (`RoomReactions.kt`, with the fan in `VerbRow` and the stickers in
-`ReactionStickerLayer`).
+layer reads the owner and draws. Three are out so far: the check vote (`vote/RoomVote.kt`, which `rememberRoomVote` ties to
+the screen's life, and `VoteLayer`), reactions (`RoomReactions.kt`, with the fan in `VerbRow` and the stickers in
+`ReactionStickerLayer`) and calls to the room (`RoomFlare.kt` and `FlareLayer.kt`, with the key in `VerbRow`).
 
 What else in the room cares about a feature reads a small value the owner publishes (`RoomVote.marks` for the board,
-`RoomVote.turn` for the keyboard). Who has the clue bar's words is decided in `DynamicClueBar`. A callback of the store
-that only one can listen to has one owner: the vote's five are set in `RoomVote.listen` and nowhere else.
+`RoomVote.turn` for the keyboard, `RoomFlare.motion` for how far the board steps back). Who has the clue bar's words is
+decided in `DynamicClueBar`. Somebody else's call and an ask are in the room's own bar, and the ask waits while a call
+stands (`RoomFlare.isStanding`). A callback of the store that only one can listen to has one owner: the vote's five are
+set in `RoomVote.listen` and nowhere else.
 
 `scripts/room-screen-lines.mjs` has the number of lines `RoomScreen.kt` may have. It only goes down.
 
