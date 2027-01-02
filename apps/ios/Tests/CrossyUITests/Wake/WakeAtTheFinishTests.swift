@@ -67,7 +67,7 @@
             rig.close()
         }
 
-        /// He goes, and nothing but one of the two is ever seen in his square.
+        /// He settles into his cell, whose empty frame shows through him as he goes, and the bisque never does.
         private func settles(_ rig: LiveFinishRig, _ his: Int, _ other: Int, _ at: Date) async throws {
             await rig.until("his eyes are closed") { rig.square(his).light < 0.02 }
             var lightest = 0.0
@@ -77,7 +77,7 @@
             }
             let (mine, theirs) = (rig.square(his), rig.square(other))
             XCTAssertEqual(mine.mean, theirs.mean, accuracy: 0.02)
-            XCTAssertLessThan(lightest, max(theirs.mean, 0.2) + 0.05, "a jump")
+            XCTAssertLessThan(lightest, 0.4, "bisque is 0.8")
         }
 
         /// He sleeps, so his square is in the board's own wave.
@@ -91,6 +91,25 @@
                 await rig.frame()
             }
             rig.close()
+        }
+
+        // MARK: Stills
+
+        func test_pictures() async throws {
+            guard let dir = ProcessInfo.processInfo.environment["WAKE_STILLS"] else { throw XCTSkip("WAKE_STILLS") }
+            try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+            for isNight in [false, true] {
+                for (name, hasTitles, screens) in [("titles", true, 0), ("plain", false, 0), ("tv", true, 1)] {
+                    let rig = LiveFinishRig(hasEnding: false, screens: screens, hasTitles: hasTitles, isNight: isNight)
+                    let (_, _, at) = try await solved(rig)
+                    for moment in [0.12, 0.6, 1.2, 2.6, 3.5, 3.8, 5, 7.1, 7.75, 8.6] {
+                        await rig.until("\(moment)") { self.since(at) >= moment }
+                        let file = "\(dir)/\(name)-\(isNight ? "night" : "day")-\(moment).png"
+                        try rig.still(scale: 2).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: file))
+                    }
+                    rig.close()
+                }
+            }
         }
 
         func test_aRoomOpenedFinishedHasHimAsleep_INV3() async throws {

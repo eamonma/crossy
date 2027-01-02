@@ -16,6 +16,8 @@ struct FinishedPageLayer: View {
     let me: String?
     let cursor: Int
     let reactions: RoomReactions
+    /// Crosstopher, who is on the page's board at a finish.
+    let wake: FinishWakeModel
     /// What its people are offered.
     let next: [any FinishRow]
     let around: AroundModel
@@ -61,7 +63,8 @@ struct FinishedPageLayer: View {
             // A later joiner's finished board wears its solvers' colours, as the share card does.
             owners: answers.owners,
             personalities: answers.personalities, me: me,
-            finishedAt: store.completedAt.flatMap(AmbientClock.parse), next: next, around: aroundBoard)
+            finishedAt: store.completedAt.flatMap(AmbientClock.parse), next: next, around: aroundBoard,
+            wake: wake)
         .onPreferenceChange(EndgameOpenWordKey.self) { word in says { $0.said.openWord = word } }
         .onPreferenceChange(EndgameReplayClockKey.self) { replay in says { $0.replay.now = replay } }
         .onPreferenceChange(EndgameBoardAtRestKey.self) { rests in says { $0.said.isStill = rests } }

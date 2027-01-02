@@ -31,8 +31,8 @@ final class WakeListensTests: XCTestCase {
         }
     }
 
-    private func board(_ puzzle: GridPuzzle? = nil, isStill: Bool = false) -> WakeBoard {
-        WakeBoard(puzzle: puzzle ?? self.puzzle, game: nil, isStill: isStill)
+    private func board(_ puzzle: GridPuzzle? = nil, isStill: Bool = false, hasPage: Bool = false) -> WakeBoard {
+        WakeBoard(puzzle: puzzle ?? self.puzzle, game: nil, isStill: isStill, hasPage: hasPage)
     }
 
     func testLettersThatLand_bringTheGlance_onTheBoardTheRoomHasNow() {
@@ -62,5 +62,39 @@ final class WakeListensTests: XCTestCase {
         let missed = FinishWakeModel()
         missed.finished(by: GameStore().finalCell, on: board())
         XCTAssertNil(missed.shown)
+    }
+
+    // MARK: Whose board he is on
+
+    func testAGlanceIsTheRoomsBoards_andAFinishThePagesWhereThereIsOne_neverBoth() {
+        wake.listen(to: store, on: board(hasPage: true))
+        lands([0, 1, 2, 3, 5, 6, 7, 8, 9])
+        XCTAssertEqual(wake.onTheBoard?.kind, .milestone)
+        XCTAssertNil(wake.onThePage)
+        wake.finished(by: 3, on: board(hasPage: true))
+        XCTAssertEqual(wake.onThePage?.block, 4)
+        XCTAssertNil(wake.onTheBoard)
+
+        let alone = FinishWakeModel()
+        alone.finished(by: 3, on: board())
+        XCTAssertEqual(alone.onTheBoard?.block, 4)
+        XCTAssertNil(alone.onThePage)
+        XCTAssertNil(alone.square(at: alone.startedAt! + 2), "the page has none to leave alone")
+    }
+
+    /// From when he lifts out of it until he settles into it again.
+    func testHisSquareIsHisOwnWhileHeIsUp() throws {
+        wake.finished(by: 3, on: board(hasPage: true))
+        let from = try XCTUnwrap(wake.startedAt)
+        XCTAssertNil(wake.square(at: from))
+        for since in [0.06, 1, 7.2, 7.6] { XCTAssertEqual(wake.square(at: from + since), 4, "\(since)") }
+        XCTAssertNil(wake.square(at: from + 7.66))
+    }
+
+    func testABoardWithNoBlackSquareKeepsNoneOfThem() {
+        let open = FinishWakeModel()
+        open.finished(by: 3, on: board(GridPuzzle(rows: 3, cols: 5, blocks: []), hasPage: true))
+        XCTAssertNil(open.onThePage)
+        XCTAssertNil(open.square(at: Date.now.timeIntervalSinceReferenceDate + 1))
     }
 }

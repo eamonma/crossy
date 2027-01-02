@@ -10,6 +10,8 @@ struct WakeBoard: Equatable {
     let game: String?
     /// Less motion: he sleeps.
     let isStill: Bool
+    /// The room finishes on its finished page, and not on this board alone.
+    var hasPage = false
 }
 
 extension FinishWakeModel {
@@ -24,6 +26,7 @@ extension FinishWakeModel {
 
     /// The finish has begun on this phone. `lastLetter` is the square that did it, and none where a snapshot did.
     func finished(by lastLetter: Int?, on board: WakeBoard) {
+        finishesOnThePage = board.hasPage
         observeEdge(
             finalCell: lastLetter, reduceMotion: board.isStill, cols: board.puzzle.cols, blocks: board.puzzle.blocks)
     }
@@ -34,12 +37,13 @@ struct WakeListens: ViewModifier {
     let store: GameStore
     let puzzle: GridPuzzle
     let game: String?
+    let hasPage: Bool
     /// When this phone's finish began (INV-3), nil until it has.
     let finishedAt: TimeInterval?
     let lastLetter: Int?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var board: WakeBoard { WakeBoard(puzzle: puzzle, game: game, isStill: reduceMotion) }
+    private var board: WakeBoard { WakeBoard(puzzle: puzzle, game: game, isStill: reduceMotion, hasPage: hasPage) }
 
     func body(content: Content) -> some View {
         content

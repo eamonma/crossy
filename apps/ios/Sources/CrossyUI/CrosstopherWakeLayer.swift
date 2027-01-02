@@ -1,7 +1,8 @@
 // The finish wake on the board: the model the solve screen feeds at the live completion edge, and
-// the layer the grid draws it in. He is drawn over the board, never in it: a hit-inert layer on the
-// block's cell, through the grid camera's transform, so nothing the board does is touched and
-// nothing here can move the board. From a cell of 56 pt he is the rendered tile; below that, a flat
+// the layer the grid draws it in. A room with a finished page turns its board to bisque at the
+// finish, so there the page draws him, over that. He is drawn over the board, never in it: a
+// hit-inert layer on the block's cell, through the grid camera's transform, so nothing the board
+// does is touched and nothing here can move the board. From a cell of 56 pt he is the rendered tile; below that, a flat
 // face with drawn eyes. The iOS twin of apps/web/src/crosstopher/FinishWake.tsx and WakeMount.tsx.
 
 import CrossyDesign
@@ -50,6 +51,19 @@ public final class FinishWakeModel {
             return ShownWake(kind: .milestone, block: glance.block, gaze: glance.gaze)
         }
         return nil
+    }
+
+    /// A finish in a room that has a finished page is drawn there, over the bisque that covers the room's board.
+    var finishesOnThePage = false
+    /// Each of the two boards has its own of `shown`, and never both of them.
+    var onThePage: ShownWake? { finishesOnThePage && wake != nil ? shown : nil }
+    var onTheBoard: ShownWake? { onThePage == nil ? shown : nil }
+
+    /// The black square of the page that is him at `now` and nothing else, until he settles into it again.
+    func square(at now: TimeInterval) -> Int? {
+        guard let him = onThePage, let startedAt, FinishWakeBeats.lifted(elapsed: now - startedAt, kind: him.kind)
+        else { return nil }
+        return him.block
     }
 
     /// The live completion edge, with the finishing square and the board. Decides once per room:
@@ -182,6 +196,23 @@ struct FinishWakeLayer: View {
                     blinks: blinks)
             }
             .frame(width: size.width, height: size.height)
+        }
+    }
+}
+
+/// Him over the finished page's board, where he goes with the board as it steps back. The titles' stage comes over him.
+struct PageWakeLayer: View {
+    let wake: FinishWakeModel
+    let frame: EndgameTitlesFrame
+    let ground: GridGround
+    let around: AroundBoard?
+
+    var body: some View {
+        if let him = wake.onThePage, let startedAt = wake.startedAt {
+            FinishWakeLayer(wake: him, startedAt: startedAt, cols: frame.puzzle.cols, camera: frame.camera, ground: ground)
+                .frame(width: frame.viewport.width, height: frame.viewport.height)
+                .modifier(StepsBackWithBoard(around: around, camera: frame.camera, puzzle: frame.puzzle))
+                .offset(x: frame.viewport.minX, y: frame.viewport.minY)
         }
     }
 }

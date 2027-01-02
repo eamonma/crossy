@@ -516,8 +516,8 @@ public struct SolveScreen: View {
         .modifier(FlareListens(flare: flare, sight: flareSight))
         .modifier(
             WakeListens(
-                wake: finishWake, store: store, puzzle: puzzle, game: inviteCode, finishedAt: finish.beganAt,
-                lastLetter: finish.lastLetter))
+                wake: finishWake, store: store, puzzle: puzzle, game: inviteCode, hasPage: endgame != nil,
+                finishedAt: finish.beganAt, lastLetter: finish.lastLetter))
         .modifier(ReactionListens(reactions: reactions, puzzle: puzzle, sets: reactionSets))
         .modifier(
             AskListens(asking: asking, sight: askSight, avatars: avatarCache) {
@@ -1073,9 +1073,9 @@ public struct SolveScreen: View {
     private func finishedPage(layout: SolveLayout) -> some View {
         FinishedPageLayer(
             page: page, finish: finish, answers: answers, opened: finishedOpening, store: store, puzzle: puzzle, clues: clues,
-            me: me, cursor: model.selection.cell, reactions: reactions, next: atFinish.rows(crewFinish, finishSight),
-            around: around, aroundBoard: aroundOffered || around.isShown ? aroundBoard : nil, chrome: chrome, layout: layout,
-            ground: ground)
+            me: me, cursor: model.selection.cell, reactions: reactions, wake: finishWake,
+            next: atFinish.rows(crewFinish, finishSight), around: around,
+            aroundBoard: aroundOffered || around.isShown ? aroundBoard : nil, chrome: chrome, layout: layout, ground: ground)
     }
 
     // MARK: - What the finish offers (Crews/CrewsAtFinish.swift)

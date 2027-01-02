@@ -257,10 +257,11 @@
             ).boardFrame(rows: fixture.puzzle.rows, cols: fixture.puzzle.cols)
         }
 
-        func still() -> NSBitmapImageRep {
+        /// The whole screen, `scale` pixels to a point.
+        func still(scale: CGFloat = 1) -> NSBitmapImageRep {
             let size = FinishedRoomRig.Phone.proMax.size
             let image = NSBitmapImageRep(
-                bitmapDataPlanes: nil, pixelsWide: Int(size.width), pixelsHigh: Int(size.height), bitsPerSample: 8,
+                bitmapDataPlanes: nil, pixelsWide: Int(size.width * scale), pixelsHigh: Int(size.height * scale), bitsPerSample: 8,
                 samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0,
                 bitsPerPixel: 0)!
             image.size = size
