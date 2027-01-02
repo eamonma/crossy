@@ -38,8 +38,6 @@ export const BOARD_LAYERS = {
   conflictFlash: { tier: "never", at: ".conflict-flash" },
   // On its own layer over the page, on a finished board, and at a milestone (crosstopher/).
   crosstopher: { tier: "never", at: null },
-  // On a finished board only (MosaicSelectLayer.tsx).
-  wordLoupe: { tier: "never", at: null },
   linked: { tier: "asks", at: ground("xref") },
   calledWord: { tier: "asks", at: '[data-flare="on"] .cell-ground' },
   calledSquare: { tier: "asks", at: "[data-flare-initial]" },
@@ -54,6 +52,6 @@ export const BOARD_LAYERS = {
   sticker: { tier: "back", at: ".sticker-pop" },
   stickerCount: { tier: "back", at: ".sticker-count" },
   stickerBurst: { tier: "back", at: ".burst-particle" },
-  // The finished board's (ContributionMosaic.tsx), which this rule never meets.
+  // The finished board's (endgame/StageBoard.tsx), which this rule never meets.
   ownerColour: { tier: "back", at: null },
 } as const satisfies Record<string, BoardLayer>;

@@ -98,8 +98,10 @@ requires a fresh deliberate hold.
   question, chips, verbs), where the line about a call does, and the reactions are back on close. It had
   the clue's place above the grid until 2027-01-01, for up to 30 s, and on a tablet over its keys the
   clue was then nowhere (`design/solve/ASKING.md` A27). Nothing moves for it. A call to the room is gone
-  sooner and goes first, and an ask waits. In a narrow place the words round the asker's name go, and the
-  chips fold as they do on a phone.
+  sooner and goes first, and an ask waits. Where there is no
+  room for the whole row, here and in the phone's strip, it gets shorter by whole words before anything touches:
+  "wants to check", then the name alone, then the chips fold, then they go. Only a name too long for what is left
+  is cut, and both verbs are always whole.
 - **Web mobile, best effort**: a slim strip docked above the active-clue bar. Same
   store and copy; no further ceremony owed. Compromises land here, never on
   desktop — but the ballot verb is never unreachable: past a few electors the chips

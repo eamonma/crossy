@@ -100,7 +100,8 @@ is small at the bar's end for the rest of its time.
 
 **F11 The line.** A line outside the board, never over the board or the keys, says who and
 where: `room.flare.here` ("Mara is here"), the clue's short label (`solve.clueTag`, "12A"), and
-the clue's text cut to fit on one line. Its appearance moves no other element: no board, key
+the clue's text cut to fit on one line. The person comes first: where there is no room for all of it the clue's text
+goes before any of their name, and "is here" is never cut. Its appearance moves no other element: no board, key
 row or clue bar shifts to make room. It lives as long as the marks, whole or small (F10). On iOS this is people moving
 under Home Row's L3, not chrome (`design/solve/UX.md`).
 

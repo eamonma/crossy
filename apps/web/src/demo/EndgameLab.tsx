@@ -40,20 +40,18 @@
 // Light and dark follow the app's theme, and reduced motion follows the system's setting. The
 // room's own reactions land on this page only: there is no session to send them to, so a tap
 // and a hold (the finish spam) draw here and go nowhere.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Endgame } from "../endgame/Endgame";
 import type { SolveHandover } from "../endgame/Endgame";
+import { FinishBloom } from "../endgame/FinishBloom";
 import { buildPlayLog } from "../endgame/playLog";
 import type { EndgameData, WirePick } from "../endgame/wire";
 import { PartyTv } from "../party/tv/PartyTv";
 import { DEFAULT_RESOLVED_REACTION_SET } from "../reactions/reactionSet";
 import { useReactions } from "../reactions/useReactions";
 import { GameStore } from "../store/gameStore";
-import { CompletedMosaicBoard } from "../ui/CompletedMosaic";
-import { plainRoster, rosterOf } from "../ui/completionAttribution";
 import { formatDuration } from "../ui/gameTime";
 import { GameToolbar } from "../ui/GameToolbar";
-import { useTheme } from "../ui/useTheme";
 import { endgameFixture } from "./endgameFixtures";
 import type { EndgameFixture } from "./endgameFixtures";
 import { withProse } from "./endgameProse";
@@ -234,56 +232,26 @@ function longestNames(
   }));
 }
 
-/** The finish as the lab stands it in: no solve to hand over, and today's bloom drawn from the
- * room's own owners, reporting its settle beat as the room's does. */
-function LabBloom({
-  fixture,
-  onSettled,
-  plain,
-}: {
-  fixture: EndgameFixture;
-  onSettled: (settled: boolean) => void;
-  plain: boolean;
-}) {
-  const isDark = useTheme().theme === "dark";
-  const ownerMap = useMemo(() => {
-    const log = buildPlayLog(fixture.keystrokes);
-    const owners: Record<number, string> = {};
-    for (const cell of fixture.letters.keys()) {
-      const owner = log.ownerOf(cell);
-      if (owner !== null) owners[cell] = owner;
-    }
-    return owners;
-  }, [fixture]);
-  const roster = useMemo(
-    () =>
-      plain ? plainRoster(fixture.members) : rosterOf(fixture.members, isDark),
-    [fixture, isDark, plain],
-  );
-  const onBeat = useCallback(
-    (beat: 0 | 1 | 2) => onSettled(beat === 2),
-    [onSettled],
-  );
-  return (
-    <CompletedMosaicBoard
-      puzzle={fixture.puzzle}
-      letters={fixture.letters}
-      ownerMap={ownerMap}
-      roster={roster}
-      bloom
-      onBeat={onBeat}
-    />
-  );
-}
-
-const labHandover = (fixture: EndgameFixture): SolveHandover => ({
-  grid: null,
-  clues: null,
-  keyboard: null,
-  bloom: (onSettled, plain) => (
-    <LabBloom fixture={fixture} onSettled={onSettled} plain={plain} />
-  ),
-});
+/** The finish as the lab stands it in: no solve to hand over, and the bloom drawn from the room's own owners. */
+const labHandover = (fixture: EndgameFixture): SolveHandover => {
+  const log = buildPlayLog(fixture.keystrokes);
+  return {
+    grid: null,
+    clues: null,
+    keyboard: null,
+    bloom: (onSettled, plain) => (
+      <FinishBloom
+        store={{ writerOf: (cell) => log.ownerOf(cell) }}
+        source={null}
+        puzzle={fixture.puzzle}
+        letters={fixture.letters}
+        members={fixture.members}
+        plain={plain}
+        onSettled={onSettled}
+      />
+    ),
+  };
+};
 
 /** The party TV on the lab's room: it opens one square short, then sees the last land. */
 function TvLab({

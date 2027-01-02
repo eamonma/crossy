@@ -12,11 +12,10 @@ const clue: Clue = {
   text: "Capital of France",
 };
 
-function header(c: Clue | undefined, completed: boolean): string {
+function header(c: Clue | undefined): string {
   return renderToStaticMarkup(
     createElement(DynamicClueBar, {
       clue: c,
-      completed,
       onOpen: vi.fn(),
       onPrev: vi.fn(),
       onNext: vi.fn(),
@@ -25,31 +24,28 @@ function header(c: Clue | undefined, completed: boolean): string {
 }
 
 describe("DynamicClueBar", () => {
-  it("keeps both responsive clue bars after completion (INV-4; DESIGN.md section 5)", () => {
-    const html = header(clue, true);
+  it("has the clue in both bars, with the phone's steps to either side", () => {
+    const html = header(clue);
     expect(html.match(/Capital of France/g)).toHaveLength(2);
     expect(html).toContain(`aria-label="${Copy.solve.previousClue}"`);
     expect(html).toContain(`aria-label="${Copy.solve.nextClue}"`);
-    expect(html).toContain(`aria-label="${Copy.completion.showPanel}"`);
   });
 
   it("opens the clue list with solve.clueList.show while solving", () => {
-    expect(header(clue, false)).toContain(
-      `aria-label="${Copy.solve.clueList.show}"`,
-    );
+    expect(header(clue)).toContain(`aria-label="${Copy.solve.clueList.show}"`);
   });
 
   it("tags the clue with solve.clueTag in the strip and the bar", () => {
     const tag = Copy.solve.clueTag({ number: 18, direction: "across" });
-    expect(header(clue, false).split(`>${tag}</span>`)).toHaveLength(3);
+    expect(header(clue).split(`>${tag}</span>`)).toHaveLength(3);
   });
 
   it("says solve.noWord in both bars when no word runs through the square", () => {
-    expect(header(undefined, false).split(Copy.solve.noWord)).toHaveLength(3);
+    expect(header(undefined).split(Copy.solve.noWord)).toHaveLength(3);
   });
 
   it("gives the phone bar's three controls a 44 px tap box without growing them", () => {
-    const html = header(clue, false);
+    const html = header(clue);
     const open = (label: string) =>
       new RegExp(`<button[^>]*aria-label="${label}"[^>]*>`).exec(html)?.[0] ??
       "";

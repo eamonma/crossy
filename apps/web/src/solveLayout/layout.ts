@@ -75,7 +75,7 @@ export interface Solved {
   /** The people stand at the foot of Down. Not in an upright or a short window. */
   readonly people: boolean;
   /** One column beside the board or under it, for what is not a list of clues: the finished room's
-   * story, the analysis. */
+   * story. */
   readonly story: Rect;
   /** The other side of the board, where there is one. */
   readonly spare: Rect | null;

@@ -1,8 +1,8 @@
 // The clue surfaces. On a desk: the band over the board with the chosen clue, and the two lists
 // where the solve page's frame has them (solveLayout/SolveFrame.tsx), Across and Down, with the
 // people at the foot of Down. A phone keeps its own bar: prev/next steps, and the label opens a
-// bottom-sheet browser. Both active-clue bars remain after completion; Analysis joins the clue panel
-// instead of replacing its entry point. Empty axes state themselves plainly.
+// bottom-sheet browser. The finished room keeps both active-clue bars. Empty axes state themselves
+// plainly.
 import { memo, useEffect, useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 import { Copy } from "@crossy/copy/web";
@@ -22,7 +22,6 @@ import { joinSeries } from "./listJoin";
 import { Divider, cx } from "./primitives";
 import { identityColor } from "./identityRoster";
 import { useTheme } from "./useTheme";
-import { PanelTabs, type PanelTab } from "./PanelTabs";
 import { keepInView } from "./keepInView";
 import { useReducedMotion } from "./settings/useReducedMotion";
 import { useFrameState } from "../solveLayout/SolveFrame";
@@ -44,50 +43,6 @@ import {
  * entries this puzzle actually has). A row in this set gets a quiet amber wash so "See 42-Down"
  * and its friends read at a glance, always weaker than the active row's own amber. */
 export type ReferencedClues = ReadonlySet<string>;
-
-/**
- * The tab wiring the clue surfaces gain once a room is completed. When absent (mid-solve), every
- * surface is byte-identical to today: no header, no tab, the clue lists exactly as they were. When
- * present, a [Clues | Analysis] header caps the panel and the active tab's body cross-fades in place
- * of the clue lists (the Clues body is unchanged; only the sibling Analysis panel is added). The
- * content is passed in as a node so this module stays free of the analysis data plumbing.
- */
-export interface AnalysisTab {
-  /** The active tab. */
-  readonly value: PanelTab;
-  readonly onChange: (tab: PanelTab) => void;
-  /** The Analysis panel body (AnalysisPanel or its placeholder). */
-  readonly content: React.ReactNode;
-}
-
-/**
- * The panel body switch, keyed so React remounts the incoming body and the cross-fade re-arms per
- * tab. `.panel-fade` fades ONLY this inner content (reduced motion snaps); the panel frame and the
- * board never move, so the frozen Clues view stays pixel-identical, it just fades. `idBase`
- * namespaces the aria tabpanel ids so aria-labelledby resolves per surface.
- */
-function TabbedBody({
-  tab,
-  idBase,
-  clues,
-}: {
-  tab: AnalysisTab;
-  idBase: string;
-  clues: React.ReactNode;
-}) {
-  const isAnalysis = tab.value === "analysis";
-  return (
-    <div
-      key={tab.value}
-      role="tabpanel"
-      id={`${idBase}-panel-${tab.value}`}
-      aria-labelledby={`${idBase}-tab-${tab.value}`}
-      className="panel-fade flex min-h-0 flex-1 flex-col motion-reduce:animate-none"
-    >
-      {isAnalysis ? tab.content : clues}
-    </div>
-  );
-}
 
 /** The clue containing the cursor on a given axis, if any. */
 export function clueOn(
@@ -325,18 +280,16 @@ function fitBandBeside(el: HTMLElement, tag: HTMLElement | null): void {
  * label opens the sheet. On a mini with no word on an axis it states that plainly.
  *
  * Completion does not replace this bar: clue navigation stays live on a frozen board (DESIGN.md
- * section 5), and Analysis is available beside Clues in the sheet's completed-state tabs.
+ * section 5), where its label opens the endgame's list.
  */
 export function ClueBar({
   clue,
-  completed,
   loading = false,
   onOpen,
   onPrev,
   onNext,
 }: {
   clue: Clue | undefined;
-  completed?: boolean | undefined;
   /** The room's loading skeleton: the bar's own controls, inert, with bars in the clue's line
    * boxes, so the band it draws is the live bar's to the pixel. */
   loading?: boolean;
@@ -368,9 +321,7 @@ export function ClueBar({
         disabled={loading}
         aria-description={mark?.spoken}
         className="hit-target-y hit-target-low flex h-10.5 flex-1 min-w-0 items-center gap-2.5 px-1 text-left"
-        aria-label={
-          completed ? Copy.completion.showPanel : Copy.solve.clueList.show
-        }
+        aria-label={Copy.solve.clueList.show}
       >
         {loading ? (
           <>
@@ -421,12 +372,10 @@ export function ClueBar({
 }
 
 /** The dynamic clue bar: the clue is its content, and everything else is a guest, which here stands elsewhere
- * (design/solve/ASKING.md A27). A band on a desk, a bar on a phone. It is deliberately status-stable: completing a
- * room freezes mutations, not clue navigation, so neither is unmounted. */
+ * (design/solve/ASKING.md A27). A band on a desk, a bar on a phone. */
 export function DynamicClueBar({
   clue,
   note,
-  completed,
   onOpen,
   onPrev,
   onNext,
@@ -434,7 +383,6 @@ export function DynamicClueBar({
   clue: Clue | undefined;
   /** The maker's, which a phone has a line for here. */
   note?: string | undefined;
-  completed: boolean;
   onOpen: () => void;
   onPrev: () => void;
   onNext: () => void;
@@ -442,13 +390,7 @@ export function DynamicClueBar({
   return (
     <>
       <ClueStrip clue={clue} onOpen={onOpen} />
-      <ClueBar
-        clue={clue}
-        completed={completed}
-        onOpen={onOpen}
-        onPrev={onPrev}
-        onNext={onNext}
-      />
+      <ClueBar clue={clue} onOpen={onOpen} onPrev={onPrev} onNext={onNext} />
       <MakersNoteBar note={note} />
     </>
   );
@@ -679,55 +621,24 @@ export interface ClueListProps {
  * at the foot of Down. A phone draws neither: its clues are the bar and the sheet. */
 export function ClueColumns({
   solvingNow,
-  analysisTab,
   ...lists
-}: ClueListProps & {
-  solvingNow?: React.ReactNode;
-  /** Present only once the room is completed and the endgame does not take its body: the
-   * [Clues | Analysis] header stands on the story's side of the board. */
-  analysisTab?: AnalysisTab | undefined;
-}) {
+}: ClueListProps & { solvingNow?: React.ReactNode }) {
   const frame = useFrameState();
   if (frame === null) return null;
   const { solved, hidden } = frame;
-  const analysis = analysisTab?.value === "analysis";
-  const onStorySide = (direction: Direction): boolean =>
-    solved.place !== "sides" || direction === "down";
   const list = (direction: Direction) => {
     const at = solved[direction];
-    return at === null || (analysis && onStorySide(direction)) ? null : (
+    return at === null ? null : (
       <ClueColumn
         {...lists}
         direction={direction}
         columns={at.columns}
-        under={analysisTab !== undefined && onStorySide(direction)}
-        foot={
-          direction === "down" && solved.people && !analysis ? solvingNow : null
-        }
+        foot={direction === "down" && solved.people ? solvingNow : null}
       />
     );
   };
   return (
     <>
-      {analysisTab !== undefined && (
-        <div
-          data-place="story"
-          className={cx(
-            "flex flex-col",
-            !analysis && "z-[1] pointer-events-none *:pointer-events-auto",
-          )}
-        >
-          <PanelTabs
-            value={analysisTab.value}
-            onChange={analysisTab.onChange}
-            variant="rail"
-            idBase="rail"
-          />
-          {analysis && (
-            <TabbedBody tab={analysisTab} idBase="rail" clues={null} />
-          )}
-        </div>
-      )}
       {!hidden && list("across")}
       {!hidden && list("down")}
     </>
@@ -737,15 +648,12 @@ export function ClueColumns({
 function ClueColumn({
   direction,
   columns,
-  under,
   foot,
   ...lists
 }: ClueListProps & {
   direction: Direction;
   /** Newspaper columns inside the list. */
   columns: number;
-  /** The completed room's tabs stand over the top of this list. */
-  under: boolean;
   foot: React.ReactNode;
 }) {
   const { filled, presence, referenced, onJump } = lists;
@@ -785,7 +693,7 @@ function ClueColumn({
   }, [active, columns, reduced]);
   return (
     <section
-      className={cx("clue-column", under && "pt-9")}
+      className="clue-column"
       data-part="clues"
       data-place={direction}
       aria-label={title}
@@ -869,9 +777,7 @@ export function ClueColumnsLoading() {
 }
 
 /** The bottom sheet of a phone, and of an upright tablet over its keys: both lists, a drag-handle
- * header, dismissed by the scrim or the close. Once a room is completed it carries the same [Clues
- * | Analysis] segmented control at its head and the Analysis panel, the iOS-style sheet the mock
- * shows; mid-solve it is byte-identical to today. */
+ * header, dismissed by the scrim or the close. */
 export function ClueSheet({
   open,
   onClose,
@@ -883,7 +789,6 @@ export function ClueSheet({
   filled,
   presence,
   referenced,
-  analysisTab,
   onJump,
   note,
   copyright,
@@ -898,8 +803,6 @@ export function ClueSheet({
   filled?: ReadonlySet<number> | undefined;
   presence?: CluePresence | undefined;
   referenced?: ReferencedClues | undefined;
-  /** Present only once the room is completed; absent leaves the sheet byte-identical to today. */
-  analysisTab?: AnalysisTab | undefined;
   onJump: (clue: Clue) => void;
   note?: string | undefined;
   copyright?: string | undefined;
@@ -966,55 +869,20 @@ export function ClueSheet({
         }}
         className="gap-0 p-0 rounded-t-2xl data-[side=bottom]:h-[75dvh]"
       >
-        {analysisTab !== undefined ? (
-          // Completed: the grabber, the segmented control at the head, then the faded body. The
-          // title collapses into the SheetTitle for a11y (screen readers still announce the sheet)
-          // while the segmented control is the visible header the mock shows.
-          <>
-            <SheetHeader className="relative gap-0 p-0 px-3 pt-3 pb-1">
-              <span className="absolute left-1/2 -translate-x-1/2 top-1.5 h-1 w-9 rounded-full bg-border" />
-              <SheetTitle className="sr-only">
-                {Copy.completion.panelTitle}
-              </SheetTitle>
-              <div className="mt-2 flex items-center gap-2">
-                <PanelTabs
-                  value={analysisTab.value}
-                  onChange={analysisTab.onChange}
-                  variant="segment"
-                  idBase="sheet"
-                  className="flex-1"
-                />
-                <SheetClose asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={Copy.shell.close}
-                  >
-                    <Cross2Icon />
-                  </Button>
-                </SheetClose>
-              </div>
-            </SheetHeader>
-            <TabbedBody tab={analysisTab} idBase="sheet" clues={cluesBody} />
-          </>
-        ) : (
-          <>
-            <SheetHeader className="relative flex-row items-center justify-between gap-0 p-0 pl-4 pr-2 pt-3 pb-1">
-              <span className="absolute left-1/2 -translate-x-1/2 top-1.5 h-1 w-9 rounded-full bg-border" />
-              <SheetTitle>{Copy.solve.clueList.title}</SheetTitle>
-              <SheetClose asChild>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={Copy.shell.close}
-                >
-                  <Cross2Icon />
-                </Button>
-              </SheetClose>
-            </SheetHeader>
-            {cluesBody}
-          </>
-        )}
+        <SheetHeader className="relative flex-row items-center justify-between gap-0 p-0 pl-4 pr-2 pt-3 pb-1">
+          <span className="absolute left-1/2 -translate-x-1/2 top-1.5 h-1 w-9 rounded-full bg-border" />
+          <SheetTitle>{Copy.solve.clueList.title}</SheetTitle>
+          <SheetClose asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={Copy.shell.close}
+            >
+              <Cross2Icon />
+            </Button>
+          </SheetClose>
+        </SheetHeader>
+        {cluesBody}
       </SheetContent>
     </Sheet>
   );

@@ -308,7 +308,8 @@ async function openDoor() {
   await wait();
 }
 
-/** How often the whole room is drawn in two seconds in which nothing happens but its clock. */
+/** How often the whole room is drawn in two seconds in which nothing happens but its clock, which ticks twice in
+ * them, or a third time at their edge. */
 async function drawnAtRest() {
   const before = stepBack.drawn;
   await wait(2_000);
@@ -683,10 +684,10 @@ describe("arriving, leaving and coming back", () => {
     await wait(1_000);
     const atRest = await drawnAtRest();
     await hear(opened("mara"));
-    expect(await drawnAtRest()).toBe(atRest);
+    expect(await drawnAtRest()).toBeLessThanOrEqual(atRest + 1);
     await act(async () => store.connectionLost());
     await hear(welcome());
-    expect(await drawnAtRest()).toBe(atRest);
+    expect(await drawnAtRest()).toBeLessThanOrEqual(atRest + 1);
   });
 
   it("one the server takes up again after it closed can be answered", async () => {

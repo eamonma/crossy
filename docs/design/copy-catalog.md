@@ -1047,15 +1047,12 @@ pill is now a plain button that speaks the time, and the weather dot is its own 
 holding only the connection word (`room.connection.status`).
 
 **The completion moment and post-game, adopted** (share card words #410, web #411, iOS #412,
-Android #413), from the cataloging PR's change list (#409). Each platform keeps one title
-map, exhaustive over the ladder (web `titleWords`, iOS and Android `TitleLadder`), and words the
-solo or together select from one count. The ratchets took in the post-game, with every
+Android #413), from the cataloging PR's change list (#409). Each platform words the solo
+or together select from one count. The ratchets took in the post-game, with every
 left-for-later allowlist emptied:
 
-- Web: the copy selectors cover the panel's components (`PanelTabs.tsx`, `AnalysisPanel.tsx`,
-  `MomentumRibbon.tsx`, `CompletedMosaic.tsx`, `ContributionMosaic.tsx`, `CopyButton.tsx`,
-  `share/ShareCardButton.tsx`), and the helper scan takes `analysisReadout.ts`,
-  `titlesReadout.ts` and `sittingsReadout.ts`.
+- Web: the copy selectors cover the finish's components. The Analysis panel's, which this was written for, are
+  gone with the panel; `FinishBloom.tsx`, `BloomBoard.tsx` and `CopyButton.tsx` are what is left.
 - iOS: `CopyRatchetTests` scans the post-game files and holds `PostGameCopyMaps` to the strict
   scan; `RoomTerminal.completedNotice` is gone.
 - Android: `PostGameCopyRatchetTests` holds the post-game sources with both scans, and

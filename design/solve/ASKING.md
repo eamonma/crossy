@@ -189,7 +189,8 @@ clue is its content, and everything else is a guest.
 - **What is over and done with is never a guest,** such as a clue that was dismissed (A26).
 - **Whoever cannot see an Undo has no time to press it.** Its time waits while anything stands over it.
 - **A guest that has another place takes that.** A call and an ask stand in the room's own bar on Android and over the
-  reactions on the website. So do the website's toasts, its vote to check and a lost connection. On an iPhone they
+  reactions on the website. So do the website's toasts, its vote to check and a lost connection. The last takes
+  the reactions' place, since nobody can send one meanwhile. On an iPhone they
   have no place but the clue's.
 - **The clue is whole where it fits.** It steps down in type before it is cut, on a phone's website in two lines.
 

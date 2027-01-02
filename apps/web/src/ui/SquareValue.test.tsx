@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Puzzle } from "../domain/types";
 import { StageBoard } from "../endgame/StageBoard";
-import { ContributionMosaic } from "./ContributionMosaic";
+import { BloomBoard } from "../endgame/BloomBoard";
 import { CrosswordGrid } from "./CrosswordGrid";
 import { rebusFace } from "../grid/parts/rebusFace";
 
@@ -44,12 +44,12 @@ const BOARDS: readonly (readonly [string, (value: string) => ReactElement])[] =
     [
       "the finish bloom",
       (value) => (
-        <ContributionMosaic
+        <BloomBoard
           puzzle={puzzle}
           letters={new Map([[1, value]])}
-          ownerMap={{}}
-          roster={{}}
-          behavior={{ kind: "static", state: "settled" }}
+          owners={new Map()}
+          colors={new Map()}
+          onSettled={() => {}}
           ariaLabel="board"
         />
       ),

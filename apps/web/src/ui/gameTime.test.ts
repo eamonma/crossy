@@ -121,6 +121,37 @@ describe("roomClockSeconds (D29: active time is the headline once the room is do
     expect(roomClockTicks(room)).toBe(false);
   });
 
+  it("a malformed active time falls back too, never a NaN headline", () => {
+    expect(
+      roomClockSeconds(
+        {
+          firstFillAt: T0,
+          completedAt: at(2272),
+          abandonedAt: null,
+          stats: stats({
+            solveTimeSeconds: 2272,
+            activeSolveSeconds: Number.NaN,
+          }),
+        },
+        nowAt(9999),
+      ),
+    ).toBe(2272);
+  });
+
+  it("keeps an active time of zero: it is a value, not absence", () => {
+    expect(
+      roomClockSeconds(
+        {
+          firstFillAt: T0,
+          completedAt: at(5),
+          abandonedAt: null,
+          stats: stats({ solveTimeSeconds: 5, activeSolveSeconds: 0 }),
+        },
+        nowAt(9999),
+      ),
+    ).toBe(0);
+  });
+
   it("clock skew never shows a negative time", () => {
     const room = {
       firstFillAt: T0,
