@@ -9,6 +9,7 @@ import android.graphics.Canvas
 import android.graphics.RectF
 import crossy.ui.GridGeometry
 import crossy.ui.GridGround
+import crossy.ui.pictures.BoardArt
 import crossy.ui.pictures.BoardReach
 
 internal interface EndingPiece {
@@ -30,6 +31,10 @@ internal interface EndingPiece {
     /** It can be drawn on this ground from here on, without anybody waiting for a frame. Called before each play, and
      *  again where the ground changes while it plays. Away from the main thread. */
     suspend fun ready(ground: GridGround)
+
+    /** The same for the one moment that stands for all of it, where that takes more, for somebody who asked for less
+     *  motion. */
+    suspend fun readyStill(ground: GridGround) = ready(ground)
 
     /** As it is at a moment, on the ground it was made ready for. [canvas] is in module units, down from the grid's
      *  corner, and has the room's paper on it. Called on the main thread, at every frame. */
@@ -53,5 +58,8 @@ internal interface EndingPiece {
  *  can be seen, in module units, the grid's corner at 0. */
 internal class EndingFrame(val ms: Double, val isStill: Boolean, val room: RectF)
 
-/** The board that was solved. [closest] is how many of the screen's pixels a square has where an ending plays. */
-class SolvedBoard(val geometry: GridGeometry, val letters: Map<Int, String>, val closest: Int)
+/** The board that was solved. [closest] is how many of the screen's pixels a square has where an ending plays, and [art]
+ *  what its maker had on it while it was solved, on a ground it is ready for. */
+class SolvedBoard(
+    val geometry: GridGeometry, val letters: Map<Int, String>, val closest: Int, internal val art: (GridGround) -> BoardArt? = { null },
+)
