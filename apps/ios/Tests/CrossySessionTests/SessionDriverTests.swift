@@ -279,6 +279,34 @@ final class SessionDriverTests: XCTestCase {
         await task.value
     }
 
+    func test_waitsForAWelcomeThatIsTwentySecondsInComingOnTheSocketItHas_PROTOCOL2() async throws {
+        let waiting = ScriptedTransport()
+        let (driver, store, clock, script) = makeDriver(transports: [waiting])
+        let task = Task { await driver.run() }
+
+        try await waitUntil("heartbeat timer parks") { clock.waiterCount == 1 }
+        clock.advance(by: 15)
+        clock.resumeNext()  // the heartbeat's tick, which says nothing before a welcome
+        try await waitUntil("heartbeat timer parks again") { clock.sleeps.count == 2 && clock.waiterCount == 1 }
+        clock.advance(by: 5)
+        XCTAssertEqual(store.sync, .connecting)
+
+        waiting.deliver(welcome())
+        try await waitUntil("store goes live") { store.sync == .live }
+        XCTAssertEqual(script.made.count, 1, "nothing was dialled again")
+        let closeCalls = await waiting.closeCalls
+        XCTAssertEqual(closeCalls, 0)
+
+        task.cancel()
+        await task.value
+    }
+
+    func test_theSystemWaitsLongerForAFrameThanAWelcomeCanTake_PROTOCOL2() {
+        // The room's socket is made by the shared session. The system drops one that hears nothing for this
+        // long, and the server answers a hello within 20 seconds.
+        XCTAssertGreaterThan(URLSession.shared.configuration.timeoutIntervalForRequest, 20)
+    }
+
     // MARK: - Deliberate teardown
 
     func test_cancellationClosesTheLiveTransportAndStopsTheLoop_PROTOCOL2() async throws {

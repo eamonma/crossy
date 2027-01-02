@@ -23,7 +23,9 @@ import crossy.protocol.PlaceLetterMessage
 import crossy.protocol.ProtocolJson
 import crossy.protocol.RequestSyncMessage
 import crossy.protocol.ServerMessage
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
 import okio.ByteString.Companion.encodeUtf8
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -31,6 +33,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.Test
 import java.util.TimeZone
+import java.util.concurrent.TimeUnit
 
 class WebSocketTransportTests {
     private class Stack(
@@ -45,6 +48,7 @@ class WebSocketTransportTests {
         tokenThrows: Boolean = false,
         resumeFromSeq: Int? = null,
         utcOffsetMinutes: Int? = null,
+        client: OkHttpClient = WebSocketTransport.sharedClient,
         body: suspend Stack.() -> Unit,
     ) = runBlocking {
         val server = StackServer()
@@ -58,6 +62,7 @@ class WebSocketTransportTests {
                 },
                 resumeFromSeq = resumeFromSeq,
                 utcOffsetMinutes = { utcOffsetMinutes },
+                client = client,
                 log = log::record,
             )
         val reader = InboundReader(transport)
@@ -89,6 +94,25 @@ class WebSocketTransportTests {
             // The full hello fixture: protocolVersion 1, the token, resumeFromSeq 123, and Toronto's winter.
             assertJsonEquivalent(WireFixtures.text("hello"), frames[0], "hello carries both optional fields")
         }
+
+    /**
+     * The client gives up on an HTTP answer after ten seconds without a byte, and a server may take twenty
+     * to answer a hello. That limit ends with the upgrade: here it is a fifth of a second, and the welcome
+     * comes after three of them.
+     */
+    @Test
+    fun aWelcomeMayTakeLongerThanTheClientsReadLimit_PROTOCOL2() {
+        val limit = 200L
+        val client = WebSocketTransport.sharedClient.newBuilder().readTimeout(limit, TimeUnit.MILLISECONDS).build()
+        stackTest(client = client) {
+            transport.connect()
+            server.awaitReceived(1)
+            val socket = server.serverSocket()
+            delay(3 * limit)
+            socket.send(WireFixtures.text("welcome"))
+            assertTrue(reader.next() is ServerMessage.Welcome, "the socket outlived the limit")
+        }
+    }
 
     @Test
     fun theClocksOffsetIsInMinutesAheadPositiveWithSummerTimeInIt_PROTOCOL2() {
