@@ -217,6 +217,23 @@ class LiveFinishTests {
         assertEquals(1 to 1, given())
     }
 
+    /** They heard the last letter land. What a snapshot says after it, which is not who wrote what, takes nothing of it back. */
+    @Test
+    fun aConnectionLostWhileTheFinishWaitsTakesNothingFromIt() {
+        open()
+        picks.complete(RouteResult.Absent)
+        finish()
+        compose.runOnIdle { store.connectionLost() }
+        step(300)
+        compose.runOnIdle { store.receive(welcome(GameStatus.COMPLETED, completedAt = now())) }
+        step(300)
+        assertEquals("it still waits", 0 to 0, given())
+        ending.complete(null)
+        step(1_500)
+        assertEquals(1 to 1, given())
+        assertTrue(isAwake())
+    }
+
     @Test
     fun aConnectionLostWhileItPlays_playsNothingTwice() {
         open()

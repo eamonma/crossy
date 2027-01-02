@@ -240,8 +240,19 @@ class RoomFinishTests {
             assertEquals(times, room.begun.size, "$from, $event")
             assertEquals(if (from == At.OPENED_FINISHED) At.OPENED_FINISHED else At.STANDS, room.at, "$from, $event")
             // A TV has the piece to itself.
-            if (event != Event.TV_COMES && event != Event.FOUND_SOLVED) assertEquals(times, room.player.plays, "$from, $event")
+            if (event != Event.TV_COMES) assertEquals(times, room.player.plays, "$from, $event")
         }
+    }
+
+    /** A snapshot names no last letter, and whoever heard it land has. */
+    @Test
+    fun aFinishThatWaitsKeepsItsLastLetter() = runTest {
+        val room = room(At.WAITS)
+        listOf(Event.CONNECTION_LOST, Event.FOUND_SOLVED).forEach(room::does)
+        assertEquals(At.WAITS, room.at)
+        room.does(Event.NO_ENDING)
+        assertEquals(listOf<Int?>(8), room.begun)
+        assertEquals(1 to 1, room.given)
     }
 
     /** A room that was solved, was not after all, and is again. */

@@ -80,6 +80,10 @@ internal class RoomFinish(
     /** What has been given here: nothing, the bloom that is on, or all of it. */
     private var given by mutableStateOf<FinishStage?>(null)
 
+    /** The square whose letter finished the board, heard as it landed. The room forgets it with its next snapshot, which a
+     *  lost connection brings while the finish waits. */
+    private var lastLetter by mutableStateOf<Int?>(null)
+
     /** Null while the room is not solved. */
     val stage: FinishStage?
         get() = when {
@@ -135,23 +139,24 @@ internal class RoomFinish(
 
     /** The room's status, its connection or what the finish waits for has changed. */
     fun look(ending: PuzzleEnding?, sound: FinishSound) {
+        lastLetter = if (stage == null) null else lastLetter ?: room().finalCell
         if (waitsFor(ending)) return
         val step = gate.observe(RoomStatus.from(room().status), room().sync == SyncState.LIVE)
         gate = step.gate
         if (step.fired) begin(ending, sound)
     }
 
-    private fun heardItLand() = stage == FinishStage.Waits && room().finalCell != null
+    private fun heardItLand() = stage == FinishStage.Waits && (lastLetter ?: room().finalCell) != null
 
     private fun begin(ending: PuzzleEnding?, sound: FinishSound) {
         val room = room()
         val now = clock()
         val solvedAt = room.solvedAt()
         given = FinishStage.Blooms(now, withTV = room.screens > 0)
-        countsFrom = Reveal.finishClock(firedAt = wall() + (ending?.titlesWait(now) ?: 0.0), heardLive = room.finalCell != null, completedAt = solvedAt?.let { it.toEpochMilli() / 1000.0 })
+        countsFrom = Reveal.finishClock(firedAt = wall() + (ending?.titlesWait(now) ?: 0.0), heardLive = lastLetter != null, completedAt = solvedAt?.let { it.toEpochMilli() / 1000.0 })
         haptics().play(SolveHaptic.COMPLETION)
-        sound.begin(grid, heardLive = room.finalCell != null, finishedAt = solvedAt, screens = room.screens)
-        onBegin(room.finalCell)
+        sound.begin(grid, heardLive = lastLetter != null, finishedAt = solvedAt, screens = room.screens)
+        onBegin(lastLetter)
         scope.launch {
             delay((MosaicEnvelope.DURATION_SECONDS * 1000).toLong())
             given = FinishStage.Stands
