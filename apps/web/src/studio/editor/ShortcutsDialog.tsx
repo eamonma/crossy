@@ -21,6 +21,7 @@ import { GROUP_ORDER, titleOf } from "@crossy/studio-desk";
 import { capsOf } from "../actions/rows";
 import { words } from "../actions/words";
 import type { ActionContext, KeyBinding, StudioAction } from "../contracts";
+import { SectionHead } from "../parts/Head";
 
 const say = words.keys;
 const solving = Shared.keyboard.shortcut;
@@ -135,9 +136,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   const id = useId();
   return (
     <section aria-labelledby={id}>
-      <h3 id={id} className="st-caps">
-        {title}
-      </h3>
+      <SectionHead id={id}>{title}</SectionHead>
       <ul>{children}</ul>
     </section>
   );

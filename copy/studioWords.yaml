@@ -44,10 +44,6 @@ messages:
     note: "Button after the word list did not load."
 
   # Fill: the state of the grid
-  studioWords.fill.stop:
-    text: "Stop autofill"
-    platforms: [web]
-    note: "Button while autofill works. What it has so far is kept."
   studioWords.fill.more:
     text: "Keep going for 20 seconds"
     platforms: [web]
@@ -240,6 +236,11 @@ messages:
     args: { entry: string }
     platforms: [web]
     note: "Button. Fills this entry and the ones that cross it."
+  studioWords.fill.around:
+    text: "Around {entry}"
+    args: { entry: string }
+    platforms: [web]
+    note: "The same button, as it is drawn right after Autofill grid."
   studioWords.fill.goHardest:
     text: "Go to hardest entry"
     platforms: [web]
@@ -655,6 +656,14 @@ messages:
   studioWords.theme.notInGrid:
     text: "Not in the grid yet"
     note: "On a theme entry's row."
+  studioWords.theme.placed:
+    text: "In the grid"
+    platforms: [web]
+    note: "Heading over the theme entries that are in the grid. The others are under Not in the grid yet."
+  studioWords.theme.optional:
+    text: "Optional"
+    platforms: [web]
+    note: "Under a theme entry whose switch Must be in the grid is off: the entry is placed only if it fits."
   studioWords.theme.tooLong:
     text: "Too long for this grid"
     note: "On a theme entry's row."
@@ -685,14 +694,11 @@ messages:
     text: "Place at {entry}"
     args: { entry: string }
     note: "Button. entry is an entry's name, such as 20 Across."
-  studioWords.theme.placeWorks:
-    text: "Every other entry still has words that fit."
+  studioWords.theme.placesFail:
+    text: "{count, plural, one {The grid can't be filled with the theme entry here:} other {The grid can't be filled with the theme entry in any of these places:}}"
+    args: { count: number }
     platforms: [web]
-    note: "Beside a place for a theme entry."
-  studioWords.theme.placeFails:
-    text: "The grid can't be filled with the theme entry here."
-    platforms: [web]
-    note: "Beside a place for a theme entry."
+    note: "Over the places for a theme entry that were tried and leave another entry with no words."
   studioWords.theme.placeClears:
     text: "{count, plural, one {Replaces # letter.} other {Replaces # letters.}}"
     args: { count: number }

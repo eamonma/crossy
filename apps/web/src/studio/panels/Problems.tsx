@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { ChevronRightIcon } from "@radix-ui/react-icons";
 import { Copy } from "@crossy/copy/studio";
 import { Button } from "@/components/ui/button";
+import { ListRow, ListRowEnd, ListRowText } from "@/components/ui/list-row";
 import { useSource } from "../../grid/source";
 import { useReducedMotion } from "../../ui/settings/useReducedMotion";
 import {
@@ -32,9 +33,10 @@ import type {
 } from "../contracts";
 import { useFindings } from "./useFindings";
 import { useStanding } from "../publishing/standing";
+import { PanelHead, SectionHead } from "../parts/Head";
+import { PanelFoot } from "../parts/PanelFoot";
 import { goToPanel } from "./goToPanel";
 import "./panels.css";
-import { Figures } from "../Figures";
 
 const text = Copy.studioWords.problems;
 
@@ -105,9 +107,6 @@ export function Problems({ Foot, ...props }: PanelProps) {
                   ? "published"
                   : "ready"
           }
-          line={
-            errors.length > 0 ? text.toDoFirst({ count: errors.length }) : null
-          }
         />
       </div>
       <div className="sw-scroll flex flex-col gap-5 text-ui">
@@ -139,7 +138,7 @@ export function Problems({ Foot, ...props }: PanelProps) {
         )}
       </div>
       {(Foot !== undefined || props.layout.openExport !== undefined) && (
-        <div className="sw-foot sw-foot-last">
+        <PanelFoot>
           {Foot !== undefined && <Foot {...props} />}
           {props.layout.openExport !== undefined && (
             <Button
@@ -150,20 +149,18 @@ export function Problems({ Foot, ...props }: PanelProps) {
               {Copy.studioFiles.export.show}
             </Button>
           )}
-        </div>
+        </PanelFoot>
       )}
     </div>
   );
 }
 
-/** Whether the puzzle can be published, and if not, how many things are in the way. Published and not
- * changed since, there is nothing to publish. */
+/** Whether the puzzle can be published. What is in the way is in the sections under it, each with its
+ * count. Published and not changed since, there is nothing to publish. */
 function Verdict({
   kind,
-  line,
 }: {
   kind: "wrong" | "unfinished" | "ready" | "published";
-  line: string | null;
 }) {
   const done = kind === "ready" || kind === "published";
   return (
@@ -173,21 +170,13 @@ function Verdict({
       data-kind={done ? "ready" : kind}
       key={String(done)}
     >
-      <Mark kind={done ? "ready" : kind} />
-      <div className="min-w-0">
-        <h2 className="m-0 text-lead font-semibold">
-          {kind === "published"
-            ? Copy.studioPublish.published.now
-            : kind === "ready"
-              ? text.ready
-              : text.notReady}
-        </h2>
-        {line !== null && (
-          <p className="m-0 text-ui text-text-muted">
-            <Figures>{line}</Figures>
-          </p>
-        )}
-      </div>
+      <PanelHead mark={<Mark kind={done ? "ready" : kind} />}>
+        {kind === "published"
+          ? Copy.studioPublish.published.now
+          : kind === "ready"
+            ? text.ready
+            : text.notReady}
+      </PanelHead>
     </div>
   );
 }
@@ -200,7 +189,12 @@ function Mark({
   kind: "wrong" | "unfinished" | "warning" | "ready";
 }) {
   return (
-    <svg viewBox="0 0 16 16" className="sw-mark" data-kind={kind} aria-hidden>
+    <svg
+      viewBox="0 0 16 16"
+      className="sw-mark mt-0.5 size-4 flex-none self-start"
+      data-kind={kind}
+      aria-hidden
+    >
       {kind === "wrong" && (
         <>
           <circle cx="8" cy="8" r="8" />
@@ -231,14 +225,11 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="sw-findings" data-quiet={quiet || undefined}>
+    <section className="sw-findings">
       {count > 0 && (
-        <h3>
+        <SectionHead count={count} quiet={quiet}>
           {name}
-          <span>
-            <Figures>{count.toLocaleString("en-US")}</Figures>
-          </span>
-        </h3>
+        </SectionHead>
       )}
       {children}
     </section>
@@ -305,22 +296,16 @@ function ClueWarningsRow({
   return (
     <ul>
       <li>
-        <div className="sw-finding" data-kind="warning">
-          <button
-            type="button"
-            className="sw-find"
-            onClick={() => {
-              goToPanel({ layout, form }, "clues", "review");
-              readClues(studio, "warnings");
-            }}
-          >
-            <Mark kind="warning" />
-            <span className="sw-find-says">
-              {text.warning.clues({ count })}
-            </span>
-            <ChevronRightIcon aria-hidden />
-          </button>
-        </div>
+        <ListRow
+          onClick={() => {
+            goToPanel({ layout, form }, "clues", "review");
+            readClues(studio, "warnings");
+          }}
+        >
+          <Mark kind="warning" />
+          <ListRowText>{text.warning.clues({ count })}</ListRowText>
+          <Goes />
+        </ListRow>
       </li>
     </ul>
   );
@@ -384,40 +369,47 @@ function Finding({
     finding.code === "NAME_FROM_FILE" ||
     finding.code === "THEME_ENTRY_NOT_IN_GRID" ||
     (isOfLook(finding) && layout.openLook !== undefined);
+  const tone = kind === "wrong" ? "problem" : "plain";
   const body = (
     <>
       <Mark kind={kind} />
-      <span className="sw-find-says">
-        <span>{line}</span>
-        {advice !== undefined && <small>{advice}</small>}
-      </span>
+      <ListRowText note={advice}>{line}</ListRowText>
     </>
   );
   return (
-    <div className="sw-finding" data-kind={kind}>
+    <div>
       {goes ? (
-        <button type="button" className="sw-find" onClick={show}>
+        <ListRow tone={tone} onClick={show}>
           {body}
           {at !== null && places.length > 1 ? (
-            <span className="sw-find-at" role="status">
-              <Figures>
-                {text.showing({
-                  index: Math.min(at, places.length - 1) + 1,
-                  count: places.length,
-                })}
-              </Figures>
-            </span>
+            <ListRowEnd role="status">
+              {text.showing({
+                index: Math.min(at, places.length - 1) + 1,
+                count: places.length,
+              })}
+            </ListRowEnd>
           ) : (
-            <ChevronRightIcon aria-hidden />
+            <Goes />
           )}
-        </button>
+        </ListRow>
       ) : (
-        <div className="sw-find">{body}</div>
+        <ListRow tone={tone} asChild>
+          <div>{body}</div>
+        </ListRow>
       )}
-      {children}
+      {/* Under the words, past the mark. */}
+      {children !== undefined && <div className="mb-2 ml-5">{children}</div>}
     </div>
   );
 }
+
+/** At the end of a row that goes somewhere, beside its first line. */
+const Goes = () => (
+  <ChevronRightIcon
+    className="mt-0.5 flex-none self-start text-text-muted"
+    aria-hidden
+  />
+);
 
 /** Long enough that a word being typed is not read out as a run of troubles. */
 const SETTLE_MS = 900;

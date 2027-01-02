@@ -7,11 +7,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ListRow, ListRowText } from "@/components/ui/list-row";
 import { ClueText } from "../../ui/ClueText";
 import { spell } from "@crossy/definitions";
 import type { SavedClue } from "@crossy/studio-desk";
 import type { TextPart } from "@crossy/clues";
 import { useClueDesk } from "./useClueDesk";
+import { SectionHead } from "../parts/Head";
 import "./clues.css";
 
 const text = Copy.studioClues.saved;
@@ -38,15 +40,16 @@ export function SavedClueRow({
   children: ReactNode;
 }) {
   return (
-    <li className="flex items-center gap-3 py-2">
-      <div className="min-w-0 flex-1">
-        <p className="m-0 text-ui text-text">
-          <ClueText
-            clue={{ text: wordsOf(saved.parts), runs: [...saved.parts] }}
-          />
-        </p>
-        <p className="m-0 text-caption text-text-muted">{fromText(saved)}</p>
-      </div>
+    <li className="flex items-center gap-2">
+      <ListRow asChild className="mr-0 w-auto flex-1">
+        <div>
+          <ListRowText note={fromText(saved)}>
+            <ClueText
+              clue={{ text: wordsOf(saved.parts), runs: [...saved.parts] }}
+            />
+          </ListRowText>
+        </div>
+      </ListRow>
       {children}
     </li>
   );
@@ -89,12 +92,14 @@ export function SavedClues() {
         <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {answers.map((letters) => (
             <li key={letters}>
-              <p className="m-0 flex items-center gap-2 text-ui text-text">
-                <span className="font-mono">{letters}</span>
+              <div className="flex items-baseline gap-2">
+                <SectionHead>
+                  <span className="font-mono tracking-caps">{letters}</span>
+                </SectionHead>
                 {inGrid.has(letters) && (
                   <Badge variant="neutral">{text.inGrid}</Badge>
                 )}
-              </p>
+              </div>
               <ul className="m-0 list-none p-0">
                 {book.clues[letters]!.map((saved, i) => (
                   <SavedClueRow key={i} saved={saved}>

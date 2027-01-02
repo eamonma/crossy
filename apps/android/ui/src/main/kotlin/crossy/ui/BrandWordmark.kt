@@ -6,7 +6,7 @@ import crossy.ui.copy.Copy
  * The brand wordmark: Crossy in Harfang Pro SemiBold, outlined by docs/design/logo/generate.py and
  * bundled as a VectorDrawable, light in res/drawable and night in res/drawable-night, each in its
  * ground's ink. The app never sets the name in live type: Harfang is an Adobe Fonts face whose file
- * may not ship in an app, and a system serif standing in for it was ruled out as "the fake typeface"
+ * may not ship in an app, and a system serif standing in for it was ruled out as a counterfeit
  * (docs/design/brand.md, 2026-12-14). Both files are byte-for-byte copies of the generator's
  * exports, which generate.py --check holds.
  */

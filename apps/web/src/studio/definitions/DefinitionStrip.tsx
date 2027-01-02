@@ -4,7 +4,8 @@
 import { useState } from "react";
 import { Copy } from "@crossy/copy/studio";
 import { Button } from "@/components/ui/button";
-import { CapsLabel, cx } from "../../ui/primitives";
+import { SectionHead } from "../parts/Head";
+import { cx } from "../../ui/primitives";
 import type { DefinitionState } from "@crossy/studio-desk";
 import { formLine, kindText } from "./definitionText";
 import { senses } from "@crossy/definitions";
@@ -137,7 +138,7 @@ export function DefinitionStrip({
   return (
     <section aria-label={text.title} className="sd-strip">
       <div className="flex min-h-6 items-center gap-2">
-        <CapsLabel>{text.title}</CapsLabel>
+        <SectionHead>{text.title}</SectionHead>
         {visible && head !== null && (
           <span className="min-w-0 truncate text-ui text-text">{head}</span>
         )}
@@ -186,15 +187,20 @@ export function DefinitionLine({
   letters,
   state,
   card = false,
+  inline = false,
 }: {
   letters: string;
   state: DefinitionState;
   /** On a card of its own: two lines, at the size of the clue beside it. */
   card?: boolean;
+  /** In a line that is somebody else's, and looks as that line does. */
+  inline?: boolean;
 }) {
   const look = card
     ? "line-clamp-2 text-ui text-text"
-    : "block truncate text-caption text-text-muted";
+    : inline
+      ? undefined
+      : "block truncate text-caption text-text-muted";
   if (state.status !== "ready") return null;
   const { definition } = state;
   const first = definition === null ? undefined : senses(definition)[0];

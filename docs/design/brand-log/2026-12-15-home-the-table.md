@@ -3,7 +3,7 @@ verdict: liked
 date: 2026-12-15
 ---
 
-The home screen, three directions shown side by side on phone and desktop in light and dark. The owner on The Table: "the table is excellent."
+The home screen, three directions shown side by side on phone and desktop in light and dark. The owner chose The Table, with no reservations.
 
 What The Table is:
 

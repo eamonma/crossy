@@ -4,9 +4,9 @@ date: 2026-12-19
 ---
 
 The party TV switches between Roll call and the open clues calmly, and says why the first time.
-Proposed: "a longer stall threshold scaled to grid size, hysteresis such as 3 letters in 30 s, and
-sounds now removed anyway." The owner: "good. we can also have a toast for the reasons the first
-times per party view room".
+Proposed: a longer wait before a stall, scaled to the grid's size, and several letters in a short
+time before the board comes back. The owner approved it and added the message: in each room, a short
+line gives the reason the first time a switch happens.
 
 As built (`apps/web/src/party/tv/phase.ts`, `switchReason.ts`, `SwitchToast.tsx`): a stall waits 30
 s plus 6 s per square of the grid's longer side, at most 3 minutes (a mini about a minute, a daily

@@ -25,6 +25,7 @@ import { CLUES, ROWS, TITLE } from "../../clues/lab/sample";
 import { VersionList } from "../../versions/VersionList";
 import { withVersions } from "../../versions/WithVersions";
 import { inviteHref } from "../inviteHref";
+import { PanelFoot } from "../../parts/PanelFoot";
 import { ReviewFoot } from "../ReviewFoot";
 import { openPanels } from "../panels.test-util";
 import { printOf } from "../print";
@@ -213,9 +214,9 @@ function Case({
           borderRadius: 8,
         }}
       >
-        <div className="sw-foot" style={{ borderTop: 0 }}>
+        <PanelFoot>
           <ReviewFoot {...props} />
-        </div>
+        </PanelFoot>
       </div>
     </section>
   );

@@ -5,7 +5,7 @@ verified: 21b3c0a
 
 # The copy catalog
 
-Status: ADOPTING (owner direction 2026-12-06: "let's proceed"). The catalog, the generator,
+Status: ADOPTING (owner approval 2026-12-06). The catalog, the generator,
 the drift check and the per-platform proofs exist; Settings, arrival, shell, the lobby (rooms,
 join, create, puzzles), the room (room, solve, check, party) and the completion moment and
 post-game (completion, analysis, titles, share) read the catalog on web, iOS and Android, and the
@@ -26,11 +26,11 @@ and the key deck stays A to Z.
 
 The owner's three points, and how this answers each:
 
-1. "It should match." One key per concept; every platform reads the same text unless an
+1. The platforms say the same thing. One key per concept; every platform reads the same text unless an
    override says why not. The drift check fails CI when an output strays from the catalog.
-2. "The copy is slop anyway." Nothing preserves today's wording string by string. Settings
+2. The wording of the day was poor and not worth keeping. Nothing preserves it string by string. Settings
    moved over as the Settings redesign worded it; a voice pass is a later, separate change.
-3. "A central repo for all the stuff, then marginal things for platform-specific copy." The
+3. One place holds the words, and a platform keeps only what is particular to it. The
    catalog is the center; `overrides` and `platforms` are the margins.
 
 This is `vectors/` applied to words: shared normative ground, every implementation held to it
@@ -537,8 +537,8 @@ email code, the web email link page, the web guest path and the first-run name p
 chrome labels. Each key in `shell.nav` names a place, so the tab or sidebar item and the title
 of the screen it opens read the same key.
 
-Unlike Settings, these moved with their wording reconciled, the owner's direction ("it should
-match", "the copy is slop anyway"). Where platforms said one thing differently, one wording
+Unlike Settings, these moved with their wording reconciled, the owner's direction (points 1 and 2
+of section 1). Where platforms said one thing differently, one wording
 won, chosen in order: true to what the code does, the Settings voice (plain, calm, sentence
 case, no exclamation, no em dash), then the shorter. Accidents of capitalization or spacing
 were unified. No string that already matched was rewritten; the voice pass is later. A key

@@ -2,11 +2,13 @@
 // a computer; a row of cards on a phone, where the definition is the first card.
 import { Copy } from "@crossy/copy/studio";
 import type { ReactNode } from "react";
-import { CapsLabel, cx } from "../../ui/primitives";
+import { cx } from "../../ui/primitives";
 import { recordOf, sharedWords, shownClue } from "@crossy/clues";
 import { ClueLine, StateMark } from "./marks";
 import { useClueDesk } from "./useClueDesk";
 import { tagOf as entryTag } from "@crossy/studio-desk";
+import { ListRow, ListRowTag, ListRowText } from "@/components/ui/list-row";
+import { SectionHead } from "../parts/Head";
 import "./clues.css";
 
 const text = Copy.studioClues;
@@ -28,9 +30,7 @@ export function CrossingEntries({ cards = false }: { cards?: boolean }) {
   if (cards) return <>{rows}</>;
   return (
     <section aria-label={text.crossing.title}>
-      <h3 className="m-0">
-        <CapsLabel>{text.crossing.title}</CapsLabel>
-      </h3>
+      <SectionHead count={rows.length}>{text.crossing.title}</SectionHead>
       <ul className="m-0 mt-1 list-none p-0">{rows}</ul>
     </section>
   );
@@ -53,45 +53,69 @@ function Crossing({
   const clue = shownClue(recordOf(answers, entry));
   const at = entry.squares.findIndex((square) => from.includes(square));
   const letters = [...entry.pattern];
-  const body = (
-    <button
-      type="button"
-      onClick={() => act.select(index)}
+  const mark = <StateMark state={states[index]!} />;
+  const tag = <ListRowTag>{entryTag(entry)}</ListRowTag>;
+  const pattern = (
+    <span className="max-w-1/2 min-w-0 truncate font-mono text-caption text-text-muted">
+      {letters.slice(0, at)}
+      <b className="font-semibold text-text">{letters[at]}</b>
+      {letters.slice(at + 1)}
+    </span>
+  );
+  const says = (
+    <span
       className={cx(
-        "sc-entry focus-inset w-full rounded-3 px-2 py-2 text-left text-ui hover:bg-fill-quiet",
-        card && "h-full border border-border",
+        "min-w-0 flex-1 truncate",
+        clue === null ? "text-text-muted" : "text-text",
       )}
     >
-      <StateMark state={states[index]!} />
-      <span className="font-medium text-text tabular-nums">
-        {entryTag(entry)}
-      </span>
-      <span className="min-w-0 truncate font-mono text-caption text-text-muted">
-        {letters.slice(0, at)}
-        <b className="font-semibold text-text">{letters[at]}</b>
-        {letters.slice(at + 1)}
-      </span>
-      <span />
-      <span
-        className={cx(
-          "sc-entry-clue",
-          clue === null ? "text-text-muted" : "text-text",
-        )}
-      >
-        {clue === null ? (
-          text.noClueYet
-        ) : (
-          <ClueLine clue={clue} numbers={numbers} />
-        )}
-      </span>
-      {word !== null && (
-        <span className="sc-entry-clue text-caption text-text-accent">
-          {text.crossing.shared({ word })}
-        </span>
+      {clue === null ? (
+        text.noClueYet
+      ) : (
+        <ClueLine clue={clue} numbers={numbers} />
       )}
-    </button>
+    </span>
   );
-  return card ? <div className="sc-card">{body}</div> : <li>{body}</li>;
+  const shared = word === null ? null : text.crossing.shared({ word });
+  const select = (): void => act.select(index);
+  if (!card)
+    return (
+      <li>
+        <ListRow onClick={select}>
+          {mark}
+          {tag}
+          <ListRowText
+            note={
+              shared === null ? null : (
+                <span className="text-(--warning-ink)">{shared}</span>
+              )
+            }
+          >
+            <span className="flex">{says}</span>
+          </ListRowText>
+          {pattern}
+        </ListRow>
+      </li>
+    );
+  return (
+    <div className="sc-card">
+      <button
+        type="button"
+        onClick={select}
+        className="focus-inset flex h-full w-full flex-col gap-0.5 rounded-3 bg-fill-quiet px-3 py-2 text-left text-ui"
+      >
+        <span className="flex items-baseline gap-2">
+          {mark}
+          {tag}
+          {pattern}
+        </span>
+        <span className="flex">{says}</span>
+        {shared !== null && (
+          <span className="text-caption text-(--warning-ink)">{shared}</span>
+        )}
+      </button>
+    </div>
+  );
 }
 
 /** The phone's row: what the answer means, then its crossing entries. */

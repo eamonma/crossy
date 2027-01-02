@@ -117,6 +117,9 @@ const HANDLERS: Record<string, Entry> = {
   "studio/clues/ClueList.tsx": {
     widget: "The Studio's clue list: arrows move between entries.",
   },
+  "studio/clues/AboutAnswer.tsx": {
+    widget: "How an answer is written, a text field: Enter keeps it.",
+  },
   "studio/clues/EntryPage.tsx": {
     widget:
       "An entry's page in the Studio: Enter moves on, and its own chords mark a clue final, start a draft and show the definition, drawn beside their buttons.",
@@ -133,9 +136,9 @@ const HANDLERS: Record<string, Entry> = {
     widget:
       "The Studio's words that fit an entry: arrows move between them, and Enter in the field above uses the first.",
   },
-  "studio/panels/ThemeEntries.tsx": {
+  "studio/panels/ThemeEntry.tsx": {
     widget:
-      "How a theme entry is written, a text field: Enter keeps it, Escape leaves it as it was.",
+      "A theme entry that is open: Enter keeps how it is written, Escape leaves that as it was, and then closes the entry.",
   },
   "slop/AskForm.tsx": {
     widget:

@@ -163,7 +163,7 @@ block to the middle of the word (the mean of its squares' centres), in cells, wi
 The beats both board wakes play, in ms from their start: he lifts out of his cell at 50 ms (a 240
 ms ease, as he settles), one eye opens (`waking`), he looks (`watching`, at the square or the word),
 his eyes close (`asleep`), he settles back into his cell, and the layer is gone at `done`.
-`given.kind` is `finish` (awake about seven seconds, the owner's six to eight) or `milestone` (the
+`given.kind` is `finish` (awake about seven seconds, never under six or over eight) or `milestone` (the
 glance, about a second). `when.t` is ms from the start; `then`: `phase` (`enter`, `waking`, `look`,
 `close`, `leave`), `expression`, `lifted` (whether he stands out of his cell) and `done`.
 

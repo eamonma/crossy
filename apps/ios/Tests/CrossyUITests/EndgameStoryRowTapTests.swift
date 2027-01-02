@@ -5,7 +5,7 @@ import XCTest
 
 @testable import CrossyUI
 
-// Story's row tap (owner's pick, 2026-12-12: "tap plays the go, Play continues"). A tap on a row
+// Story's row tap (owner's pick, 2026-12-12). A tap on a row
 // jumps the board to its go's start, plays that go at Story's pace under ROW_CAP and pauses at
 // its end with the playhead across the go's last bar. Play then continues to the word's end. The
 // same row again while its go plays skips to its end; at rest on its end, plays it again. Under

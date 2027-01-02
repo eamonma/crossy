@@ -1,6 +1,5 @@
-// How the board marks you and your friends (owner ruling 2026-12-05, after iOS #366 on device:
-// "revert to the original, just with the accessibility mode as an optional setting. These board marks
-// all look busy."). Two grammars, one draw pass. Twin of the iOS BoardMarkStyle:
+// How the board marks you and your friends (owner ruling 2026-12-05, after iOS #366 on device: the
+// outlines crowded the board, so the tint came back and they became a choice). Two grammars, one draw pass. Twin of the iOS BoardMarkStyle:
 //
 // - Tint, the default: your cursor is your color at 0.32, your word at 0.14, a friend's square their
 //   color at 0.12 under their arrow and corner puck. No strokes anywhere.

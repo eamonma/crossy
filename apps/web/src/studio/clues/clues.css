@@ -81,18 +81,8 @@
     padding-top: 2.5rem;
   }
 }
-@container page (min-width: 30rem) {
-  .sc-difficulty {
-    margin-left: auto;
-  }
-}
-
-.sc-write {
-  min-width: 0;
-}
 .sc-field {
-  min-height: 5.5rem;
-  margin-top: 0.25rem;
+  min-height: 4.5rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   cursor: text;
@@ -112,30 +102,6 @@
 }
 .sc-warning > .sc-state {
   margin-top: 0.3rem;
-}
-
-/* The answer in squares. They shrink together so the longest answer stays on one line. */
-.sc-answer {
-  display: flex;
-}
-.sc-answer > span {
-  flex: 0 1 2.25rem;
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  min-width: 0;
-  background: var(--cell-default);
-  border: 1px solid var(--stroke);
-  margin-left: -1px;
-  color: var(--letter);
-  font-weight: 600;
-  line-height: 1;
-}
-.sc-answer > span:first-child {
-  margin-left: 0;
-}
-.sc-answer > span[data-gap] {
-  margin-left: 0.5rem;
 }
 
 /* A clue's state, told by shape first: a ring, a dashed ring, half, full, a square. */
@@ -168,10 +134,13 @@
   border-color: var(--color-text);
   background: var(--color-text);
 }
+/* The grid's own dot for a warning, smaller than the disc of a clue that is final. */
 .sc-state[data-state="warning"] {
-  border-color: var(--color-border-active);
-  border-radius: var(--radius-2);
-  background: var(--color-border-active);
+  width: 0.4375rem;
+  height: 0.4375rem;
+  margin-inline: 0.09375rem;
+  border-color: var(--warning);
+  background: var(--warning);
 }
 
 /* One tick for each entry, in the list's order. */
@@ -211,37 +180,10 @@
   background: var(--color-text-muted);
 }
 
-/* An entry in a list: mark, name, answer, difficulty, and the clue under them. */
-.sc-entry {
-  display: grid;
-  grid-template-columns: 0.75rem 2.25rem minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 0.5rem;
-  min-height: 2.75rem;
-}
-.sc-entry-clue {
-  grid-column: 2 / -1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sc-row {
-  min-height: 2.75rem;
-}
-.sc-segment {
-  height: 1.875rem;
-}
-@media (pointer: coarse) {
-  .sc-segment {
-    height: 2.75rem;
-  }
-}
-
 .sc-about {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem 1.5rem;
-  border-top: 1px dashed var(--color-border-dashed);
-  padding-top: 1.25rem;
 }
 @container page (min-width: 38rem) {
   .sc-about {
@@ -266,9 +208,6 @@
   scroll-snap-type: x proximity;
   scroll-padding-inline: 1rem;
   scrollbar-width: none;
-}
-.sc-card > .sc-entry {
-  align-content: start;
 }
 .sc-card {
   flex: 0 0 62%;
@@ -296,9 +235,6 @@
   & .sc-steps {
     padding-block: 0.25rem;
   }
-  & .sc-answer > span {
-    flex-basis: 1.75rem;
-  }
   & .sc-card {
     flex: 1;
   }
@@ -323,7 +259,7 @@
 @container editor (max-height: 11rem) {
   .st-editor[data-typing] {
     & .sc-steps,
-    & .sc-page > header,
+    & .sc-page > .sg-head,
     & .sc-cards {
       display: none;
     }
@@ -339,27 +275,14 @@
     & .sc-page {
       padding-block: 0;
     }
-    & .sc-write > :first-child {
+    & .sc-field-tools {
       display: none;
     }
     & .sc-field {
-      margin-top: 0;
       scroll-margin-top: 0;
     }
   }
 }
-
-/* Keys are drawn where there is a keyboard to press them on. */
-.sc-keys {
-  display: none;
-}
-@media (pointer: fine) {
-  .sc-keys {
-    display: inline-flex;
-    gap: 2px;
-  }
-}
-
 .sc-review {
   container-type: inline-size;
   container-name: review;
@@ -378,15 +301,6 @@
   .sc-columns {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
-}
-.sc-review-line {
-  display: grid;
-  grid-template-columns: 2rem minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: 0.5rem;
-}
-.sc-review-more {
-  padding-left: 2.75rem;
 }
 
 .sc-sheet {
