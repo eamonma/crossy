@@ -271,14 +271,12 @@ function fitBandBeside(el: HTMLElement, tag: HTMLElement | null): void {
  */
 export function ClueBar({
   clue,
-  completed,
   loading = false,
   onOpen,
   onPrev,
   onNext,
 }: {
   clue: Clue | undefined;
-  completed?: boolean | undefined;
   /** The room's loading skeleton: the bar's own controls, inert, with bars in the clue's line
    * boxes, so the band it draws is the live bar's to the pixel. */
   loading?: boolean;
@@ -308,9 +306,7 @@ export function ClueBar({
         disabled={loading}
         aria-description={mark?.spoken}
         className="hit-target-y hit-target-low flex-1 min-w-0 flex items-center gap-2.5 px-1 py-2 text-left"
-        aria-label={
-          completed ? Copy.completion.showPanel : Copy.solve.clueList.show
-        }
+        aria-label={Copy.solve.clueList.show}
       >
         {loading ? (
           <>

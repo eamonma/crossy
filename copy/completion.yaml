@@ -29,10 +29,6 @@ messages:
     text: Panel view
     platforms: [ios]
     note: Spoken label of the pair of tabs, Clues and Analysis, at the top of the panel beside a solved board. Not visible.
-  completion.showPanel:
-    text: Show all clues and analysis
-    platforms: [web]
-    note: Spoken label of the clue bar on a phone once the game is solved. It opens a sheet with the clues and the analysis. Pairs with Show all clues, its label during the game and in a finished room showing the replay, where the sheet holds the clues alone.
   completion.grid.focus:
     text: Solved crossword grid
     platforms: [web]

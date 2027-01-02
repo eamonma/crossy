@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { Copy } from "@crossy/copy/web";
 import { describe, expect, it, vi } from "vitest";
 import type { Clue } from "../domain/types";
-import { ActiveClueHeader, ClueBar, ClueStrip, fitBand } from "./Clues";
+import { ActiveClueHeader, ClueStrip, fitBand } from "./Clues";
 
 const clue: Clue = {
   number: 18,
@@ -29,22 +29,6 @@ describe("ActiveClueHeader", () => {
     expect(html.match(/Capital of France/g)).toHaveLength(2);
     expect(html).toContain(`aria-label="${Copy.solve.previousClue}"`);
     expect(html).toContain(`aria-label="${Copy.solve.nextClue}"`);
-  });
-
-  it("the finished room's bar keeps its steps, and its label opens the panel (INV-4; DESIGN.md section 5)", () => {
-    const html = renderToStaticMarkup(
-      createElement(ClueBar, {
-        clue,
-        completed: true,
-        onOpen: vi.fn(),
-        onPrev: vi.fn(),
-        onNext: vi.fn(),
-      }),
-    );
-    expect(html).toContain("Capital of France");
-    expect(html).toContain(`aria-label="${Copy.solve.previousClue}"`);
-    expect(html).toContain(`aria-label="${Copy.solve.nextClue}"`);
-    expect(html).toContain(`aria-label="${Copy.completion.showPanel}"`);
   });
 
   it("opens the clue list with solve.clueList.show while solving", () => {

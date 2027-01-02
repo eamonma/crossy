@@ -573,7 +573,6 @@ function Band({
       <ClueStrip clue={clue} onOpen={onOpen} />
       <ClueBar
         clue={clue}
-        completed
         onOpen={onOpen ?? (() => {})}
         onPrev={onPrev}
         onNext={onNext}

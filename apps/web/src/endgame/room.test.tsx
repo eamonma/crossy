@@ -233,7 +233,6 @@ const letters = () =>
     ),
   ].filter((t) => t.textContent !== "").length;
 const play = () =>
-  document.querySelector<HTMLButtonElement>(".er-play")?.ariaLabel ??
   document.querySelector(".er-play")?.getAttribute("aria-label");
 /** The colours the finish blooms in, square by square. */
 const blooms = () =>
@@ -363,6 +362,22 @@ describe("a room found finished", () => {
     await open();
     await wait(3_000);
     expect(asked).not.toContain("analysis");
+  });
+
+  it("keeps a phone's clue bar, whose label opens the list of clues and says so", async () => {
+    await open();
+    const bar = document.querySelector(
+      '[data-testid=endgame] [data-place=band] [data-part=clue-band][class~="md:hidden"]',
+    )!;
+    expect(
+      [...bar.querySelectorAll("button")].map((b) =>
+        b.getAttribute("aria-label"),
+      ),
+    ).toEqual([
+      Copy.solve.previousClue,
+      Copy.solve.clueList.show,
+      Copy.solve.nextClue,
+    ]);
   });
 
   it("solved by one person, it plays like any other", async () => {
