@@ -735,7 +735,7 @@ internal fun PlayBay(
             }
             WordStoryView(
                 word = detail,
-                clueText = words[wordKey(detail.clue)]?.text.orEmpty(),
+                clue = words.proseOf(detail.clue),
                 parts = parts,
                 ring = ring,
                 log = controller.log,

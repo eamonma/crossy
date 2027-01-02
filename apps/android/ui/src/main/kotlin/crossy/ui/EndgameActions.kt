@@ -194,7 +194,7 @@ internal fun FinishedClueDetail(word: GridWord, ground: GridGround, onClose: () 
     ) {
         val ink = ground.tokens.ink.toColor()
         Text(label, color = ink, modifier = Modifier.semantics { heading() })
-        Text(word.text, color = ink)
+        Text(word.prose, color = ink)
         PillControl(Glyph.BACK, Copy.endgame.moments.name, ground, filled = false, onClick = onClose)
     }
 }

@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -113,7 +114,7 @@ internal fun AskMenuView(
 @Composable
 private fun FirstPage(menu: AskMenu, ground: GridGround, avatars: RosterAvatars, onCrews: () -> Unit, onChoose: (AskMenu.Choice) -> Unit) {
     val people = menu.people
-    Heading(menu.clue.label, menu.clue.text, ground)
+    Heading(menu.clue.label, menu.clue.prose, ground)
     if (people.everyone) {
         MenuRow(
             Copy.asking.menu.everyone, ground, enabled = !menu.isResting,
@@ -155,13 +156,13 @@ private fun CrewsPage(menu: AskMenu, ground: GridGround, avatars: RosterAvatars,
 
 /** The clue's name, and its text in full under it. */
 @Composable
-private fun Heading(label: String, text: String, ground: GridGround) {
+private fun Heading(label: String, clue: AnnotatedString, ground: GridGround) {
     Column(
         Modifier.widthIn(max = WIDEST).padding(horizontal = 16.dp).padding(top = 6.dp, bottom = 8.dp).semantics(mergeDescendants = true) { heading() },
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(label, color = CrewColors.quiet(ground), fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold)
-        if (text.isNotBlank()) Text(text, color = ground.tokens.ink.toColor(), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium)
+        if (clue.isNotBlank()) Text(clue, color = ground.tokens.ink.toColor(), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium)
     }
 }
 
