@@ -81,7 +81,9 @@ function render(quiet: boolean, plain = false): string {
 describe("a quiet page while a TV plays the room", () => {
   it("not quiet: the log and, on a desktop, the caption room", () => {
     const html = render(false);
-    expect(html).not.toMatch(/class="ec-page ec-paper"[^>]*data-quiet=""/);
+    expect(html).not.toMatch(
+      /class="ec-page ec-paper outline-none"[^>]*data-quiet=""/,
+    );
     expect(html).toContain("ec-slot ec-captions");
     expect(html).toContain("ec-rows");
   });
@@ -89,7 +91,9 @@ describe("a quiet page while a TV plays the room", () => {
   it("quiet: the board, the one-line strip and the bar; the log steps away", () => {
     const html = render(true);
     // The log stays mounted, so nothing is measured again, and steps away.
-    expect(html).toMatch(/class="ec-page ec-paper"[^>]*data-quiet=""/);
+    expect(html).toMatch(
+      /class="ec-page ec-paper outline-none"[^>]*data-quiet=""/,
+    );
     // The moment is one line, even on a desktop: the TV tells it big.
     expect(html).not.toContain("ec-slot ec-captions");
     expect(html).toContain('class="ec-strip"');

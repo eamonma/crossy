@@ -30,6 +30,7 @@
   }
 }
 .ps-row {
+  outline-offset: -2px;
   --ps-side: 18px;
   /* The height of a first line, which the square stands in the middle of. */
   --ps-first: 1.35rem;
@@ -166,10 +167,6 @@
 .ps-row:active {
   background-size: 100% 100%;
   transition: background-size 0s 70ms;
-}
-.ps-row:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: -2px;
 }
 .ps-all {
   max-width: calc(100% - var(--c-content) - var(--c-inset));

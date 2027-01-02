@@ -125,7 +125,7 @@ export function PuzzleList({
     >
       <header className="ng-list-head">
         <div className="ng-way-head">
-          <h2 ref={title} tabIndex={-1} className="ng-heading">
+          <h2 ref={title} tabIndex={-1} className="ng-heading outline-none">
             {Copy.shell.nav.puzzles}
           </h2>
           <Button
@@ -246,7 +246,7 @@ function Line({
   const facts = factsOf(item.puzzle);
   return (
     <label
-      className="ng-puzzle"
+      className="ng-puzzle focus-host"
       onPointerEnter={(e) => e.pointerType === "mouse" && onLook(item)}
     >
       <input

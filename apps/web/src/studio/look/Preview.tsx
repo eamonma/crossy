@@ -136,7 +136,7 @@ export function Preview({
   return createPortal(
     <div
       ref={box}
-      className="sl-preview ph-no-capture"
+      className="sl-preview ph-no-capture outline-none"
       role="dialog"
       aria-modal
       aria-label={words.preview.title({ title })}

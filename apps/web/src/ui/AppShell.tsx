@@ -397,7 +397,7 @@ function MobileHeader({ onHome }: { onHome: () => void }) {
         <button
           type="button"
           onClick={onHome}
-          className="inline-flex items-center rounded-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="inline-flex items-center rounded-3"
           aria-label={Copy.shell.home}
         >
           <Logo mark={!onStage} />
@@ -476,7 +476,7 @@ function CrossySidebar({
             type="button"
             onClick={() => go(homeHref(params))}
             className={cn(
-              "absolute top-2 left-1 inline-flex items-center rounded-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+              "absolute top-2 left-1 inline-flex items-center rounded-3",
               // With him on the page the block is the wordmark alone, so the narrow rail,
               // where the wordmark tucks away, holds nothing to see or to reach.
               onStage && "group-data-[collapsible=icon]:invisible",
@@ -984,7 +984,7 @@ export function AccountRow({
             <button
               type="button"
               aria-label={Copy.shell.account.title}
-              className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="rounded-full"
             >
               {avatar()}
             </button>

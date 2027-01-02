@@ -73,7 +73,6 @@ export function ReactionTray({
             "reaction-stamp hit-target-y flex items-center justify-center rounded-2",
             "leading-none transition-[transform,background-color] duration-100 ease-[var(--ease-out)]",
             "hover:bg-sand-3 active:scale-90 disabled:pointer-events-none",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
           )}
           style={{ width: "2rem", height: "2rem", fontSize: "1.15rem" }}
           aria-label={Copy.room.reactions.send({ emoji: option.emoji })}
