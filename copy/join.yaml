@@ -139,15 +139,15 @@ messages:
     platforms: [web]
     note: Heading of the invite page, set large beside a picture of Crosstopher, the brand character. This one is the crossword the visitor was invited to.
   join.invite.body:
-    text: Your friends have this puzzle open. Sign in to join them.
+    text: Your friends have this puzzle open.
     platforms: [web]
-    note: Line under the heading when the link carries an invite and guests can't watch. The sign-in buttons follow it.
-  join.invite.bodyGuest:
-    text: Your friends have this puzzle open. Sign in to join them, or watch as a guest.
+    note: Line under the heading when the link carries an invite. The ways in follow it, and each says what it leads to.
+  join.invite.signIn:
+    text: Sign in to solve
     platforms: [web]
-    note: Line under the heading when the link carries an invite and a guest can watch. The sign-in buttons follow it, then Watch as a guest; a guest can watch but not solve.
+    note: Over the sign-in buttons when the link carries an invite. Watch as a guest (arrival.guest.watch) stands under them where a guest can watch, and the two are read as a choice.
   join.invite.bodyWithoutCode:
-    text: This link has no invite in it. If you've already joined the room, sign in. If not, ask your friends for the invite link.
+    text: This link is missing its invite. If you've already joined the room, sign in. If not, ask your friends for the invite link.
     platforms: [web]
     note: Line under the heading when the link carries no invite code, so only a person already in the room can open it. The sign-in buttons follow it.
   join.invite.getApp:
@@ -163,9 +163,9 @@ messages:
     platforms: [web]
     note: Appears under Already have the app? Open Crossy on the pages behind a crew's link and a Slop waiting room's link, about two seconds after a press that left the page where it was. An app from before crews or Slop does nothing with such a link. Crossy is the app's name; here is this page, which has the same way in.
   join.invite.orWeb:
-    text: or solve on the web
+    text: or on the web
     platforms: [web]
-    note: Words set in a dashed rule between the app buttons and the sign-in buttons, which solve in the browser. Hidden from screen readers.
+    note: Words set in a dashed rule between the app buttons and the ways in that stay in the browser. Hidden from screen readers.
 
   # An invite link, rendered by the server: what a chat app shows in a link preview, and the plain
   # page a browser gets when the app or the web app does not take the link over

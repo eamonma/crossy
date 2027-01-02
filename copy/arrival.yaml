@@ -257,7 +257,7 @@ messages:
     platforms: [web]
     note: Heading on the page the browser extension opens, when the extension does not answer, because it is not installed or may not read this site.
   arrival.extensionEmail.missing.body:
-    text: This page signs in the Crossy browser extension. Let the extension read crossy.party, then choose Continue with email in it.
+    text: This page signs in the Crossy browser extension. Let the extension read crossy.party, then choose Continue with email in the extension.
     platforms: [web]
     note: Line under The extension isn't connected. crossy.party is the website's address; keep it as is. Continue with email is the button's label (arrival.welcome.continueWith); keep the two the same.
   arrival.confirm.otherTab.title:

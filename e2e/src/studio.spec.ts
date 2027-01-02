@@ -75,7 +75,9 @@ test("a puzzle made on a phone is all there after a reload, with no server", asy
   const filled = await letters.textContent();
   expect(filled!.length).toBeGreaterThan(25);
   await page.evaluate(() => (document.activeElement as HTMLElement).blur());
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Saved in this browser only", { exact: true }),
+  ).toBeVisible();
 
   await page.reload();
   await expect(letters).toHaveText(filled!);
