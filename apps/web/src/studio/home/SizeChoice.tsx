@@ -20,7 +20,7 @@ export function SizeChoice({
   note?: string;
 }) {
   return (
-    <label className="st-size">
+    <label className="st-size focus-host">
       <input
         type="radio"
         className="sr-only"

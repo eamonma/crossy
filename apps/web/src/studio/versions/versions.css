@@ -4,7 +4,6 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  outline: none;
 }
 .sv-top {
   display: flex;
@@ -89,6 +88,7 @@
   margin-inline: calc(-1 * var(--spacing-2)) !important;
 }
 .sv-row {
+  outline-offset: -2px;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -115,10 +115,6 @@
 }
 .sv-row:disabled {
   cursor: default;
-}
-.sv-row:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: -2px;
 }
 @media (hover: hover) and (pointer: fine) {
   .sv-row:not(:disabled, [aria-current]):hover {
