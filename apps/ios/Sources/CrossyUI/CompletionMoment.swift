@@ -412,7 +412,15 @@ public final class CompletionModel {
     /// doubles.
     @ObservationIgnored private var mosaicArmed = false
 
+    /// The square whose letter finished the board, for a phone that heard it land. The store forgets it with its next
+    /// snapshot, which a lost connection brings while the finish waits.
+    private(set) var lastLetter: Int?
+
     public init() {}
+
+    func hears(_ store: GameStore) {
+        lastLetter = store.status == .completed ? lastLetter ?? store.finalCell : nil
+    }
 
     /// Feed one observed store state (status mapped at the view boundary, live is
     /// sync == .live). Fires the celebration exactly once per the gate (INV-3).
