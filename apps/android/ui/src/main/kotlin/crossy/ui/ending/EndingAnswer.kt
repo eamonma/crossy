@@ -6,6 +6,7 @@ package crossy.ui.ending
 
 import crossy.boards.BoardReading
 import crossy.boards.Strip
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
@@ -13,11 +14,15 @@ internal sealed interface EndingAnswer {
     data object None : EndingAnswer
     data class OfBoards(val strip: Strip) : EndingAnswer
 
+    /** A maker's own, the lowest first. */
+    data class OfPictures(val pictures: List<EndingPicture>) : EndingAnswer
+
     companion object {
         fun of(sent: JsonElement?): EndingAnswer {
             val said = sent as? JsonObject ?: return None
             BoardReading.strip(said["strip"])?.let { return OfBoards(it) }
-            return None
+            val pictures = (said["art"] as? JsonArray).orEmpty().mapNotNull(EndingPicture::of)
+            return if (pictures.isEmpty()) None else OfPictures(pictures)
         }
     }
 }
@@ -26,4 +31,5 @@ internal sealed interface EndingAnswer {
 internal suspend fun EndingAnswer.open(on: SolvedBoard, source: EndingSource): EndingPiece? = when (this) {
     EndingAnswer.None -> null
     is EndingAnswer.OfBoards -> StripEnding.open(strip, on, source.read)
+    is EndingAnswer.OfPictures -> PicturesEnding.open(pictures, on, source.read)
 }

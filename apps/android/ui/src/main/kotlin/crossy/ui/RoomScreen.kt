@@ -721,10 +721,11 @@ fun RoomScreen(
         isWelcomed -> values
         else -> remember(endgameState) { (endgameState as? EndgameData.Play)?.keystrokes?.letters().orEmpty() }
     }
+    val pictures = remember(puzzle) { BoardPictures(geometry, BoardReading.layers(puzzle.art), dressing.readPicture) }
     // What the puzzle ends with. The finish waits for it from the very moment of the last letter, before it has been
     // asked for, so that nothing of the finish is seen.
     val pixels = LocalDensity.current.density
-    val solved by rememberUpdatedState(SolvedBoard(geometry, finishedLetters, closest = (endingSquare(geometry.cols) * pixels).roundToInt()))
+    val solved by rememberUpdatedState(SolvedBoard(geometry, finishedLetters, closest = (endingSquare(geometry.cols) * pixels).roundToInt(), art = pictures::art))
     val endingScope = rememberCoroutineScope()
     val ending = remember(puzzle) { dressing.askEnding?.let { PuzzleEnding(EndingSource(it, dressing.readPicture), endingScope, board = { solved }) } }
     val sawLastLetterLand = finished && gate.sawSolve && !celebrationFired && render.finalCell != null
@@ -735,8 +736,7 @@ fun RoomScreen(
         ending.want(dressing.isPlain, reduceMotion, ground)
         ending.begin(landedAt = if (sawLastLetterLand) reactionNow() else null, withTV = render.screens > 0)
     }
-    // What its maker had on the board, until the finish: a finished board has colours of its own.
-    val pictures = remember(puzzle) { BoardPictures(geometry, BoardReading.layers(puzzle.art), dressing.readPicture) }
+    // What its maker had on the board is drawn until the finish: a finished board has colours of its own.
     val isDressed = !dressing.isPlain && (!finished || finishWaits)
     LaunchedEffect(pictures, ground, isDressed, pixels) {
         pictures.prepare(ground, isPlain = !isDressed, closest = (GridCamera.MAX_CELL_POINTS * pixels).roundToInt())

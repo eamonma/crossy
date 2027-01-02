@@ -36,7 +36,10 @@ internal class WrittenBoard(private val squares: BoardSquares, letters: Map<Int,
     }
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeJoin = Paint.Join.ROUND
+    }
     private val lamp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         shader = glow(intArrayOf(solid(HEART), solid(PAPER), solid(EDGE)), floatArrayOf(0f, 0.5f, 1f), from = 2f, to = 26f)
     }
@@ -59,6 +62,17 @@ internal class WrittenBoard(private val squares: BoardSquares, letters: Map<Int,
                 drawCircle(MIDDLE, MIDDLE, far, halo)
             }
         }
+    }
+
+    /** A rim of the square's own colour round all that is written, for a board with a picture on it. Over a strip each
+     *  square holds back what its letter needs instead. */
+    fun rims(canvas: Canvas) {
+        val paper = ground.board.cell.solid()
+        canvas.saved {
+            translate(0f, GridModule.NUMBER_BASELINE)
+            stroke(numbers, paper, WrittenOutlines.NUMBER_RIM)
+        }
+        canvas.stroke(rest, paper, WrittenOutlines.LETTER_RIM)
     }
 
     /** The lines, the numbers and the letters, and those of its letters that leave or shine. */

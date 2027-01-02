@@ -40,13 +40,16 @@ internal class DressedBoard(val squares: BoardSquares, layers: List<ArtLayer>, p
 
     /** What each open square holds back on this ground. */
     fun held(ground: GridGround): FloatArray =
-        if (isDrawn) BoardNeeds(painter(), ground, SquareNeed.What.SOLVING).at(moment) else veil(ground)
+        if (isDrawn) BoardNeeds(painter(), ground, SquareNeed.What.SOLVING).at(moment) else {
+            val much = veil(ground).toFloat()
+            FloatArray(squares.geometry.cellCount) { if (it in squares.geometry.blocks) 0f else much }
+        }
 
-    private fun veil(ground: GridGround): FloatArray {
+    /** The one veil that every open square needs, for the letters to be read over all of it. */
+    fun veil(ground: GridGround): Double {
         val pixels = ArrayList<Int>()
         SquareMeasure(painter(), ground, VEIL_POINTS).squares(moment) { _, colors -> colors.forEach(pixels::add) }
-        val much = PictureVeil.strength(PictureVeil.colors(pixels), ground.board.cell, ground.tokens.ink).toFloat()
-        return FloatArray(squares.geometry.cellCount) { if (it in squares.geometry.blocks) 0f else much }
+        return PictureVeil.strength(PictureVeil.colors(pixels), ground.board.cell, ground.tokens.ink)
     }
 
     /** What is in [region] of it, in module units, [points] to a square. */

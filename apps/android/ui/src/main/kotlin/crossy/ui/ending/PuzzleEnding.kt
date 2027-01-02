@@ -221,7 +221,7 @@ class PuzzleEnding internal constructor(
 
     private suspend fun ready(piece: EndingPiece) {
         val ground = ground
-        withContext(away) { piece.ready(ground) }
+        withContext(away) { if (lessMotion) piece.readyStill(ground) else piece.ready(ground) }
     }
 
     // MARK: Played
