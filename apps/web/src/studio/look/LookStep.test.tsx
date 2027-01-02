@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // The Look step as a maker meets it: a look put on with one press, squares colored and letters lit, boards added and
 // taken away, all of it by the keyboard too; and who has the step at all.
-import { act as reactAct } from "react";
+import { act as reactAct, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,7 +10,7 @@ import type { Look } from "@crossy/protocol/studio";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { recordCanvases } from "../../art/drawn/canvas.test-util";
 import { drawn, fakeServices, fakeStudio } from "../contracts/fakes";
-import type { StudioDocument } from "../contracts";
+import type { FrameSlots, StudioDocument } from "../contracts";
 import type { StudioDevice } from "../device";
 import { Editor } from "../editor/Editor";
 import { InApp } from "../inApp.test-util";
@@ -62,6 +62,7 @@ afterEach(async () => {
 async function open(
   over: Partial<StudioDocument> = {},
   mayStart: boolean | null = true,
+  Step: NonNullable<FrameSlots["LookStep"]> = LookStep,
 ): Promise<void> {
   store = fakeStudio({ ...drawn(ROWS), ...over });
   const notice = { elsewhere: false, copyId: null, account: null };
@@ -93,7 +94,7 @@ async function open(
             device={device}
             params={new URLSearchParams()}
             navigate={() => {}}
-            slots={{ LookStep }}
+            slots={{ LookStep: Step }}
           />
         </TooltipProvider>
       </InApp>,
@@ -194,6 +195,57 @@ describe("who has the step", () => {
     await press("tab", "Clues");
     expect(document.querySelector(".st-look")).toBeNull();
   });
+});
+
+describe("a step's key", () => {
+  /** Of the commands a box lists, those that open a step: its name, and its key as the box says it. */
+  const keysIn = (rows: string, caps: string): string[][] =>
+    [...document.querySelectorAll(rows)].flatMap((row) => {
+      const step = /(Theme|Fill|Clues|Look|Review) (?:layout|step)/.exec(
+        row.textContent ?? "",
+      );
+      const said = row.querySelector(caps)?.textContent ?? "";
+      return step === null ? [] : [[step[1]!, said.replace(/\W/g, "")]];
+    });
+  it.each([
+    { who: "with Look", may: true, row: "Theme Fill Clues Look Review" },
+    { who: "without it", may: false, row: "Theme Fill Clues Review" },
+  ])(
+    "is its place in the row a maker sees, $who",
+    async ({ may, row: names }) => {
+      const row = names.split(" ");
+      const pressNumber = (n: number) =>
+        key("x", document.body, { altKey: true, code: `Digit${n}` });
+      const step = (name: string) =>
+        named("radio", new RegExp(`^(Current layout: )?${name}`));
+      const each = row.map((name, i) => [name, `Alt${i + 1}`]);
+      await open({}, may);
+      // Pressed, and in the step's tip.
+      for (const [i, name] of row.entries()) {
+        await pressNumber(i + 1);
+        expect(step(name).getAttribute("aria-checked"), name).toBe("true");
+        await act(async () => step(name).focus());
+        expect(document.querySelector(".st-tip kbd")!.textContent).toBe(
+          `Alt+${i + 1}`,
+        );
+        await act(async () => step(name).blur());
+      }
+      await pressNumber(row.length + 1);
+      expect(step("Review").getAttribute("aria-checked")).toBe("true");
+      // In the list of keys, in the same order.
+      await key("/", document.body, { ctrlKey: true });
+      // The box comes in a file of its own.
+      await vi.waitFor(() =>
+        expect(keysIn(".st-keys li", ".sr-only")).toEqual(each),
+      );
+      await key("Escape", document.querySelector('[role="dialog"]')!);
+      // Among the commands.
+      await press("button", "Commands");
+      expect(keysIn("[cmdk-item]", "[data-slot=command-shortcut]")).toEqual(
+        each,
+      );
+    },
+  );
 });
 
 describe("a look", () => {
@@ -356,6 +408,74 @@ describe("in a browser whose scroll calls answer with a promise", () => {
     } finally {
       Element.prototype.scrollTo = before;
     }
+  });
+});
+
+describe("a fault in Look", () => {
+  const faults = [
+    {
+      when: "as it is drawn",
+      Step: () => {
+        throw new Error("no board");
+      },
+    },
+    {
+      when: "once it is there",
+      Step: () => {
+        useEffect(() => {
+          throw new Error("no board");
+        }, []);
+        return <p>A board</p>;
+      },
+    },
+  ];
+  beforeEach(() => void vi.spyOn(console, "error").mockReturnValue());
+  it.each(faults)(
+    "$when, is said in its place, and every other step is a press away",
+    async ({ Step }) => {
+      await open({}, true, Step);
+      await press("radio", /^Look/);
+      expect(document.querySelector(".st-look")!.textContent).toBe(
+        "This part of the page didn’t load.Reload",
+      );
+      expect(named("radio", /^Look/).getAttribute("aria-checked")).toBe("true");
+      await press("radio", /^Fill/);
+      expect(document.querySelector(".st-look")).toBeNull();
+      expect(
+        document.querySelector('[data-panel="grid"] [role="grid"]'),
+      ).not.toBeNull();
+    },
+  );
+  it("as it goes, takes nothing with it, and Look opens again", async () => {
+    let bad = true;
+    await open({}, true, () => {
+      useEffect(
+        () => () => {
+          if (bad) throw new Error("no board");
+        },
+        [],
+      );
+      return <p>A board</p>;
+    });
+    await press("radio", /^Look/);
+    await press("radio", /^Fill/);
+    expect(document.querySelector(".st-look")).toBeNull();
+    expect(
+      document.querySelector('[data-panel="grid"] [role="grid"]'),
+    ).not.toBeNull();
+    await press("radio", /^Look/);
+    expect(document.querySelector(".st-look")!.textContent).toBe("A board");
+    bad = false;
+  });
+  it("leaves a phone its tabs", async () => {
+    phone = true;
+    await open({}, true, faults[0]!.Step);
+    await press("tab", "Look");
+    expect(document.querySelector(".st-look")!.textContent).toContain(
+      "This part of the page didn’t load.",
+    );
+    await press("tab", "Clues");
+    expect(document.querySelector(".st-look")).toBeNull();
   });
 });
 

@@ -100,6 +100,8 @@ export interface WorkspaceProps {
   look?: { readonly open: boolean; readonly onOpen: () => void } | undefined;
   /** A step that has the whole room. Everything under it stays as it was, and nothing there is reached. */
   cover?: ReactNode;
+  /** Whether it is there now. */
+  covered: boolean;
 }
 
 /** A line being dragged: what the desk shows until it is let go. */
@@ -599,7 +601,7 @@ export function Workspace(props: WorkspaceProps) {
         moving === null ? undefined : moving.pointer ? "drag" : "keys"
       }
       data-sizing={sizing?.line.kind}
-      data-covered={Boolean(props.cover) || undefined}
+      data-covered={props.covered || undefined}
       onKeyDown={onKeyDown}
     >
       <PanelRoot
