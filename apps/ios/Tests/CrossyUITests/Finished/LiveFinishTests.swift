@@ -46,6 +46,25 @@
             rig.close()
         }
 
+        /// They heard the last letter land. What a snapshot says after it, which is not whose letter was last, takes
+        /// nothing of that back.
+        func test_aLineLostWhileTheFinishWaits_takesNothingFromIt_INV3() async {
+            let rig = LiveFinishRig(hasEnding: true)
+            for _ in 0..<10 { await rig.frame() }
+            rig.finish()
+            await rig.until("it has asked") { rig.asked.ending == 1 }
+            rig.store.connectionLost()
+            for _ in 0..<5 { await rig.frame() }
+            rig.welcome(isFinished: true)
+            for _ in 0..<5 { await rig.frame() }
+            XCTAssertEqual(rig.plays, 0, "it still waits")
+            await rig.reads.open()
+            await rig.answer.open()
+            await rig.until("the titles") { rig.hasCeremony }
+            XCTAssertEqual(rig.plays, 1)
+            rig.close()
+        }
+
         func test_inARoomWithNoEndingToAskFor_theSame() async {
             let rig = LiveFinishRig(hasEnding: false)
             await rig.reads.open()
@@ -53,6 +72,7 @@
             rig.finish()
             await rig.until("the titles") { rig.hasCeremony || rig.credits != nil }
             XCTAssertNil(rig.credits)
+            XCTAssertEqual(rig.plays, 1)
             rig.close()
         }
     }

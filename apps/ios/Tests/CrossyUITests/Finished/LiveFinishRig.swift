@@ -4,7 +4,9 @@
 #if canImport(AppKit)
     import AppKit
     import CrossyCrews
+    import CrossyFinishSound
     import CrossyProtocol
+    import CrossyStage
     import CrossyStore
     import SwiftUI
     import XCTest
@@ -27,6 +29,21 @@
             }
         }
 
+        /// How often the finish's piece has been played.
+        private final class Speaker: FinishPlaying {
+            var plays = 0
+            func ready() {}
+            func wake() {}
+            func rest() {}
+            func play(_ puzzle: FinishGrid, loud: Float, within: Double) { plays += 1 }
+            func stop() {}
+            func make(_ show: StageShow) {}
+            func play(_ show: StageShow, from: TimeInterval, began: @escaping @MainActor @Sendable () -> Void) {}
+            func end(rings: Bool) {}
+        }
+        private let speaker = Speaker()
+        var plays: Int { speaker.plays }
+
         let fixture = EndgameFixtures.room("five")
         let store = GameStore()
         private let chrome = RoomChromeModel()
@@ -37,6 +54,8 @@
         /// Who was right first, where the room asks for it.
         let analysis = Gate()
         private(set) var readsGiven = 0
+        /// When the last letter landed, by the server.
+        private var finishedAt: String?
         /// How often each of the finish's answers has been asked for.
         private(set) var asked = (log: 0, picks: 0, analysis: 0, ending: 0)
         /// The titles as the room's clue list would have them, and whether their ceremony holds the room.
@@ -55,6 +74,7 @@
             hasEnding: Bool, hasAnalysis: Bool = false, crews: (CrewsModel, RoomCrew)? = nil, isSaidToBeOver: Bool = false
         ) {
             let phone = FinishedRoomRig.Phone.proMax
+            FinishSound.speaker = { [speaker] in speaker }
             let (reads, answer, analysis) = (reads, answer, analysis)
             let owners = Dictionary(
                 fixture.keystrokes.events.filter(\.first).map { ($0.cell, $0.userId) }, uniquingKeysWith: { a, _ in a })
@@ -140,17 +160,22 @@
             var fired: (Bool) -> Void = { _ in }
         }
 
-        func close() { window.contentView = nil }
+        func close() {
+            window.contentView = nil
+            FinishSound.speaker = { nil }
+        }
 
         /// The socket's first word: the room is being solved, and its last letter is to come.
         func welcome(isFinished: Bool = false) {
-            store.receive(.welcome(FinishedRoomRig.welcome(fixture, here: .max, finished: isFinished)))
+            let at = finishedAt ?? FinishedRoomRig.completedAt
+            store.receive(.welcome(FinishedRoomRig.welcome(fixture, here: .max, finished: isFinished, at: at)))
         }
 
         /// The last letter lands, and with it the game is completed.
         func finish() {
             guard let last = fixture.keystrokes.events.last, let letter = fixture.letters[last.cell] else { return }
             let at = Date().ISO8601Format(.init(includingFractionalSeconds: true))
+            finishedAt = at
             store.receive(
                 .cellSet(
                     CellSetMessage(
