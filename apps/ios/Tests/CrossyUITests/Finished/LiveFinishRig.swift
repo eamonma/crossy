@@ -87,10 +87,12 @@
         /// `crews`: the reader's, and the one the room is of.
         /// `late`: how long its ending is waited for, in ms. `screens`: TVs in the room. `isStill`: less motion.
         /// `hasPage`: it finishes on the finished page, and not on its board alone. `hasLog`: the log is theirs to see.
+        /// `hasTitles`: the room earned some, which are given at its finish.
         /// `isSaidToBeOver`: what led into the room said that it is solved, before `welcome`, which says that it is not.
         init(
             hasEnding: Bool, hasAnalysis: Bool = false, crews: (CrewsModel, RoomCrew)? = nil, isSaidToBeOver: Bool = false,
-            late: Double = 60_000, screens: Int = 0, isStill: Bool = false, hasPage: Bool = true, hasLog: Bool = true
+            late: Double = 60_000, screens: Int = 0, isStill: Bool = false, hasPage: Bool = true, hasLog: Bool = true,
+            hasTitles: Bool = true, isNight: Bool = false
         ) {
             let phone = FinishedRoomRig.Phone.proMax
             FinishSound.speaker = { [speaker] in speaker }
@@ -98,7 +100,8 @@
             let owners = Dictionary(
                 fixture.keystrokes.events.filter(\.first).map { ($0.cell, $0.userId) }, uniquingKeysWith: { a, _ in a })
             let keystrokes = FinishedRoomRig.json(fixture.keystrokes)
-            let picks = FinishedRoomRig.json(fixture.picks, titles: fixture.titles, people: fixture.personalities)
+            let picks = FinishedRoomRig.json(
+                fixture.picks, titles: hasTitles ? fixture.titles : [], people: fixture.personalities)
             var given: @MainActor () -> Void = {}
             var asks: @MainActor (WritableKeyPath<(log: Int, picks: Int, analysis: Int, ending: Int), Int>) -> Void = { _ in }
             if isSaidToBeOver {
@@ -156,9 +159,9 @@
                     }
                 )
                 .environment(\._accessibilityReduceMotion, isStill)
-                .environment(\.roomParty, screens > 0 ? RoomParty(link: link, me: nil) : nil)
+                .environment(\.roomParty, screens > 0 ? RoomParty(link: link, me: fixture.members.first?.userId) : nil)
                 .environment(\.scenePhase, .active)
-                .environment(\.colorScheme, .light)
+                .environment(\.colorScheme, isNight ? .dark : .light)
                 .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: phone.safe.top) }
                 .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: phone.safe.bottom) }
                 .frame(width: phone.size.width, height: phone.size.height)
@@ -174,7 +177,7 @@
             host = room()
             window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
-            window.appearance = NSAppearance(named: .aqua)
+            window.appearance = NSAppearance(named: isNight ? .darkAqua : .aqua)
             window.contentView = host
             given = { [weak self] in self?.readsGiven += 1 }
             asks = { [weak self] in self?.asked[keyPath: $0] += 1 }
@@ -254,18 +257,60 @@
             ).boardFrame(rows: fixture.puzzle.rows, cols: fixture.puzzle.cols)
         }
 
-        private func picture() -> (_ x: CGFloat, _ y: CGFloat) -> [Int] {
+        /// The whole screen, `scale` pixels to a point.
+        func still(scale: CGFloat = 1) -> NSBitmapImageRep {
             let size = FinishedRoomRig.Phone.proMax.size
             let image = NSBitmapImageRep(
-                bitmapDataPlanes: nil, pixelsWide: Int(size.width), pixelsHigh: Int(size.height), bitsPerSample: 8,
+                bitmapDataPlanes: nil, pixelsWide: Int(size.width * scale), pixelsHigh: Int(size.height * scale), bitsPerSample: 8,
                 samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0,
                 bitsPerPixel: 0)!
             image.size = size
             host.cacheDisplay(in: host.bounds, to: image)
+            return image
+        }
+
+        private func picture() -> (_ x: CGFloat, _ y: CGFloat) -> [Int] {
+            let image = still()
             return { x, y in
                 guard let data = image.bitmapData else { return [0, 0, 0] }
                 let at = data + Int(y) * image.bytesPerRow + Int(x) * image.bitsPerPixel / 8
                 return (0..<3).map { Int(at[$0]) }
+            }
+        }
+
+        /// A square as it is on the screen: how much of it is black, how much as light as an eye, and its mean light,
+        /// each of 0 to 1.
+        struct Square {
+            var dark = 0.0
+            var light = 0.0
+            var mean = 0.0
+            /// A black square with its eyes open.
+            var hasEyes: Bool { dark > 0.45 && light > 0.04 }
+        }
+
+        func square(_ cell: Int) -> Square {
+            let (pixel, board) = (picture(), board)
+            let side = board.width / CGFloat(fixture.puzzle.cols)
+            let area = CGRect(
+                x: board.minX + CGFloat(cell % fixture.puzzle.cols) * side,
+                y: board.minY + CGFloat(cell / fixture.puzzle.cols) * side, width: side, height: side
+            ).insetBy(dx: 3, dy: 3)
+            var (found, count) = (Square(), 0.0)
+            for y in stride(from: area.minY, to: area.maxY, by: 1) {
+                for x in stride(from: area.minX, to: area.maxX, by: 1) {
+                    let light = Double(pixel(x, y).reduce(0, +)) / 765
+                    found.mean += light
+                    if light < 0.2 { found.dark += 1 } else if light > 0.72 { found.light += 1 }
+                    count += 1
+                }
+            }
+            return Square(dark: found.dark / count, light: found.light / count, mean: found.mean / count)
+        }
+
+        /// The black square beside the last letter.
+        var beside: Int? {
+            fixture.keystrokes.events.last.flatMap {
+                FinishWakeChooser.block(cols: fixture.puzzle.cols, blocks: fixture.puzzle.blocks, beside: $0.cell)
             }
         }
 

@@ -367,6 +367,8 @@ public struct EndgameSurface: View {
     /// Everyone round the finished board (Around/): the room's own, so its faces and a pinch are one
     /// thing. Nil where the board cannot be stepped back from now.
     let around: AroundBoard?
+    /// Crosstopher, at a finish this phone saw land. Nil in the labs.
+    let wake: FinishWakeModel?
 
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     /// The room's party, where the room is wired (Room/RoomRemote.swift).
@@ -425,10 +427,11 @@ public struct EndgameSurface: View {
         reactions: EndgameReactionKey? = nil, takeOpening: (() -> RoomOpening)? = nil,
         titles: [EndgameTitle] = [], liveFinishAt: TimeInterval? = nil,
         owners: [Int: String]? = nil, personalities: [EndgamePersonality] = [], me: String? = nil,
-        finishedAt: Date? = nil, next: [any FinishRow], around: AroundBoard?
+        finishedAt: Date? = nil, next: [any FinishRow], around: AroundBoard?, wake: FinishWakeModel? = nil
     ) {
         self.next = next
         self.around = around
+        self.wake = wake
         self.personalities = personalities
         self.me = me
         self.finishedAt = finishedAt
@@ -496,6 +499,9 @@ public struct EndgameSurface: View {
             }
             // Fired late: from the finish, the board in bisque over whatever stands under it.
             kilnLayer
+            if let wake {
+                PageWakeLayer(wake: wake, frame: boardFrame, ground: ground, around: around)
+            }
             if takesBoard, let model {
                 titlesLayer(model)
             }
@@ -593,8 +599,8 @@ public struct EndgameSurface: View {
     /// The titles this build can say, in the order sent.
     private var said: [EndgameTitleSaid] { EndgameTitleWords.said(titles) }
 
-    private func titlesFrame(_ model: EndgameModel) -> EndgameTitlesFrame {
-        EndgameTitlesFrame(puzzle: model.puzzle, viewport: viewport, occlusion: occlusion)
+    private var boardFrame: EndgameTitlesFrame {
+        EndgameTitlesFrame(puzzle: puzzle, viewport: viewport, occlusion: occlusion)
     }
 
     /// Whether the kiln covers the board: from a finish this phone saw land until it has fired.
@@ -608,7 +614,7 @@ public struct EndgameSurface: View {
         if !said.isEmpty {
             let resting = (titlesRun == nil || titlesAtRest) && !kilnCovers
             EndgameTitlesRest(
-                said: said, model: model, ground: ground, frame: titlesFrame(model),
+                said: said, model: model, ground: ground, frame: boardFrame,
                 light: light, around: around
             )
             .opacity(resting && boardAtRest && reactions?.fan.wrappedValue.isOpen != true ? 1 : 0)
@@ -623,15 +629,14 @@ public struct EndgameSurface: View {
         if let finish = liveFinishAt, !kilnGone {
             let staged = titlesRun.map { !$0.scene.quiet } ?? false
             EndgameKilnFinish(
-                frame: EndgameTitlesFrame(puzzle: puzzle, viewport: viewport, occlusion: occlusion),
-                letters: letters, ground: ground, finishAt: finish,
+                frame: boardFrame, letters: letters, ground: ground, finishAt: finish,
                 fireAt: staged ? nil : kilnFireAt, decided: titlesDecided,
                 glazes: kilnQuiet ? EndgameFiring.glazes(said) : [:],
                 resting: kilnQuiet
                     ? EndgameAnimals.resting(said, board: EndgameFiring.Board(puzzle)) : [],
                 owners: model?.owners ?? [:],
                 colorOf: { KilnColor.guarded(people.color($0)) }, reduced: reduceMotion,
-                frozenAt: EndgameTitlesRig.kilnAt,
+                frozenAt: EndgameTitlesRig.kilnAt, wake: wake,
                 fallback: { at in if kilnFireAt == nil, !titlesDecided { kilnFireAt = at } },
                 over: { kilnGone = true })
             .allowsHitTesting(false)
@@ -646,7 +651,7 @@ public struct EndgameSurface: View {
         if !said.isEmpty {
             if let run = titlesRun {
                 EndgameTitlesOverlay(
-                    run: run, model: model, ground: ground, frame: titlesFrame(model), page: page,
+                    run: run, model: model, ground: ground, frame: boardFrame, page: page,
                     reduced: reduceMotion, frozenAt: EndgameTitlesRig.frozenAt,
                     // A tap steps Play again on; the finish's ceremony takes none.
                     next: run.scene.ceremony

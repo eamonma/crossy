@@ -651,6 +651,8 @@ struct EndgameKilnFinish: View {
     let reduced: Bool
     /// Rigs only: hold the clock this long after the last letter.
     var frozenAt: Double? = nil
+    /// Crosstopher's square is his own while he is up, and is as the other black squares are once he settles.
+    var wake: FinishWakeModel? = nil
     /// Titles that never arrive: it fires anyway this long after the last letter.
     let fallback: (Double) -> Void
     let over: () -> Void
@@ -671,11 +673,14 @@ struct EndgameKilnFinish: View {
     var body: some View {
         let board = EndgameFiring.Board(frame.puzzle)
         let frame = self.frame
-        TimelineView(.animation(minimumInterval: nil, paused: frozenAt != nil || (still && fireAt == nil && decided))) {
+        let waits = still && fireAt == nil && decided && wake?.onThePage == nil
+        TimelineView(.animation(minimumInterval: nil, paused: frozenAt != nil || waits)) {
             context in
             let since = frozenAt ?? (context.date.timeIntervalSinceReferenceDate - finishAt)
+            let his = wake?.square(at: context.date.timeIntervalSinceReferenceDate)
             let tiles = EndgameFiring.quiet(
-                board: board, since: since, fireAt: fireAt, glazes: glazes, owner: owners, reduced: reduced)
+                board: board, since: since, fireAt: fireAt, glazes: glazes, owner: owners, reduced: reduced
+            ).filter { $0.cell != his }
             let animals: [EndgameAnimalDraw] =
                 fireAt.map { f in
                     let at = EndgameFiring.fireTime(f)

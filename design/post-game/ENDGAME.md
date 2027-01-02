@@ -979,8 +979,9 @@ told, but leaves no tile behind and takes no one's glaze away.
 
 **Fired late** (ruling 56). In a room with titles, the finish turns the board to bisque: a wave
 from the top left lifts every square out of the board as an unglazed kiln tile and sets it back
-flush, and the blocks take Crosstopher's ink glaze. It takes the bloom's place on every screen
-that saw the finish, and it is the quiet phone's plain state (rulings 50 and 52): clay says no
+flush, and the blocks take Crosstopher's ink glaze. On the iPhone the one he wakes in is left out
+until he has settled or the titles' stage takes the board, and then it is as the other blocks are.
+The clay takes the bloom's place on every screen that saw the finish, and it is the quiet phone's plain state (rulings 50 and 52): clay says no
 one's colour. Through the reveal each title's squares lift out of the clay, glaze at its name and
 stay glazed after its card has gone; the room's moment lifts its squares in bisque and sets them
 back as clay. Under the closing line the rest of the clay glazes in one wave, a thin glaze of

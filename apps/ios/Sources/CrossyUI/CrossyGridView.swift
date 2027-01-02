@@ -430,7 +430,7 @@ public struct CrossyGridView: View {
                         )
                         .opacity(picture?.motion.opacity ?? 1)
                     }
-                    if let wake = finishWake?.shown, let startedAt = finishWake?.startedAt {
+                    if let wake = finishWake?.onTheBoard, let startedAt = finishWake?.startedAt {
                         // layer: crosstopher
                         FinishWakeLayer(
                             wake: wake, startedAt: startedAt, cols: puzzle.cols, camera: drawn,
