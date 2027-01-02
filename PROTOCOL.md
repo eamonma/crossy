@@ -1018,11 +1018,11 @@ A save whose document equals the stored one is answered `200` with the current r
 - **The maker's own upload** of the same puzzle is the same puzzle in the library. Replacing or withdrawing an edition leaves it there, and uploading a puzzle that was withdrawn brings it back. So does another Studio puzzle whose latest edition is the same.
 - **The trash.** A deleted puzzle's editions stay published. They can be listed and withdrawn while it is in the trash and after it is gone.
 
-**Describing a look.** `POST /studio/looks` takes a maker's words for how a puzzle should look and answers with a look as it is drawn. It names no puzzle and changes none: what comes is for the client to put in its document, or not. Without both features it is section 12's `404`. `design/studio/DESCRIBE.md` has the reasons.
+**Describing a look.** `POST /studio/looks` takes a maker's words for how a puzzle should look and streams back a look as the marks are drawn. The request names no puzzle and the server changes none: the client decides whether to put the look in its document. A caller without both features gets section 12's `404`. `design/studio/DESCRIBE.md` has the reasons.
 
 ```json
 {
-  "words": "an iron fence, and ivy grows through it once it is solved",
+  "words": "an iron fence, and ivy grows through the bars after the solve",
   "title": "Good Neighbors",
   "grid": { "rows": 15, "cols": 15, "black": 38 },
   "now": null,
@@ -1031,22 +1031,26 @@ A save whose document equals the stored one is answered `200` with the current r
 ```
 
 - `words` is one line of 1 to 300 characters after trimming. `title` is at most 200, and may be empty.
-- A client MUST NOT send a letter of the grid, an answer or a clue. `grid` has no field for one.
-- `now` is the described look that is on the board, or null for none. With it the words change that look; without it they make one.
-- `at` is what the maker points at: `{"part": "ivy"}`, a part of `now` by its name, or `{"squares": ["0/2"]}`, each `row/col` from 0; or null. What is not pointed at comes back as it was.
-- `only: "ending"`, which may be left out, asks for the ending alone.
+- `grid` is two sizes and a count. A client MUST NOT send a letter of the grid, an answer or a clue.
+- `now` is the described look on the board, or null for none. With a look, the words change that look. With null, the words make a new one.
+- `at` is the thing the maker points at: `{"part": "p3"}`, a part of `now` by its id; `{"squares": ["0/2"]}`, each `row/col` from 0; or null.
+- `only: "ending"`, optional, asks for the ending alone.
 
-The answer is `200` with `Content-Type: application/x-ndjson`: one JSON object on a line, each with a `type`, sent as soon as there is something to draw.
+A body is at most 64 KB (65,536 bytes), refused with `413 DOCUMENT_TOO_LARGE` before it is parsed. `now` comes from a client and goes to a model, so the API and the maker each MUST read `now` with the reader in `packages/studio` first. A look that does not pass is `400 VALIDATION`, and no model is asked.
+
+The answer is `200` with `Content-Type: application/x-ndjson`: one JSON object on a line, each with a `type`, sent as soon as there is a mark to draw.
 
 | `type` | Carries | Meaning |
 | --- | --- | --- |
-| `look` | `look`, `whole` | the described look as far as it is drawn, all of it, in place of the last. With `whole: true` it can be kept: a look comes whole first, and then again with its ending |
-| `done` | `said`, `cannot` | nothing more comes. `said` is a few words on what is there or what changed. `cannot` is what was asked for and cannot be drawn, in a sentence, or null |
-| `failed` | `why` | nothing more comes: `refused`, `slow` or `unfinished`. A look that came whole before it stands |
+| `look` | `look`, `whole` | the described look so far, complete in itself, in place of the last one. `whole: true` means the client can keep this look. A look comes whole first, and then again with its ending |
+| `done` | `cannot` | the end. `cannot` lists the things a look cannot do, each as one word that the maker typed, and is usually empty. The client writes the sentence |
+| `failed` | `why` | the end: `refused`, `slow` or `unfinished`. A look that came whole earlier still stands |
 
-An answer that ends with neither `done` nor `failed` was cut off, and is read as `unfinished`. A client ignores a `type` it does not know, reads a `why` it does not know as `unfinished`, and reads each `look` with the reader in `packages/studio`, keeping only what passes. It SHOULD draw what is not whole, and MUST NOT save it.
+An answer with neither `done` nor `failed` was cut off, and reads as `unfinished`. A client ignores an unknown `type`, reads an unknown `why` as `unfinished`, and reads every `look` with the same reader, dropping any part that fails. A client SHOULD draw a look that is not whole, and MUST NOT save one.
 
-Closing the request stops the work. A person has one ask at a time; a second is `409 LOOK_RUNNING`. They have a number of asks in any 24 hours, counted back from now, and past it an ask is `429 LOOK_DAY_FULL` with `nextAt` and `Retry-After`. An ask counts once a model has been asked. When nothing can be drawn for anybody it is `503 LOOK_CLOSED`, which covers every reason there is for that, and no answer says which.
+**What was not pointed at stays unchanged, and the maker and the client both enforce this rule.** The maker lays the model's change on `now`, so that every other part of `look` equals the same part of `now`. The client does not rely on the maker: with `at` set, a client MUST take only the part or the squares it pointed at from the answer, and keep its own document for the rest. Without `at`, a client changes only the things that came with the described look.
+
+Closing the request stops the work. A person has one ask at a time; a second is `409 LOOK_RUNNING`. Each person has a number of asks in any 24 hours, counted back from now. Past that number an ask is `429 LOOK_DAY_FULL` with `nextAt` and `Retry-After`. An ask counts once a model was asked, whatever the answer was. When describing is closed for everybody the answer is `503 LOOK_CLOSED`, which covers every cause and names none.
 
 **Limits.** A request body is at most 1 MB (1,048,576 bytes), refused with `413 DOCUMENT_TOO_LARGE` before it is parsed. An account holds at most 500 puzzles outside the trash (create and undelete), and a puzzle at most 200 named versions (naming one); past either is `422 LIMIT_REACHED` with `limit` (`puzzles` or `versions`) and `max`, and nothing is written. A save is never refused for a count. Each account may make 60 writes and 600 reads a minute, and publish 20 times an hour, then gets `429 RATE_LIMITED` with `Retry-After`.
 
@@ -1061,17 +1065,17 @@ Closing the request stops the work. A person has one ask at a time; a second is 
 | `PUZZLE_DELETED` | 409 | the puzzle is in the trash |
 | `VERSION_PUBLISHED` | 409 | the version is an edition's, and stays as it is |
 | `SCHEMA_TOO_OLD` | 409 | the stored document has a newer schema than the one sent; reload |
-| `LOOK_RUNNING` | 409 | the caller has a look being described |
+| `LOOK_RUNNING` | 409 | the caller is already having a look described |
 | `REVISION_MISMATCH` | 412 | the puzzle is not at the revision named; carries the current `revision` |
-| `DOCUMENT_TOO_LARGE` | 413 | the body is over 1 MB |
+| `DOCUMENT_TOO_LARGE` | 413 | the body is over 1 MB, or over 64 KB on `POST /studio/looks` |
 | `DOCUMENT_INVALID` | 422 | the document breaks a rule; carries `problems`, at most 50 |
 | `SCHEMA_UNKNOWN` | 422 | the document's schema is newer than the server knows |
 | `NOT_PUBLISHABLE` | 422 | the puzzle is not ready; carries `errors` |
 | `IDEMPOTENCY_KEY_REUSED` | 422 | the key published something else |
 | `LIMIT_REACHED` | 422 | a limit above; carries `limit` and `max` |
 | `PRECONDITION_REQUIRED` | 428 | a save or a restore without `If-Match` |
-| `LOOK_DAY_FULL` | 429 | the caller has described their looks for now; carries `nextAt`, and `Retry-After` |
-| `LOOK_CLOSED` | 503 | no look can be described for now |
+| `LOOK_DAY_FULL` | 429 | the caller has reached the number of asks in 24 hours; carries `nextAt`, and `Retry-After` |
+| `LOOK_CLOSED` | 503 | describing is closed for everybody |
 
 ## 12d. Crews
 
