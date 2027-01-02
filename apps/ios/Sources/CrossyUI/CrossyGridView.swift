@@ -39,7 +39,7 @@ public struct CrossyGridView: View {
     /// Paint no bloom at all: fired late, the bisque board covers this one from the last letter
     /// until the kiln has let go (EndgameFiring.plainBloom), so no colour shows under it.
     private let mosaicPlain: Bool
-    /// True once the mosaic's envelope has landed (CompletionModel.mosaicSettled):
+    /// True once the mosaic's envelope has landed (RoomFinish.isSettled):
     /// the record is a constant now (the blurred field standing, letters back in
     /// ink), so the draw pass skips the clock and the timeline pauses. The
     /// settled field is the completed board's record — it never reverts to plain
@@ -156,7 +156,7 @@ public struct CrossyGridView: View {
     /// `onSwipe` receives drags the camera could not spend (the board fits, pan is
     /// inert), classified per root DESIGN.md §5; a drag that panned stays a pan.
     /// `mosaicStartedAt` is the completion celebration's trigger instant
-    /// (CompletionModel); while non-nil the board plays the mosaic (DESIGN.md §8).
+    /// (RoomFinish.colouredSince); while non-nil the board plays the mosaic (DESIGN.md §8).
     /// `occlusion`/`keepClear` are the floating chrome's cover (GridOcclusion:
     /// standing insets clamp, the live bar only rescues the selected cell).
     public init(

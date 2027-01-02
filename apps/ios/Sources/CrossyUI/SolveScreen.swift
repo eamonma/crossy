@@ -125,10 +125,10 @@ public struct SolveScreen: View {
     private let notice: RoomNoticeModel
     @State private var model: SelectionModel
     @State private var chrome: RoomChromeModel
-    @State private var completion = CompletionModel()
+    /// The moment it is solved (Finish/RoomFinish.swift).
+    @State private var finish: RoomFinish
     /// Crosstopher on the board, at milestones and at the finish (CrosstopherWakeLayer.swift).
     @State private var finishWake = FinishWakeModel()
-    @State private var finishSound = FinishSound()
     /// What the finish is drawn with (Finish/FinishAnswers.swift).
     @State private var answers: FinishAnswers
     @State private var shareCard = ShareCardModel()
@@ -146,7 +146,6 @@ public struct SolveScreen: View {
     /// Fired late: the kiln has let go of the board after a live finish (EndgameKilnReleasedKey);
     /// until it has, the bloom paints no one's colour under the bisque (EndgameFiring.plainBloom).
     @State private var endgameKilnReleased = false
-    @Environment(\.roomParty) private var party
     /// The room's crews, for what its finish offers (PROTOCOL.md section 12d).
     @Environment(\.crewFinish) private var crewFinish
     @State private var atFinish: CrewsAtFinish
@@ -195,7 +194,6 @@ public struct SolveScreen: View {
     @Environment(\.roomPictures) private var roomPictures
     /// What the puzzle ends with once it is solved (Ending/). The finish waits for it.
     @Environment(\.roomEnding) private var roomEnding
-    @Environment(\.displayScale) private var displayScale
     /// Who has the clue bar's words (InPlace/ClueBarSays.swift).
     @State private var clueBar = DynamicClueBar()
     /// Asking about a clue, and being asked (Asks/).
@@ -306,7 +304,9 @@ public struct SolveScreen: View {
             initialValue: BoardPen(room: .init(store), selection: selection, reader: { PencilReading.reader() }))
         _vote = State(initialValue: RoomVote(store: store))
         _atFinish = State(initialValue: CrewsAtFinish(store: store))
-        _answers = State(initialValue: FinishAnswers(store: store))
+        let answers = FinishAnswers(store: store)
+        _answers = State(initialValue: answers)
+        _finish = State(initialValue: RoomFinish(store: store, answers: answers))
         let flare = RoomFlare(store: store, selection: selection, notice: self.notice)
         _flare = State(initialValue: flare)
         _asking = State(initialValue: RoomAsking(store: store, selection: selection, flare: flare))
@@ -449,7 +449,7 @@ public struct SolveScreen: View {
         .sheet(isPresented: $factsPresented) { factsSheet }
         // The clarity beat (DESIGN.md §4, §8): every standing surface reads the
         // flag through the environment; below iOS 26 the fallback stays inert.
-        .environment(\.chromeClarified, completion.isClarityBeat)
+        .environment(\.chromeClarified, finish.isClear)
         // The room's live pucks read the avatar cache here (the pill cluster); a
         // null or unresolved url just shows the initial (PROTOCOL.md §4).
         .environment(\.avatarImageCache, avatarCache)
@@ -491,57 +491,12 @@ public struct SolveScreen: View {
         // observers can fire in either order or collapse into one
         // (SolveHapticFold derives whose hand moved from the delta).
         .onChange(of: filledCells) { _, _ in observeHaptics() }
-        // The gate's one firing (INV-3) carries the §7 completion haptic. The
-        // facts surface no longer auto-summons at completion (owner ruling
-        // 2026-07-12: not at game end): the pill seals and stands as the record,
-        // and the endgame takes the board once the bloom settles.
-        .onChange(of: completion.celebrationFiredAt) { _, fired in
-            guard fired != nil else { return }
-            SolveHaptics.shared.play(.completion)
-            finishSound.begin(
-                puzzle, heardLive: completion.lastLetter != nil,
-                finishedAt: store.completedAt.flatMap(AmbientClock.parse))
-            // With no analysis fetch wired (labs, previews), keep the old instant
-            // bloom: last-writer colors. With a fetch, the bloom waits for the bundle
-            // (observed on its phase below), so the color is first-correct truth
-            // (owner ruling 2026-07-13).
-            // An ending may have played meanwhile, and the bundle come.
-            if !ownersAreToCome {
-                completion.startMosaic(reduceMotion: reduceMotion)
-            }
-        }
-        // The bloom paints first-correct owners, so it waits for the fetch (owner
-        // ruling 2026-07-13). Only the LIVE completion edge blooms (the gate fired,
-        // celebrationFiredAt set): a ready bundle blooms in first-correct color; an
-        // absent bundle falls back to the last-writer bloom. A reconnect into a
-        // completed room never blooms (the celebration is a live-edge moment,
-        // INV-3), but the terminal board WEARS the settled field once the bundle
-        // lands (standMosaic): the record stands on every visit. An absent bundle stands nothing. A finish
-        // seen live that has still to begin blooms by itself once it does, which may be in this very pass:
-        // its ending's wait can be over and not yet heard.
-        .onChange(of: answers.analysis.phase) { _, phase in
-            if completion.celebrationFiredAt != nil {
-                switch phase {
-                case .ready, .absent:
-                    completion.startMosaic(reduceMotion: reduceMotion)
-                case .idle, .loading:
-                    break
-                }
-            } else if roomStatus == .completed, !completion.sawSolve, case .ready = phase {
-                completion.standMosaic()
-            }
-        }
-        // The celebration derives from store TRANSITIONS, observed here and
-        // seeded once on appear, never from render (INV-3; the gate is the
-        // exactly-once fold). Both observers feed the same gate because either
-        // fact can move alone; the gate is idempotent on repeats.
         .onChange(of: store.status) { _, _ in observeRoomState() }
-        .onChange(of: finishWaits) { _, waits in if !waits { observeRoomState() } }
         .onChange(of: store.sync) { _, _ in observeRoomState() }
-        .finishSound(
-            finishSound, isSolving: roomStatus == .ongoing,
-            openSquares: puzzle.playableCellCount - store.filledCount,
-            finishedAt: store.completedAt.flatMap(AmbientClock.parse))
+        .modifier(
+            FinishListens(
+                finish: finish, answers: answers, store: store, puzzle: puzzle, endgame: endgame, analysis: fetchAnalysis,
+                ground: ground))
     }
 
     /// The scripted intents (evidence only), the vote, calls, asks, and the room's appearing and
@@ -579,8 +534,8 @@ public struct SolveScreen: View {
         .modifier(FlareListens(flare: flare, sight: flareSight))
         .modifier(
             WakeListens(
-                wake: finishWake, store: store, puzzle: puzzle, game: inviteCode, finishedAt: completion.celebrationFiredAt,
-                lastLetter: completion.lastLetter))
+                wake: finishWake, store: store, puzzle: puzzle, game: inviteCode, finishedAt: finish.beganAt,
+                lastLetter: finish.lastLetter))
         .modifier(ReactionListens(reactions: reactions, puzzle: puzzle, sets: reactionSets))
         .modifier(
             AskListens(asking: asking, sight: askSight, avatars: avatarCache) {
@@ -680,14 +635,8 @@ public struct SolveScreen: View {
                             ? .opacity : .offset(y: layout.deckRise))
             }
 
-            // The completion confetti (owner ask 2026-07-11): a restrained
-            // roster-colored drift riding the celebration's instant, between
-            // paper and glass (§1: people between) so the chrome above stays
-            // legible. The model owns its clock: never set under Reduce Motion,
-            // nilled when the drift ends, so this layer simply unmounts.
-            if let confettiStart = completion.confettiStartedAt {
-                ConfettiOverlay(field: confettiField, startedAt: confettiStart)
-            }
+            // Between paper and glass, so the chrome above stays legible.
+            FinishConfetti(finish: finish, people: store.participants, ground: ground)
 
             // The clue slot and the browser, one glass surface (SP-i1's melt). Its
             // rest is the layout's constant slot, so it is born with the board on
@@ -1037,7 +986,7 @@ public struct SolveScreen: View {
             // instead (endgameStickers), never drawn twice.
             reactions: stickersOnStage ? nil : reactions.stickers,
             finishWake: finishWake,
-            mosaicStartedAt: completion.mosaicStartedAt,
+            mosaicStartedAt: finish.colouredSince,
             // The bloom's colors are first-correct owners once GET /analysis
             // lands (owner ruling 2026-07-13); nil until then, where the grid
             // falls back to the event log's last writer (the absent fallback).
@@ -1046,7 +995,7 @@ public struct SolveScreen: View {
             // Once the envelope lands the wash STANDS and the grid's timeline
             // pauses (the flash-then-disappear fix: the settle returns the
             // letters to ink, never the board to plain).
-            mosaicSettled: completion.mosaicSettled,
+            mosaicSettled: finish.isSettled,
             // The check mark wash (Wave 15.5, U6): a passing check reveals its coats
             // in ascending cell order from this instant. Nil except during the reveal
             // (and always nil under Reduce Motion), where the coats draw instantly.
@@ -1090,7 +1039,7 @@ public struct SolveScreen: View {
         .upInTheBar(isUpInTheBar)
         // The stage comes up over this board by a fade, so a room opened finished keeps it bare under there:
         // its letters in ink would show through before their colours.
-        .bare(finishedOpening.isBare || (stickersOnStage && !completion.sawSolve))
+        .bare(finishedOpening.isBare || (stickersOnStage && !finish.sawSolve))
         // A finished board is the endgame's, which steps back itself.
         .around(!postGame.showsEndgame && (aroundOffered || around.isShown) ? aroundBoard : nil)
         .finishWaits(finishWaits)
@@ -1129,14 +1078,11 @@ public struct SolveScreen: View {
     /// The room as it was opened, while its answers come (FinishedOpening).
     private var finishedOpening: FinishedOpening {
         FinishedOpening(
-            status: roomStatus, sync: store.sync, sawSolve: completion.sawSolve,
+            status: roomStatus, sync: store.sync, sawSolve: finish.sawSolve,
             endingUnsaid: chrome.endingUnsaid, surface: postGame, data: answers.data,
-            analysisIsComing: ownersAreToCome,
+            analysisIsComing: answers.areOwnersToCome(by: fetchAnalysis),
             firstAnswerSaidWho: FinishedOpening.saysWho(store.participants, me: me))
     }
-
-    /// Who was right first can still be said: there is a way to ask, and it has not answered or given up.
-    private var ownersAreToCome: Bool { answers.areOwnersToCome(by: fetchAnalysis) }
 
     /// Whose phone this is: the welcome's word, or the account's before it.
     private var me: String? { store.selfUserId ?? chrome.me }
@@ -1160,7 +1106,7 @@ public struct SolveScreen: View {
             occlusion: layout.gridOcclusion(rows: puzzle.rows, cols: puzzle.cols),
             bay: EndgameSurface.bay(in: layout),
             page: EndgameSurface.page(in: layout),
-            takesBoard: endgameTakesBoard,
+            takesBoard: finish.isSettled,
             command: endgameCommand,
             // The room's one fan, so its dismissal seam and a change of the five
             // still close it. A reaction lands where the endgame's target rule says, since the
@@ -1174,9 +1120,7 @@ public struct SolveScreen: View {
             // heard land or, caught up by a reconnect, the server's; a room opened afterwards
             // plays none by itself.
             titles: answers.titles,
-            liveFinishAt: EndgameTitlesReveal.finishClock(
-                firedAt: completion.celebrationFiredAt.map { roomEnding?.titlesCount(from: $0) ?? $0 }, heardLive: completion.lastLetter != nil,
-                completedAt: store.completedAt),
+            liveFinishAt: finish.countsFrom(roomEnding),
             // A later joiner's finished board wears its solvers' colours, as the share card does.
             owners: answers.owners,
             personalities: answers.personalities, me: me,
@@ -1222,8 +1166,8 @@ public struct SolveScreen: View {
 
     /// The finish is still giving its titles, or has not come to them.
     private var titlesPlaying: Bool {
-        if !endgameTakesBoard || finishedOpening.drawn == .loading || endgameCeremony { return true }
-        if completion.celebrationFiredAt != nil, !endgameKilnReleased { return true }
+        if !finish.isSettled || finishedOpening.drawn == .loading || endgameCeremony { return true }
+        if finish.isLive, !endgameKilnReleased { return true }
         return !EndgameTitleWords.said(answers.titles).isEmpty && endgameTitlesAtRest == nil
     }
 
@@ -1255,44 +1199,18 @@ public struct SolveScreen: View {
     /// it from the last letter until the kiln has fired and let go (ENDGAME.md 5.9).
     private var bloomPlain: Bool {
         EndgameFiring.plainBloom(
-            live: completion.celebrationFiredAt != nil, endgame: postGame.showsEndgame,
+            live: finish.isLive, endgame: postGame.showsEndgame,
             released: endgameKilnReleased)
     }
 
-    /// The stage holds back until a finish this phone watched has bloomed on the uncovered board: from the last letter,
-    /// and not from when it begins, or the titles would be said before they are given.
-    private var endgameTakesBoard: Bool { !completion.sawSolve || completion.mosaicSettled }
-
-    /// The puzzle's ending plays, or the room has not said yet whether it has one: the finish follows it.
-    private var finishWaits: Bool {
-        guard let roomEnding else { return false }
-        // From the very moment of the last letter, before it has been asked for, so that nothing of the finish is seen.
-        return roomEnding.holds || (!roomEnding.hasBegun && sawLastLetterLand)
-    }
-
-    /// This phone heard the last letter of a room it saw being solved, and its finish has not begun.
-    private var sawLastLetterLand: Bool {
-        roomStatus == .completed && postGame.showsEndgame && completion.sawSolve
-            && completion.celebrationFiredAt == nil && (completion.lastLetter ?? store.finalCell) != nil
-    }
-
-    /// Ask what the puzzle ends with, once, when it is solved and never before (INV-6). It plays by itself for
-    /// whoever heard the last letter land.
-    private func askForEnding() {
-        guard roomStatus == .completed, postGame.showsEndgame, let roomEnding else { return }
-        roomEnding.want(plain: roomPictures?.prefs.plainGrid == true, lessMotion: reduceMotion, on: ground)
-        roomEnding.begin(
-            landedAt: sawLastLetterLand ? Date().timeIntervalSinceReferenceDate : nil, withTV: party?.hasTV == true,
-            puzzle: puzzle, letters: answers.letters(on: puzzle),
-            points: min(GridCamera.maxCellPoints, 500 / CGFloat(puzzle.cols)) * displayScale)
-    }
+    private var finishWaits: Bool { finish.waits(for: roomEnding, hasPage: endgame != nil) }
 
     /// Whether the endgame's stage covers the room's board, so the stickers must ride over it.
     private var stickersOnStage: Bool {
         postGame.showsEndgame
             && EndgameRoomReactions.stageHoldsBoard(
                 data: finishedOpening.boardWaits ? .loading : finishedOpening.drawn,
-                takesBoard: endgameTakesBoard)
+                takesBoard: finish.isSettled)
     }
 
     /// The room's stickers over the stage, in the board's frame on the stage's camera, so each
@@ -1423,21 +1341,6 @@ public struct SolveScreen: View {
             // The share menu is the system's now: it dismisses on any touch,
             // Mail's own behavior, so there is nothing here to pour back.
         }
-        completion.hears(store)
-        askForEnding()
-        if !finishWaits {
-            completion.observe(
-                status: roomStatus,
-                live: store.sync == .live,
-                reduceMotion: reduceMotion)
-        }
-        // The analysis fetch fires once the room is completed (a live finish OR a
-        // reconnect into an already-completed room), so the board wears the
-        // first-correct record whether or not the celebration played. Idempotent
-        // (fetches at most once); a 404 during the completion race retries (AnalysisModel). A composition
-        // with no fetch wired stays on the old last-writer bloom (see the
-        // celebrationFiredAt observer).
-        answers.ask(endgame, analysis: fetchAnalysis)
     }
 
     /// The board's haptic moments (DESIGN.md §7), derived by the pure fold and
@@ -1481,21 +1384,6 @@ public struct SolveScreen: View {
     /// book and the selection, exactly like filledCells above it.
     private var referencedIds: Set<String> {
         clues.referencedIds(for: clues.current(for: model.selection))
-    }
-
-    /// The confetti's palette: the room's writers in their roster colors (the
-    /// people are the only color, DESIGN.md §1), spectators lending none, mapped
-    /// through the ground so both grounds drift in their own registers.
-    /// Deterministically seeded, so the field is stable across the few renders
-    /// it lives through.
-    private var confettiField: ConfettiField {
-        let colors = store.participants
-            .filter { $0.role != .spectator }
-            .map {
-                ground.rosterColor(
-                    GridPresence.rosterColor(wireColor: $0.color, userId: $0.userId))
-            }
-        return ConfettiField.make(colors: colors)
     }
 
     /// Teammates whose cursors sit under the bar's clue: presence marks (already
