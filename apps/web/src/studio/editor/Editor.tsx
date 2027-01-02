@@ -129,17 +129,18 @@ export function Editor({
   slots?: FrameSlots;
 }) {
   const { store } = puzzle;
-  const { account } = useSyncExternalStore(
+  const notice = useSyncExternalStore(
     puzzle.notice.subscribe,
     puzzle.notice.read,
   );
+  const hasAccount = notice.account !== null;
   // Versions are the account's. For a puzzle that is in none, the saved line is only a line.
   const slots = useMemo((): FrameSlots => {
-    if (online === undefined || account !== null) return places;
+    if (online === undefined || hasAccount) return places;
     const others = { ...places };
     delete (others as { SavedList?: unknown }).SavedList;
     return others;
-  }, [places, online, account === null]);
+  }, [places, online, hasAccount]);
   useEffect(fetchTheRest, []);
   const phone = useSyncExternalStore(watchPhone, isPhone);
   const form = phone ? "phone" : "desktop";
@@ -464,7 +465,7 @@ export function Editor({
     <div ref={main} className="st-editor" data-typing={typing || undefined}>
       <TopBar
         studio={studio}
-        account={account}
+        notice={notice}
         online={online}
         // In the Look step a click on the grid does what is picked there.
         toolbar={showToolbar || inLook}

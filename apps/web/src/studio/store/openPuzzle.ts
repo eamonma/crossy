@@ -31,8 +31,10 @@ export interface PuzzleNotice {
    * puzzle of its own, by this id. */
   readonly copyId: string | null;
   /** Where it stands with the maker's account. Null: it is on this device only, or another tab is
-   * editing it. */
+   * editing it, or that is still being asked. */
   readonly account: SyncNotice | null;
+  /** Whether an account keeps it is not known here yet, or is for the tab that is editing it to say. */
+  readonly asking: boolean;
 }
 
 export interface OpenedPuzzle {
@@ -114,7 +116,12 @@ export async function openPuzzle(
 
   const store = createStudioStore({ ...stored, editable: false }, now);
   const told = createListeners();
-  let notice: PuzzleNotice = { elsewhere: false, copyId: null, account: null };
+  let notice: PuzzleNotice = {
+    elsewhere: false,
+    copyId: null,
+    account: null,
+    asking: account !== undefined,
+  };
   let shown = stored.revision;
   let closed = false;
   const say = (change: Partial<PuzzleNotice>): void => {
@@ -228,7 +235,9 @@ export async function openPuzzle(
     turn += 1;
     sync?.stop();
     sync = null;
-    if (notice.account !== null) say({ account: null });
+    const asking = account !== undefined;
+    if (notice.account !== null || notice.asking !== asking)
+      say({ account: null, asking });
   }
   /** Start from what the device remembers now, whatever this page knew before. */
   function refollow(): void {
@@ -240,20 +249,25 @@ export async function openPuzzle(
     if (account === undefined || closed || lock.state() !== "here") return;
     const mine = turn;
     starting = true;
-    const started = await account.follow(id, copy).catch(() => null);
+    const started = await account.follow(id, copy).catch(() => undefined);
     if (mine !== turn) return started?.stop();
     starting = false;
-    if (askAgain && (started === null || isOutside(started))) {
+    if (askAgain && (!started || isOutside(started))) {
       askAgain = false;
       return follow();
     }
     askAgain = false;
-    if (started === null) return;
+    // The device could not say. It is asked again with the next change.
+    if (started === undefined) return;
+    if (started === null) {
+      if (notice.asking) say({ asking: false });
+      return;
+    }
     const is = started.read().status.status;
     if (isOutside(started) && sync?.read().status.status === is) return;
     sync?.stop();
     sync = started;
-    const tell = (): void => say({ account: started.read() });
+    const tell = (): void => say({ account: started.read(), asking: false });
     started.subscribe(tell);
     tell();
   }

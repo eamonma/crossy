@@ -376,7 +376,7 @@ messages:
     platforms: [web]
     note: The maker's clues from this and earlier puzzles. Title of the list, and the button that opens it.
   studioClues.saved.about:
-    text: Clues you mark as final are saved on this device.
+    text: Clues you mark as final are saved in this browser.
     platforms: [web]
     note: Under the title.
   studioClues.saved.forThis:
@@ -414,7 +414,7 @@ messages:
     platforms: [web]
     note: Where a saved clue is from. puzzle is a puzzle's title; date is the day it was saved.
   studioClues.saved.full:
-    text: This device has no room for more saved clues. Clues saved now last until you close this page.
+    text: This browser has no room for more saved clues. Clues saved now last until you close this page.
     platforms: [web]
     note: Shown over the saved clues.
   studioClues.saved.unavailable:

@@ -567,9 +567,9 @@ web's finer email errors (expired, rate-limited) that the native flows do not di
 
 The signed-out pages' Scene (2026-12-13, docs/design/brand.md) rewrote the web's arrival words:
 the landing is one line, "Bring a crossword and a few friends.", with no eyebrow over it, no label
-over the buttons and no line under it; the invite says "Sign in to join them" and mentions watching
-as a guest only where the guest path is there (`join.invite.body`, `bodyGuest`); an invite link
-with no code says plainly what it is (`bodyWithoutCode`); the email link page on a computer heads
+over the buttons and no line under it; the invite says at each way in what it leads to, "Sign in to
+solve" over the sign-in buttons (`join.invite.signIn`) and "Watch as a guest" on the button for it
+(`arrival.guest.watch`), which is there only where a guest can watch; an invite link with no code says plainly what it is (`bodyWithoutCode`); the email link page on a computer heads
 "Finish on the other device", and on a phone "Almost there" (`arrival.confirm.app.title`).
 
 ### The lobby: rooms, join, create, puzzles (19.3)
