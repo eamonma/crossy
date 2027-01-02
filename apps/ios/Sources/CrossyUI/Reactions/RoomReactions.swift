@@ -59,7 +59,8 @@ final class RoomReactions {
         idling?.cancel()
         guard fan.openedAt != nil else { return }
         idling = Task { [weak self, sleep] in
-            let life = ReactionFanModel.tapOpenIdleSeconds
+            // A little past it: the clock that wakes this and the one that `idleExpired` reads can disagree by a hair.
+            let life = ReactionFanModel.tapOpenIdleSeconds + 0.02
             guard (try? await sleep(.seconds(life))) != nil, !Task.isCancelled, let self else { return }
             withAnimation(motion) { fan.idleExpired(at: time) }
         }

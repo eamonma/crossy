@@ -95,7 +95,17 @@ final class RoomReactionsTests: XCTestCase {
         stand()
         await pass(2)
         XCTAssertTrue(reactions.fan.isOpen)
-        await pass(1)
+        await pass(1.1)
+        XCTAssertFalse(reactions.fan.isOpen)
+    }
+
+    /// The phone's own clock can be a little behind the one that wakes it, and the fan is not left standing for that.
+    func testAFanIsOver_wherePhonesTwoClocksDoNotAgree() async {
+        begin()
+        stand()
+        at += ReactionFanModel.tapOpenIdleSeconds - 0.005
+        await hands.pass(.seconds(ReactionFanModel.tapOpenIdleSeconds))
+        await pass(0.05)
         XCTAssertFalse(reactions.fan.isOpen)
     }
 
