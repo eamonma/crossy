@@ -41,16 +41,22 @@ const firstOf = (
   return color(to);
 };
 
-/** The ground goes down until an open square stands clear of it. */
+/** How far a color is from gray, of 255. */
+const strengthOf = (hex: string): number =>
+  Math.max(...channels(hex)) - Math.min(...channels(hex));
+/** A ground with a strong color of its own is told from an open square by that. Any other goes down until an open
+ * square stands clear of it. */
+const STRONG = 60;
 const GROUND_CLEAR = 1.45;
 const groundByNight = (day: string): string =>
   firstOf(
-    0.55,
+    0.4,
     0.95,
     (t) => mixed(day, NIGHT, t),
     (color) =>
-      luminance(color) < luminance(OPEN) &&
-      contrast(color, OPEN) >= GROUND_CLEAR,
+      (strengthOf(color) >= STRONG && apart(color, OPEN) >= MARK_APART) ||
+      (luminance(color) < luminance(OPEN) &&
+        contrast(color, OPEN) >= GROUND_CLEAR),
   );
 /** A mark that would come out as gray as an open square goes further down, or stays nearer its day. */
 const MARK_APART = 90;
@@ -69,15 +75,28 @@ function offGround(
   ground: { readonly day: string; readonly night: string },
 ): string {
   const byDay = contrast(day, ground.day);
+  if (byDay < SEEN) return night;
+  const isDarker = luminance(day) < luminance(ground.day);
   const least = Math.min(byDay, STILL_SEEN);
-  return byDay < SEEN || contrast(night, ground.night) >= least
-    ? night
-    : firstOf(
-        0.1,
-        0.7,
-        (t) => mixed(mixed(night, ground.day, 0.5), MOON, t),
-        (color) => contrast(color, ground.night) >= least,
-      );
+  const isSeen = (color: string): boolean =>
+    contrast(color, ground.night) >= least;
+  if (isSeen(night) && isDarker === luminance(night) < luminance(ground.night))
+    return night;
+  // What was darker than its ground goes on being so, where the ground has room for that.
+  if (isDarker) {
+    const darker = firstOf(0.1, 1, (t) => mixed(night, NIGHT, t), isSeen);
+    if (
+      contrast(darker, ground.night) >= SEEN &&
+      luminance(darker) < luminance(ground.night)
+    )
+      return darker;
+  }
+  return firstOf(
+    0.1,
+    0.7,
+    (t) => mixed(mixed(night, ground.day, 0.5), MOON, t),
+    isSeen,
+  );
 }
 
 /** On the open squares there is no ground, and color 0 is a mark's like the rest. */

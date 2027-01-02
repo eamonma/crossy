@@ -111,11 +111,20 @@ describe("a pattern's colors by night", () => {
     .integer({ min: 0, max: 0xffffff })
     .map((v) => `#${v.toString(16).padStart(6, "0")}`);
 
-  it("keep a black square darker than an open one, whatever its ground is by day", () => {
-    const bright = (hex: string): number => Looks.contrast(hex, "#000000");
+  const bright = (hex: string): number => Looks.contrast(hex, "#000000");
+  /** How far a color is from gray, of 255. */
+  const strength = (hex: string): number => {
+    const all = [1, 3, 5].map((at) =>
+      Number.parseInt(hex.slice(at, at + 2), 16),
+    );
+    return Math.max(...all) - Math.min(...all);
+  };
+
+  it("keep a black square apart from an open one: darker, or of a color of its own", () => {
     fc.assert(
       fc.property(color, (ground) => {
         const [night] = Looks.patternByNight([ground], undefined);
+        if (strength(night!) >= 60) return;
         expect(bright(night!)).toBeLessThan(bright(OPEN_BY_NIGHT));
         expect(Looks.contrast(night!, OPEN_BY_NIGHT)).toBeGreaterThanOrEqual(
           1.45,
@@ -123,6 +132,23 @@ describe("a pattern's colors by night", () => {
       }),
       { examples: [["#b9c4b5"]] },
     );
+  });
+
+  it("leave red bricks red, and the gaps between them darker than the bricks", () => {
+    const [brick, gap] = Looks.patternByNight(
+      ["#a33628", "#2a1512"],
+      undefined,
+    );
+    expect(strength(brick!)).toBeGreaterThanOrEqual(60);
+    expect(bright(gap!)).toBeLessThan(bright(brick!));
+  });
+
+  it("lift iron off a ground that has gone too dark for it", () => {
+    const [wall, iron] = Looks.patternByNight(
+      ["#b9c4b5", "#1c2226"],
+      undefined,
+    );
+    expect(bright(iron!)).toBeGreaterThan(bright(wall!));
   });
 
   it("show a mark on its ground that could be seen there by day", () => {
