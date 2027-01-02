@@ -196,12 +196,6 @@
   height: max(44px, var(--chair-size));
   transform: translate(-50%, -50%) rotate(calc(-1 * var(--turn)));
   border-radius: 50%;
-  outline: none;
-}
-.crew-chair-press:focus-visible {
-  box-shadow:
-    0 0 0 2px var(--color-panel),
-    0 0 0 4px var(--color-text);
 }
 
 .crew-top {
@@ -349,7 +343,6 @@ h1.crew-words.crew-words-long {
   padding: var(--spacing-1) var(--spacing-2) var(--spacing-1) 0;
   border-radius: var(--radius-5);
   text-align: left;
-  outline: none;
   --table-size: 5.25rem;
 }
 .crew-card[data-empty] {
@@ -365,8 +358,9 @@ h1.crew-words.crew-words-long {
   .crew-cards[data-strip] {
     display: flex;
     gap: var(--spacing-1);
-    margin-inline: calc(-1 * var(--spacing-3));
-    padding: 0 var(--spacing-2) var(--spacing-1);
+    /* Room over the cards for a ring, which the strip would cut. */
+    margin: calc(-1 * var(--spacing-1)) calc(-1 * var(--spacing-3)) 0;
+    padding: var(--spacing-1) var(--spacing-2);
     overflow-x: auto;
     scroll-snap-type: x proximity;
     scrollbar-width: none;
@@ -398,9 +392,6 @@ button.crew-row,
     background: var(--color-fill-quiet);
     --crew-ground: var(--color-fill-quiet);
   }
-}
-:is(.crew-card, .crew-row, .crew-item):focus-visible {
-  box-shadow: 0 0 0 2px var(--color-focus-ring);
 }
 
 /* A row of faces. The ring that parts two overlapped faces is the ground they stand on. */
@@ -612,7 +603,6 @@ button.crew-row,
   padding: var(--spacing-2);
   border-radius: var(--radius-4);
   text-align: left;
-  outline: none;
 }
 /* A solved puzzle and, for somebody who may, the way to take it out of the crew. */
 .crew-solved {
@@ -666,7 +656,6 @@ button.crew-row,
   color: var(--color-text);
   font-size: var(--text-ui);
   text-align: left;
-  outline: none;
 }
 .crew-item > svg {
   color: var(--color-text-muted);
@@ -900,14 +889,9 @@ button.crew-row,
   color: var(--color-text-muted);
   font-size: var(--text-ui);
   text-align: left;
-  outline: none;
 }
 .crew-passed-toggle:hover {
   color: var(--color-text);
-}
-.crew-passed-toggle:focus-visible,
-.crew-header-count:focus-visible {
-  box-shadow: 0 0 0 2px var(--color-focus-ring);
 }
 .crew-passed-toggle > svg {
   transition: transform var(--duration-base) var(--ease-out);
@@ -1039,7 +1023,6 @@ body:has([data-slot="dialog-overlay"], [data-slot="sheet-overlay"])
   height: 2.75rem;
   padding: 0 var(--spacing-2);
   border-radius: var(--radius-3);
-  outline: none;
 }
 .crew-header-count > svg {
   width: 1.125rem;
@@ -1149,7 +1132,6 @@ body:has([data-slot="dialog-overlay"], [data-slot="sheet-overlay"])
   display: flex;
   flex-direction: column;
   gap: var(--spacing-2);
-  outline: none;
   --crew-ground: var(--color-panel);
 }
 .crew-invite .crew-glyph {

@@ -47,10 +47,6 @@
     color: var(--color-text);
   }
 }
-.remote-shown:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 1px;
-}
 
 /* Show on TV in the word view's header (WordOnTv.tsx): small keys of text in the header's own
    muted ink, the TV glyph leading. While this word is up the glyph is lit and Close joins it. */
@@ -94,10 +90,6 @@
     background: var(--color-sand-3);
     color: var(--color-text);
   }
-}
-.remote-word-key:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 1px;
 }
 .remote-word-tv {
   width: 14px;
@@ -153,10 +145,10 @@
 .tv-square[data-cursor] {
   background: color-mix(
     in oklch,
-    var(--you, var(--color-focus-ring)) 22%,
+    var(--you, var(--color-border-active)) 22%,
     var(--cell-default)
   );
-  box-shadow: inset 0 0 0 2.5px var(--you, var(--color-focus-ring));
+  box-shadow: inset 0 0 0 2.5px var(--you, var(--color-border-active));
 }
 /* A refused code stands, quiet, until the next key starts over. */
 .tv-squares[data-quiet] .tv-square {
@@ -175,7 +167,6 @@
   width: 100%;
   height: 100%;
   border: 0;
-  outline: none;
   background: transparent;
   color: transparent;
   caret-color: transparent;

@@ -1,5 +1,6 @@
 // The mistakes one string of source can hold: a raw colour, a primitive where a role fits, a name no token
 // has, a deprecated one, a size off the type scale. A class list and a CSS value read the same way.
+import { RING_BY_HAND } from "./ds-controls";
 import { REGENERATE, TOKENS_FILE, type Rule } from "./ds-findings";
 import {
   CLASS_START,
@@ -31,6 +32,9 @@ const UNKNOWN_VAR = new RegExp(
 );
 /** text-[...]: an arbitrary text value, size or colour; the content is group 1. */
 const ARBITRARY_TEXT = new RegExp(`${CLASS_START}text-\\[([^\\]\\s]+)\\]`, "g");
+/** A class that draws a ring on focus, whatever it draws it with. */
+const RING_CLASS =
+  /(?<![\w-])focus(?:-visible|-within)?:(?:ring|outline|border|shadow)(?:-[^\s"'`]+)?/g;
 const COLOR_LITERAL =
   /(?<![\w&])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])|\b(?:rgba?|hsla?|oklch)\([^()]*\)/g;
 
@@ -137,7 +141,8 @@ export function mistakesIn(
     const dark = /(?:^|:)dark:/.test(variantsBefore(text, m.index));
     const pointing = [...roles.values()].filter(
       (role) =>
-        (kinds === null || kinds.includes(role.kind)) &&
+        // Nobody draws the focus ring by hand, so a bare var() never wants its role.
+        (kinds?.includes(role.kind) ?? role.kind !== "Focus") &&
         role.ref.dark === primitive &&
         (dark || role.ref.light === primitive),
     );
@@ -176,6 +181,8 @@ export function mistakesIn(
   }
 
   if (inSystem) return mistakes;
+  for (const m of text.matchAll(RING_CLASS))
+    add("focus-ring", m.index, m[0], RING_BY_HAND);
   const deprecated = (index: number, shown: string, tail: string) =>
     add(
       "deprecated-token",

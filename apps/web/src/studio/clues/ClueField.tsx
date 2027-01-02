@@ -315,8 +315,7 @@ export function ClueField({
         data-placeholder={Copy.studioClues.field.placeholder}
         data-empty={empty || undefined}
         className={cx(
-          "sc-field rounded-4 border border-border-strong bg-panel px-4 py-3 text-lead text-text outline-none",
-          "focus-visible:ring-2 focus-visible:ring-focus-ring",
+          "sc-field rounded-4 border border-border-strong bg-panel px-4 py-3 text-lead text-text outline-offset-0",
           readOnly && "opacity-60",
         )}
         onInput={edited}

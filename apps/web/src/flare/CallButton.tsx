@@ -41,7 +41,6 @@ export function CallButton({
       disabled={disabled}
       className={cn(
         "call-button reaction-stamp hit-target-y relative flex items-center justify-center rounded-2",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
         className,
       )}
       style={
