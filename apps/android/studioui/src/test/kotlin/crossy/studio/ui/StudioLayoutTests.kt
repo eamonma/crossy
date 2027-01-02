@@ -77,6 +77,14 @@ class StudioLayoutTests {
         assertTrue(layout.direction.width >= 78f, "$name: ${layout.direction.width} for a word and an arrow")
     }
 
+    @Test
+    fun theWordsHaveAPlaceOfTheirOwn() = every { layout, screen, name ->
+        val words = layout.words
+        assertTrue(words.height >= 150f, "$name: $words")
+        if (layout.wordsAreBeside) assertTrue(words.bottom <= layout.card.top && words.left >= layout.grid.right, name)
+        else assertTrue(words.top >= layout.card.bottom && words.bottom <= screen.height - screen.insets.bottom, name)
+    }
+
     /** A sentence of two lines fits over the keys at any text size, and so do two lines over that. */
     @Test
     fun theCardGrowsWithTheText() {

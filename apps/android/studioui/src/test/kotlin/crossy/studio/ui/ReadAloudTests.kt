@@ -1,0 +1,188 @@
+package crossy.studio.ui
+
+import android.app.Application
+import android.content.ComponentName
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import crossy.studio.desk.DeskAutofill
+import crossy.studio.desk.DeskState
+import crossy.studio.desk.DeskStep
+import crossy.studio.desk.NodeHost
+import crossy.ui.CrossyTheme
+import crossy.ui.GridGround
+import crossy.ui.copy.Copy
+import crossy.ui.copy.CopyRuntime
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** What a screen reader has to say, top to bottom, each thing once; and what stands clear of what. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ReadAloudTests {
+    @get:Rule val compose = createEmptyComposeRule()
+    @get:Rule val folder = TemporaryFolder()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
+    private val paint = StudioPaint(GridGround.STUDIO)
+    private var scenario: ActivityScenario<ComponentActivity>? = null
+
+    @Before
+    fun setUp() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        CopyRuntime.install(context)
+        shadowOf(context.packageManager).addActivityIfNotPresent(ComponentName(context, ComponentActivity::class.java))
+    }
+
+    @After
+    fun tearDown() {
+        scenario?.close()
+        scope.cancel()
+    }
+
+    private fun home(words: List<String> = emptyList()) = TestHome(folder.newFolder(), scope, NodeHost(), words).start()
+    private fun <T> inTurn(run: suspend () -> T): T = runBlocking { withContext(scope.coroutineContext) { run() } }
+
+    private fun show(content: @Composable () -> Unit) {
+        scenario?.close()
+        scenario = ActivityScenario.launch(ComponentActivity::class.java).apply { onActivity { it.setContent { CrossyTheme(GridGround.STUDIO, content) } } }
+        compose.waitForIdle()
+    }
+
+    private class Spoken(val words: String, val does: String?, val holds: String?, val isHeading: Boolean, val at: Rect)
+
+    /** Every stop a screen reader makes. */
+    private fun spoken(): List<Spoken> {
+        fun under(node: SemanticsNode): List<SemanticsNode> = listOf(node) + node.children.flatMap(::under)
+        return under(compose.onRoot().fetchSemanticsNode()).filter { it.layoutInfo.isPlaced }.mapNotNull { node ->
+            val own = node.config
+            val words = own.getOrNull(SemanticsProperties.ContentDescription) ?: own.getOrNull(SemanticsProperties.Text)?.map { it.text } ?: return@mapNotNull null
+            Spoken(
+                words.joinToString(", "), own.getOrNull(SemanticsActions.OnClick)?.label, own.getOrNull(SemanticsActions.OnLongClick)?.label,
+                SemanticsProperties.Heading in own, node.boundsInRoot,
+            )
+        }.sortedWith(compareBy({ it.at.center.y }, { it.at.left }))
+    }
+
+    /** A 3 by 3 with one word typed, and what its desk says. */
+    private fun fill(word: String, after: suspend (StudioPuzzle) -> DeskState): DeskState = inTurn {
+        val home = home(listOf("CAT", "ORE", "WET", "COW", "ARE", "TET"))
+        val puzzle = home.openNow(home.create(TestHome.MINI.copy(rows = 3, cols = 3)))
+        puzzle.go(DeskStep.FILL)
+        puzzle.until("the words are read") { it.autofill?.words?.status == DeskAutofill.Words.Status.READY }
+        if (word.isNotEmpty()) puzzle.type(word)
+        after(puzzle)
+    }
+
+    @Test
+    fun aWordAndWhatItDoesAreOneStop() {
+        val state = fill("C") { puzzle -> puzzle.until("its words are known") { it.words?.list?.size == 2 && it.words!!.list.all { one -> one.works != null } } }
+        show { WordList(state, paint, {}, Modifier, onClose = {}) }
+        val said = spoken()
+        assertEquals("Words that fit 1 Across" to true, said[0].run { words to isHeading })
+        assertEquals(listOf("2 words fit", "Done"), said.slice(1..2).map { it.words })
+        val (first, second) = said.drop(3)
+        assertEquals(5, said.size)
+        for (one in listOf(first, second)) {
+            val word = one.words.substringBefore(',')
+            assertTrue(one.words, one.words.startsWith("$word, Score 60"))
+            assertEquals("Use $word" to "Exclude $word", one.does to one.holds)
+        }
+    }
+
+    @Test
+    fun aFixIsOneStopAndSaysWhatUseFixDoes() {
+        val state = fill("XQZ") { puzzle ->
+            puzzle.run("autofill.grid")
+            puzzle.until("there is a fix") { it.autofill?.fixes?.list?.isNotEmpty() == true }
+        }
+        show { WordList(state, paint, {}, Modifier, onClose = null) }
+        val fix = state.autofill!!.fixes.list.first()
+        val stop = spoken().single { fix.text in it.words }
+        assertEquals(listOfNotNull(fix.text, fix.cost.ifEmpty { null }, "Use fix").joinToString(", "), stop.words)
+        assertEquals("why comes before the fixes", 1, spoken().count { it.words == state.whyStuck && it.at.top < stop.at.top })
+    }
+
+    /** The count of words keeps to the margin the words have, with Done beside it and without. */
+    @Test
+    fun theCountKeepsTheMargin() {
+        val state = fill("") { puzzle -> puzzle.until("its words are known") { it.words?.heading != null } }
+        show { WordList(state, paint, {}, Modifier, onClose = null) }
+        val (density, wide) = compose.density.density to compose.onRoot().fetchSemanticsNode().size.width
+        val count = compose.onNodeWithText(state.words!!.heading!!, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertEquals(wide - 16 * density, count.right, density)
+    }
+
+    @Test
+    fun restoreNamesItsPuzzle() {
+        val home = inTurn { home().also { home -> home.remove(home.create(TestHome.MINI)) } }
+        show { RecentlyDeleted(home, paint) {} }
+        compose.waitUntil(WAIT) { spoken().any { "Restore" in it.words } }
+        val said = spoken().map { it.words }
+        assertTrue("$said", "Restore Untitled" in said)
+        assertFalse("$said", "Restore" in said)
+        assertTrue("$said", said.indexOf("Recently deleted") < said.indexOf("Restore Untitled"))
+    }
+
+    /** The last puzzle goes, and the words of the empty list, the bar that says so and the way to what was deleted share the screen. */
+    @Test
+    fun theEmptyListsWordsKeepClearOfTheBar() {
+        for (size in listOf("w360dp-h640dp", "w411dp-h891dp", "w891dp-h411dp-land", "w673dp-h841dp", "w841dp-h673dp-land")) for (font in listOf(1f, 2f)) {
+            RuntimeEnvironment.setQualifiers(size)
+            RuntimeEnvironment.setFontScale(font)
+            val home = inTurn { home().also { it.create(TestHome.MINI) } }
+            show { PuzzleList(home, paint, {}, {}, {}) }
+            compose.waitUntil(WAIT) { spoken().any { it.words.startsWith("Options for") } }
+            compose.onNodeWithContentDescription("Options for Untitled").performClick()
+            compose.onNodeWithText(Copy.studio.list.delete).performClick()
+            compose.waitUntil(WAIT) { compose.onAllNodes(hasText("Untitled was deleted.")).fetchSemanticsNodes().isNotEmpty() && spoken().any { "Recently deleted" in it.words } }
+            compose.waitForIdle()
+            val said = spoken()
+            fun at(words: String) = said.firstOrNull { words in it.words }?.at
+            val bar = listOfNotNull(at("was deleted"), at("Undo")).reduce { a, b -> Rect(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom)) }
+            val wide = Rect(0f, bar.top, Float.MAX_VALUE, bar.bottom)
+            val words = listOfNotNull(at(Copy.studioPhone.list.empty), at(Copy.studio.start.word))
+            if (size != "w891dp-h411dp-land") assertEquals("$size $font", 2, words.size)
+            for (one in words) {
+                assertFalse("$size at $font: $one under the bar $bar", one.overlaps(wide))
+                assertFalse("$size at $font: $one over Recently deleted", one.overlaps(at("Recently deleted")!!))
+            }
+        }
+    }
+
+    private companion object {
+        const val WAIT = 20_000L
+    }
+}

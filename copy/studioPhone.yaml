@@ -62,6 +62,15 @@ messages:
     platforms: [android]
     note: In place of a puzzle. The button under it is Try again.
 
+  studioPhone.engine.stopped:
+    text: "The Studio stopped. What you typed is saved."
+    platforms: [android]
+    note: On the card of an open puzzle, when the phone ended the Studio's program and it did not start again. The button beside it is Try again.
+  studioPhone.engine.searchStopped:
+    text: "Your phone stopped autofill. The grid is as it was."
+    platforms: [android]
+    note: On the card, when the phone needed the memory and ended a search. Autofill can be pressed again.
+
   # The card under the grid
   studioPhone.noEntry:
     text: No entry here
