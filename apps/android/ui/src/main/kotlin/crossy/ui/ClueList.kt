@@ -23,7 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -279,10 +279,11 @@ private fun ClueRow(row: ClueBrowserRow, ground: GridGround, onJump: (ClueBrowse
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             style = TextStyle.Default.withTabularNumerals(),
-            modifier = Modifier.size(width = 26.dp, height = 20.dp).alpha(strength),
+            // As wide as three digits at any text size, and on the clue's first line.
+            modifier = Modifier.width(with(LocalDensity.current) { 26.sp.toDp() }).alignByBaseline().alpha(strength),
             textAlign = TextAlign.End,
         )
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).alignByBaseline()) {
             Text(
                 row.text,
                 color = tokens.ink.toColor(),
