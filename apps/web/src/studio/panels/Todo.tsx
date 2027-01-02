@@ -1,7 +1,12 @@
 // To do: every entry with something left to do, the ones that need you first.
 import { useMemo } from "react";
 import { Copy } from "@crossy/copy/studio";
-import { CapsLabel } from "../../ui/primitives";
+import {
+  ListRow,
+  ListRowEnd,
+  ListRowTag,
+  ListRowText,
+} from "@/components/ui/list-row";
 import {
   goToEntry,
   nameOf,
@@ -13,6 +18,7 @@ import {
 import type { TodoGroup, TodoRow } from "@crossy/studio-desk";
 import { useStudio } from "../contracts";
 import type { EntryView, PanelProps } from "../contracts";
+import { PanelHead, SectionHead } from "../parts/Head";
 import { useFindings } from "./useFindings";
 import { useSelected, useSurvey } from "./useSelected";
 import { goToPanel } from "./goToPanel";
@@ -42,26 +48,30 @@ export function Todo({ studio, services, layout, form }: PanelProps) {
   return (
     <div className="sw-panel" data-form={form}>
       <div className="sw-top">
-        <h2 className="m-0 text-body font-semibold">
+        <PanelHead
+          fact={
+            notStarted || left === 0 ? undefined : text.left({ count: left })
+          }
+        >
           {Copy.studio.panels.todo.title}
-        </h2>
-        <p className="m-0 text-ui text-text-muted">
-          {notStarted
-            ? text.notStarted
-            : left === 0
-              ? text.done
-              : text.left({ count: left })}
-        </p>
+        </PanelHead>
+        {(notStarted || left === 0) && (
+          <p className="m-0 text-ui text-text-muted">
+            {notStarted ? text.notStarted : text.done}
+          </p>
+        )}
       </div>
       <div className="sw-scroll">
         {!notStarted &&
           groups.map(({ id, rows }) => (
-            <section key={id} aria-label={text.group[id]}>
-              <h3 className="sticky top-0 z-10 m-0 bg-panel px-2 py-1 whitespace-nowrap">
-                <CapsLabel>
-                  {text.group[id]} {rows.length}
-                </CapsLabel>
-              </h3>
+            <section
+              key={id}
+              aria-label={text.group[id]}
+              className="not-first:mt-4"
+            >
+              <div className="sticky top-0 z-10 bg-panel py-1">
+                <SectionHead count={rows.length}>{text.group[id]}</SectionHead>
+              </div>
               <ul>
                 {rows.map((row) => (
                   <li key={`${row.entry.dir}-${row.entry.number}`}>
@@ -78,13 +88,9 @@ export function Todo({ studio, services, layout, form }: PanelProps) {
             </section>
           ))}
         {others > 0 && (
-          <button
-            type="button"
-            className="sw-row"
-            onClick={() => goToPanel({ layout, form }, "problems")}
-          >
-            {text.problems({ count: others })}
-          </button>
+          <ListRow onClick={() => goToPanel({ layout, form }, "problems")}>
+            <ListRowText>{text.problems({ count: others })}</ListRowText>
+          </ListRow>
         )}
       </div>
     </div>
@@ -101,33 +107,24 @@ function Row({
   onGo: () => void;
 }) {
   return (
-    <button
-      type="button"
-      className="sw-row"
-      aria-current={current || undefined}
-      onClick={onGo}
-    >
-      <span className="font-medium tabular-nums" aria-hidden>
-        {tagOf(entry)}
-      </span>
+    <ListRow aria-current={current || undefined} onClick={onGo}>
+      <ListRowTag aria-hidden>{tagOf(entry)}</ListRowTag>
       <span className="sr-only">{nameOf(entry)}</span>
       <span className="min-w-0 truncate font-mono text-caption text-text-muted">
         {entry.pattern}
       </span>
       {words !== null && (
-        <span className="ml-auto text-caption text-text-muted">
+        <ListRowEnd>
           {words === 0 ? (
             text.noWords
           ) : (
             <>
-              <span className="tabular-nums" aria-hidden>
-                {words.toLocaleString("en-US")}
-              </span>
+              <span aria-hidden>{words.toLocaleString("en-US")}</span>
               <span className="sr-only">{text.wordsFit({ count: words })}</span>
             </>
           )}
-        </span>
+        </ListRowEnd>
       )}
-    </button>
+    </ListRow>
   );
 }

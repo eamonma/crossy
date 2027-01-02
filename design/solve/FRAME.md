@@ -4,9 +4,9 @@ status: normative
 
 # The solve page's frame (web)
 
-Owner direction, in their words: "should we make the panels movable and resizable with minimal
-affordances compared to studio", "we can wholly rethink the clues under on wide screens thing",
-and of the prototype: "i think layouts are good to implement."
+Owner direction: a person may move the panels and change their size, with far less on show for it
+than in the Studio. The strip of clues under the board on a wide screen had no claim to stay. The
+prototype's layouts were approved to build.
 
 This covers the web's solve page from 768 points wide: a desk, and a tablet either way up. A
 phone keeps its own column (`apps/web/src/styles.css`, "Board sizing on a phone").

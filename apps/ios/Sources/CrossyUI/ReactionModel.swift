@@ -271,7 +271,7 @@ public final class ReactionModel {
 /// and they are the reference for any future sampled use.
 ///
 /// The numbers are the web layer's (styles.css), measured from the loud entrance the
-/// owner ruled in ("loud entry is good", 2026-07-14; the spring slap and the 1.16
+/// owner ruled in (2026-07-14; the spring slap and the 1.16
 /// coalesce pulse retire together): one 1050 ms linear timeline with per-segment
 /// easing. The sticker fades in small (scale 0.35 to 1.9 with the whole opacity ramp,
 /// over the first 16%), holds the balloon while it trembles (+5/-5/+4/-2 degrees at

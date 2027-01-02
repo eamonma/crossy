@@ -150,7 +150,7 @@ final class RoomFlare {
     /// From now on this hears every call, and nothing else may: the store tells one listener.
     func listen() {
         store.onFlare = { [weak self] in self?.called($0) }
-        keepTime()
+        look()
     }
 
     /// The reader is out of the room.
@@ -267,16 +267,20 @@ final class RoomFlare {
 
     // MARK: - The clock
 
-    /// Something has changed, so what is drawn is read again, and the next thing to change by itself is another.
+    /// Something has changed, or its time has come: what is over goes, what is drawn is read again, and the clock wakes
+    /// for what is next. All of it is by one reading of the time. By two, an end that came between them would be not yet
+    /// to the first and past to the second, and the marks would stay on the board for good.
     private func look() {
+        let at = time
+        if book.showing != nil { withAnimation(fade) { book.expire(at: at, reduceMotion: isStill) } }
+        duck.expire(at: at)
         tick &+= 1
-        keepTime()
+        wake(after: at)
     }
 
     /// Wakes at the next edge: the fade, the end, the way back closing, the board being back, the key's rest.
-    private func keepTime() {
+    private func wake(after at: TimeInterval) {
         waking?.cancel()
-        let at = time
         let edges = [
             book.nextBoundary(after: at, reduceMotion: isStill), duck.current.map { $0.startedAt + $0.shape.total },
             call.restingUntil,
@@ -284,15 +288,8 @@ final class RoomFlare {
         guard let next = edges.compactMap({ $0 }).filter({ $0 > at }).min() else { return }
         waking = Task { [weak self, sleep] in
             guard (try? await sleep(.seconds(next - at + Self.past))) != nil, !Task.isCancelled else { return }
-            self?.wake()
+            self?.look()
         }
-    }
-
-    private func wake() {
-        let at = time
-        withAnimation(fade) { book.expire(at: at, reduceMotion: isStill) }
-        duck.expire(at: at)
-        look()
     }
 
     // MARK: - Calling (F1 to F5)

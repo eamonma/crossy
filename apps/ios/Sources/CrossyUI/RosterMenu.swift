@@ -1,5 +1,5 @@
 // The roster as a system presentation (owner ruling 2026-07-10, the morph lab's
-// verdict on the Mail mechanism: "exactly what i want"). Mail's "..." button is
+// verdict for the Mail mechanism, with no reservations). Mail's "..." button is
 // a stock menu, and its goo is the presentation system's own: menus flow out of
 // the glass controls that present them (WWDC25 session 323), the shader
 // blending the departing pill into the arriving surface. Frame study of the

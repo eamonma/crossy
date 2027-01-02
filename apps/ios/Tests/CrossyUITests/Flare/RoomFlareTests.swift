@@ -24,6 +24,8 @@ final class RoomFlareTests: XCTestCase {
             ClueEntry(number: col + 1, text: "Down \(col)", cells: (0..<3).map { $0 * 5 + col }, isAcross: false)
         })
     private var at = Date(timeIntervalSinceReferenceDate: 800_000_000)
+    /// How far the clock goes on each time it is read, as it does for somebody whose phone is busy.
+    private var creep = 0.0
     private var felt: [SolveHaptic] = []
     private var heard: [String] = []
     private var fanClosed = 0
@@ -32,8 +34,14 @@ final class RoomFlareTests: XCTestCase {
     private lazy var flare = RoomFlare(
         store: store, selection: selection, notice: notice,
         senses: RoomSenses(feel: { [unowned self] in felt.append($0) }, say: { [unowned self] in heard.append($0) }),
-        sleep: hands.sleep, now: { [unowned self] in at })
+        sleep: hands.sleep, now: { [unowned self] in read() })
     private lazy var sight = FlareSight(puzzle: puzzle, clues: clues)
+
+    private func read() -> Date {
+        let was = at
+        at += creep
+        return was
+    }
 
     private func pass(_ seconds: Double) async {
         at += seconds
@@ -98,6 +106,41 @@ final class RoomFlareTests: XCTestCase {
         XCTAssertFalse(flare.footprint.isStanding)
         XCTAssertNil(flare.footprint.marks)
         XCTAssertEqual(selection.selection.cell, 0, "it moves nobody (F13)")
+    }
+
+    /// The marks' end comes between the clock being read for what is over and being read for what is next.
+    func testItIsGone_whenItsEndPassesInTheMiddleOfALook_F10() async {
+        begin()
+        calls("ana", at: 11)
+        // The wake at the start of the fade is late, and runs as the fade ends.
+        at += FlareBook.holdSeconds + FlareBook.fadeSeconds - 0.001
+        creep = 0.01
+        await hands.pass(.seconds(FlareBook.holdSeconds + 0.1))
+        creep = 0
+        await pass(1)
+        XCTAssertNil(flare.footprint.marks)
+    }
+
+    /// A press just after the end, before the clock has woken for it.
+    func testItIsGone_whenTheReaderPressesAsItEnds_F10() async {
+        begin()
+        calls("ana", at: 1)
+        await pass(FlareBook.holdSeconds + 0.1)
+        at += FlareBook.fadeSeconds
+        XCTAssertEqual(flare.press(), .none)
+        XCTAssertNil(flare.footprint.marks)
+        await pass(1)
+        XCTAssertNil(flare.footprint.marks)
+    }
+
+    /// Its time was up while the reader was out of the room.
+    func testItIsGone_whenTheReaderComesBackAfterIt_F10() async {
+        begin()
+        calls("ana", at: 11)
+        flare.leave()
+        await pass(60)
+        flare.listen()
+        XCTAssertNil(flare.footprint.marks)
     }
 
     func testTheBoardAndTheStickersStepBackForABreath_F9() async {

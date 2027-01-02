@@ -1,14 +1,13 @@
 // Everything the sources say about an answer, with their credits, a field to look up another word,
 // and links to search elsewhere. The Studio sends the word nowhere itself.
-import { useEffect, useId, useState } from "react";
-import type { FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { Copy } from "@crossy/copy/studio";
 import { ArrowLeftIcon, Cross2Icon } from "@radix-ui/react-icons";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Copy as Shared } from "@crossy/copy/web";
-import { CapsLabel, Divider } from "../../ui/primitives";
+import { FieldWithButton } from "../parts/FieldWithButton";
+import { SectionHead } from "../parts/Head";
+import { Divider } from "../../ui/primitives";
 import { DefinitionCredits } from "./DefinitionSources";
 import { headline, NoDefinition, SenseText } from "./DefinitionStrip";
 import type { KnownDefinitions } from "@crossy/studio-desk";
@@ -49,7 +48,6 @@ export function DefinitionDetails({
     start === undefined ? [] : [start],
   );
   const [typed, setTyped] = useState("");
-  const fieldId = useId();
   const word = trail.at(-1) ?? letters;
   useEffect(() => want([word]), [want, word]);
 
@@ -59,11 +57,6 @@ export function DefinitionDetails({
     const next = spell(written);
     if (next.length > 1 && next !== word) setTrail([...trail, next]);
   };
-  function submit(event: FormEvent): void {
-    event.preventDefault();
-    lookUp(typed);
-    setTyped("");
-  }
   const query = encodeURIComponent(
     definition?.reading?.text ?? word.toLowerCase(),
   );
@@ -125,25 +118,23 @@ export function DefinitionDetails({
       )}
 
       <Divider />
-      <form onSubmit={submit} className="flex flex-col gap-1">
-        <Label htmlFor={fieldId}>{text.lookUp}</Label>
-        <div className="flex items-center gap-2">
-          <Input
-            id={fieldId}
-            value={typed}
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            enterKeyHint="search"
-            onChange={(event) => setTyped(event.target.value)}
-          />
-          <Button type="submit" variant="secondary" size="lg">
-            {text.lookUpButton}
-          </Button>
-        </div>
-      </form>
+      <FieldWithButton
+        label={text.lookUp}
+        labelled
+        button={text.lookUpButton}
+        value={typed}
+        ready={typed.trim() !== ""}
+        autoCapitalize="none"
+        spellCheck={false}
+        enterKeyHint="search"
+        onType={setTyped}
+        onPress={() => {
+          lookUp(typed);
+          setTyped("");
+        }}
+      />
       <div>
-        <CapsLabel>{text.elsewhere}</CapsLabel>
+        <SectionHead>{text.elsewhere}</SectionHead>
         <p className="m-0 mt-1 flex gap-4">
           {SITES.map(([name, url]) => (
             <a

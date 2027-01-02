@@ -1,5 +1,5 @@
 // What a touch on the board is (ENDGAME-SURFACE.md section 2.4; the 2026-12-13 ruling that took the
-// board tap's skip-ahead out: "undefined behavior"). One rule, play running or not: a clear tap opens
+// board tap's skip-ahead out). One rule, play running or not: a clear tap opens
 // the word under it; a still touch from HOLD_AFTER while play runs is a hold, twice the speed until it
 // lifts; anything else does nothing. Twin of apps/ios Sources/CrossyUI/EndgameTouch.swift's `board`.
 

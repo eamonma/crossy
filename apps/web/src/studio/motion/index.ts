@@ -3,4 +3,4 @@
 export { motionActions } from "./actions";
 export { AnimationChoice } from "./AnimationChoice";
 export { AutofillBoard } from "./AutofillBoard";
-export { ReplayButton, SaidHere } from "./ReplayButton";
+export { ReplayButton } from "./ReplayButton";

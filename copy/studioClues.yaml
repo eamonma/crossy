@@ -189,11 +189,6 @@ messages:
     text: Italic
     platforms: [web]
     note: Button that makes the selected words italic, for the title of a book or film.
-  studioClues.field.draftOf:
-    text: Draft {index} of {total}
-    args: { index: number, total: number }
-    platforms: [web]
-    note: Beside the label when an entry has more than one draft.
   studioClues.field.markFinal:
     text: Mark as final
     platforms: [web]

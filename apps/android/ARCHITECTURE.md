@@ -203,8 +203,9 @@ run it: `./gradlew :studiodesk:connectedDebugAndroidTest`.
 outlives the screens over it, so turning the phone closes no puzzle; `StudioPuzzle` is the open one, which joins the desk to
 the page that keeps it. A letter is drawn, then written down, and only then is the next press taken, so an app that is killed
 can lose the letter that is being written and no other. `KilledAppTests` kills one twelve times to hold that, on an emulator.
-The keys are `:ui`'s own at the solving room's frames (`StudioLayout` over `SolveLayout`), and the grid is its own, since a
-maker's square says more than a solver's. Until there is a button for it, only a debug build has it: `StudioLabActivity`.
+The keys are `:ui`'s own, at the solving room's frames on a phone that stands; `StudioLayout` has the grid beside the panel on a
+wide screen and lower keys on a small one, and the grid is there in all of them. The grid is its own, since a maker's square
+says more than a solver's, and `GridHands` is what a finger on it does. Until there is a button for it, only a debug build has it: `StudioLabActivity`.
 
 `:ui`'s `crossy.ui.floor` draws the floor in OpenGL ES 3, with no library, on a surface under the page.
 `FloorStage` has the floor and belongs to the page: `:app` keeps it in `Screen.CrewFloor`, so a room opened over
@@ -243,14 +244,17 @@ is what lets token twins be snapshot-tested against the iOS/web values headlessl
 
 ## A feature of a room
 
-`RoomScreen` says where a room's features stand, and no more. Each feature has an owner in a package of its own. It is
+`RoomScreen` says where a room's features stand, and no more. Each feature has an owner in a file of its own. It is
 given what it needs by name, has all of the feature's state, decides, and can be driven in a test with no screen. One
-layer reads the owner and draws. The check vote is the first: `vote/RoomVote.kt`, which `rememberRoomVote` ties to the
-screen's life, and `VoteLayer`.
+layer reads the owner and draws. Three are out so far: the check vote (`vote/RoomVote.kt`, which `rememberRoomVote` ties to
+the screen's life, and `VoteLayer`), reactions (`RoomReactions.kt`, with the fan in `VerbRow` and the stickers in
+`ReactionStickerLayer`) and calls to the room (`RoomFlare.kt` and `FlareLayer.kt`, with the key in `VerbRow`).
 
 What else in the room cares about a feature reads a small value the owner publishes (`RoomVote.marks` for the board,
-`RoomVote.turn` for the keyboard). Who has the clue bar's words is decided in `DynamicClueBar`. A callback of the store
-that only one can listen to has one owner: the vote's five are set in `RoomVote.listen` and nowhere else.
+`RoomVote.turn` for the keyboard, `RoomFlare.motion` for how far the board steps back). Who has the clue bar's words is
+decided in `DynamicClueBar`. Somebody else's call and an ask are in the room's own bar, and the ask waits while a call
+stands (`RoomFlare.isStanding`). A callback of the store that only one can listen to has one owner: the vote's five are
+set in `RoomVote.listen` and nowhere else.
 
 `scripts/room-screen-lines.mjs` has the number of lines `RoomScreen.kt` may have. It only goes down.
 

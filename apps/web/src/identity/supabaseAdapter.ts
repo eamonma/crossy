@@ -568,7 +568,7 @@ export function createSupabaseIdentity(deps: SupabaseIdentityDeps): Identity {
     async signOut(): Promise<void> {
       // Sign out this device only. supabase-js defaults to { scope: "global" }, which
       // revokes the user's whole refresh-token family and logs the phone and the
-      // extension out at their next refresh (part of the "randomly signed out" reports).
+      // extension out at their next refresh (part of the reports of being signed out for no reason).
       // The product decision is device-local: an explicit sign-out-everywhere can arrive
       // later as its own affordance.
       await supabase.auth.signOut({ scope: "local" });

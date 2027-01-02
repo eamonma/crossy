@@ -187,6 +187,19 @@ class VoteRoomTests {
         answer(CHECK).assertExists()
     }
 
+    /** And once the fan has folded by itself, the keyboard turns. */
+    @Test
+    fun whoeverHasTheFanOpen_keepsIt() {
+        room()
+        button(Copy.room.reactions.react).performClick()
+        open()
+        step(1_500)
+        answer(CHECK).assertDoesNotExist()
+        pair().assertExists()
+        step(3_000)
+        answer(CHECK).assertExists()
+    }
+
     // MARK: Asking the room
 
     /** The board is full, the hold is for the whole of its time, and one proposal goes. */

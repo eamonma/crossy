@@ -354,8 +354,8 @@ object DeckLayout {
     /** Special keys (rebus, backspace) span one and a half letter units plus half a spacing. */
     const val SPECIAL_KEY_RATIO: Float = 1.5f
 
-    /** Previous and next clue, as a multiple of the reaction key's width (owner, 2026-12-06: "make the
-     *  left and right arrows wider, and shrink the space bar"). */
+    /** Previous and next clue, as a multiple of the reaction key's width (owner, 2026-12-06: more
+     *  room for the arrows, taken from the bar). */
     const val VERB_ARROW_RATIO: Float = 1.7f
 
     /** The letter unit: ten keys and nine gaps fill the deck width exactly. */

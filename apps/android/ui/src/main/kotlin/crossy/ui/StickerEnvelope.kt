@@ -1,7 +1,7 @@
 // The reaction sticker's motion contract, one set of constants with closed-form curves as the
 // pinned specification. Twin of apps/ios StickerEnvelope (Sources/CrossyUI/ReactionModel.swift) and
 // the web layer's styles.css sticker-in/out keyframes; the numbers are the web's loud entrance
-// (owner ruling "loud entry is good", 2026-07-14), so all three clients shout alike.
+// (approved by the owner, 2026-07-14), so all three clients shout alike.
 //
 // The SHIPPING renderer (ReactionStickerLayer) does not sample these per frame: it builds Compose
 // keyframe animations FROM these exact constants, so the compositor transforms each glyph's one

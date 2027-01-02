@@ -1,6 +1,5 @@
 package crossy.studio.ui
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,16 +8,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -34,6 +29,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.studio.account.StorageFailed
@@ -57,13 +54,14 @@ private enum class Size(val side: Int, val preset: String, val symmetry: String)
         }
 }
 
-/** How big the grid is, and which squares turn black together. Its theme entries come next, on the puzzle's own page. */
+/** A word somebody wants in the puzzle, when there is one, how big the grid is, and which squares turn black together. */
 @Composable
 internal fun NewPuzzleSheet(home: StudioHome, paint: StudioPaint, onDismiss: () -> Unit, onMade: (String) -> Unit) {
     var size by rememberSaveable { mutableStateOf(Size.DAILY) }
     var cols by rememberSaveable { mutableIntStateOf(Size.OTHER.side) }
     var rows by rememberSaveable { mutableIntStateOf(Size.OTHER.side) }
     var symmetry by rememberSaveable { mutableStateOf(size.symmetry) }
+    var word by rememberSaveable { mutableStateOf("") }
     var isMaking by remember { mutableStateOf(false) }
     var hasFailed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -72,7 +70,7 @@ internal fun NewPuzzleSheet(home: StudioHome, paint: StudioPaint, onDismiss: () 
         scope.launch {
             val (wide, high) = if (size == Size.OTHER) cols to rows else size.side to size.side
             val id = try {
-                home.create(DeskNewPuzzle(high, wide, size.preset, symmetry, themeEntries = emptyList()))
+                home.create(DeskNewPuzzle(high, wide, size.preset, symmetry, themeEntries = listOf(word.trim()).filter(String::isNotEmpty)))
             } catch (_: NoEngine) {
                 null
             } catch (_: StorageFailed) {
@@ -86,6 +84,11 @@ internal fun NewPuzzleSheet(home: StudioHome, paint: StudioPaint, onDismiss: () 
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 20.dp)) {
             val words = Copy.studio.create
             Text(words.title, Modifier.semantics { heading() }, color = paint.ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+            OutlinedTextField(
+                word, { word = it }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text(Copy.studio.start.word) },
+                placeholder = { Text(Copy.studio.start.examples.substringBefore('\n'), color = paint.quiet) }, singleLine = true,
+                keyboardOptions = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Done),
+            )
             Column(Modifier.selectableGroup().padding(vertical = 8.dp)) {
                 for (one in Size.entries) {
                     val grid = if (one == Size.OTHER) null else Copy.studio.list.size(one.side, one.side)
@@ -131,37 +134,8 @@ private fun Side(name: String, value: Int, paint: StudioPaint, onValue: (Int) ->
 
 @Composable
 private fun SymmetryRow(symmetry: String, paint: StudioPaint, onChoose: (String) -> Unit) {
-    var isOpen by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(Copy.studio.create.symmetry, Modifier.weight(1f), color = paint.ink, fontSize = 16.sp)
-        Box {
-            TextButton({ isOpen = true }) {
-                Text(symmetryName(symmetry), color = paint.ink)
-                Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = paint.ink)
-            }
-            DropdownMenu(isOpen, { isOpen = false }) {
-                for (one in SYMMETRIES) {
-                    DropdownMenuItem({ Text(symmetryName(one)) }, {
-                        isOpen = false
-                        onChoose(one)
-                    })
-                }
-            }
-        }
-    }
-}
-
-private val SYMMETRIES = listOf("rotational", "leftRight", "upDown", "quarterTurn", "diagonal", "antiDiagonal", "none")
-
-private fun symmetryName(symmetry: String): String {
-    val words = Copy.studio.symmetry
-    return when (symmetry) {
-        "rotational" -> words.rotational
-        "leftRight" -> words.leftRight
-        "upDown" -> words.upDown
-        "quarterTurn" -> words.quarterTurn
-        "diagonal" -> words.diagonal
-        "antiDiagonal" -> words.antiDiagonal
-        else -> words.none
+        SymmetryButton(symmetry, paint, onChoose)
     }
 }

@@ -4,8 +4,9 @@ import type { ReactNode } from "react";
 import { Copy } from "@crossy/copy/studio";
 import { Copy as Shared } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
+import { ListRow, ListRowTag } from "@/components/ui/list-row";
 import { Segmented } from "@/components/ui/segmented";
-import { CapsLabel, cx } from "../../ui/primitives";
+import { cx } from "../../ui/primitives";
 import { hasText, offeredClue, recordOf, shownClue } from "@crossy/clues";
 import type {
   Clue,
@@ -23,8 +24,8 @@ import {
 import type { ClueCounts, GroupId } from "@crossy/studio-desk";
 import { ClueLine, Difficulty, stateText, StateMark } from "./marks";
 import { useClueDesk } from "./useClueDesk";
+import { PanelHead, SectionHead } from "../parts/Head";
 import "./clues.css";
-import { Figures } from "../Figures";
 
 const text = Copy.studioClues;
 
@@ -97,16 +98,11 @@ export function ClueList({
       className="flex h-full min-h-0 flex-col"
     >
       <header className="flex flex-col gap-3 px-4 pt-4 pb-3">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="m-0 font-sans text-body font-semibold text-text">
-            {cluesHeading(counts)}
-          </h2>
-          <span className="shrink-0 text-caption text-text-muted">
-            <Figures>
-              {text.list.final({ final: counts.final, total: counts.total })}
-            </Figures>
-          </span>
-        </div>
+        <PanelHead
+          fact={text.list.final({ final: counts.final, total: counts.total })}
+        >
+          {cluesHeading(counts)}
+        </PanelHead>
         {counts.notFilled === counts.total ? (
           <p className="m-0 text-ui text-text-muted">
             {text.list.nothingFilled}
@@ -150,15 +146,15 @@ export function ClueList({
       <div
         ref={list}
         onKeyDown={onKeyDown}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-4"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4"
       >
         {groups.map((group) => (
           <section key={group.id} aria-label={groupTitle(group.id)}>
-            <h3 className="sticky top-0 z-10 m-0 bg-panel px-2 py-1">
-              <CapsLabel>
-                {groupTitle(group.id)} {group.entries.length}
-              </CapsLabel>
-            </h3>
+            <div className="sticky top-0 z-10 bg-panel py-1">
+              <SectionHead count={group.entries.length}>
+                {groupTitle(group.id)}
+              </SectionHead>
+            </div>
             <ul className="m-0 list-none p-0">
               {group.entries.map((i) => {
                 const entry = entries[i]!;
@@ -210,23 +206,16 @@ const Row = memo(function Row({
   onSelect: (index: number) => void;
 }) {
   return (
-    <button
-      type="button"
+    <ListRow
       aria-current={current || undefined}
       tabIndex={tabbable ? 0 : -1}
       onClick={() => onSelect(index)}
-      className={cx(
-        "sc-entry focus-inset w-full rounded-3 px-2 py-2 text-left text-ui",
-        current ? "bg-fill-gold-strong" : "hover:bg-fill-quiet",
-      )}
     >
       <StateMark state={state} />
-      <span className="font-medium text-text tabular-nums">
-        {entryTag(entry)}
-      </span>
+      <ListRowTag>{entryTag(entry)}</ListRowTag>
       <span
         className={cx(
-          "min-w-0 truncate font-mono text-caption",
+          "min-w-0 flex-1 truncate font-mono text-caption",
           entry.themeEntry || entry.revealer
             ? "text-text-accent"
             : "text-text-muted",
@@ -237,8 +226,8 @@ const Row = memo(function Row({
       <Difficulty value={clue?.difficulty} />
       <span
         className={cx(
-          "sc-entry-clue",
-          clue === null ? "text-text-muted" : "text-text",
+          "ml-4.5 basis-full truncate",
+          clue === null && "text-text-muted",
         )}
       >
         {clue !== null ? (
@@ -251,6 +240,6 @@ const Row = memo(function Row({
           text.noClueYet
         )}
       </span>
-    </button>
+    </ListRow>
   );
 });

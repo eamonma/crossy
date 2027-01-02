@@ -49,6 +49,12 @@ dependencies {
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.kotlinx.coroutines.test)
     testRuntimeOnly(libs.junit.platform.launcher)
+    // Compose on the JVM, JUnit 4 under Robolectric, as :ui's (ClueFieldTests).
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.junit4)
+    testRuntimeOnly(libs.junit.vintage.engine)
     // On an emulator: a maker's app that is killed as they type (KilledAppTests).
     androidTestImplementation(libs.sqlite.bundled)
     androidTestImplementation(libs.androidx.test.runner)

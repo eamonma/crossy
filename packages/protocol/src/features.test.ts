@@ -14,6 +14,10 @@ describe("features (PROTOCOL.md section 12)", () => {
       "slop",
       "slopmaking",
     ]);
+    expect(readFeatures(["suggest-looks", "studio"])).toEqual([
+      "studio",
+      "suggest-looks",
+    ]);
     expect(readFeatures([])).toEqual([]);
   });
 

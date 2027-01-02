@@ -49,6 +49,12 @@ counts going down, not up.
 - Write with clarity and purpose
 - Use high leverage language
 - Be concise
+- Use the exact word. "The board is full", never "every square has something in it". "Something",
+  "a thing" and a trailing "in it" usually hide a verb or a noun you have not looked for.
+- No sentence trails off in "in it", "on it" or "for it". "We solved it" is fine. The copy lint
+  checks; prose, help and PRs follow by hand.
+- Never quote the owner in this repo, which is public: not in docs, the brand log, comments,
+  test names, commits or PRs. Say what was decided, in our own words.
 
 ## Working model
 

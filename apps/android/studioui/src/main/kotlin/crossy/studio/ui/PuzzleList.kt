@@ -95,7 +95,7 @@ internal fun PuzzleList(home: StudioHome, paint: StudioPaint, onPuzzle: (String)
             }
         },
         snackbarHost = {
-            SnackbarHost(snacks) { Snackbar(it, containerColor = paint.ink, contentColor = paint.canvas, actionColor = paint.canvas) }
+            SnackbarHost(snacks, Modifier.padding(bottom = 10.dp)) { Snackbar(it, containerColor = paint.ink, contentColor = paint.canvas, actionColor = paint.canvas) }
         },
         containerColor = paint.canvas,
     ) { inside ->
@@ -117,9 +117,19 @@ internal fun PuzzleList(home: StudioHome, paint: StudioPaint, onPuzzle: (String)
                         { scope.launch { say(home.saveToAccount(puzzle.id)) } },
                     )
                 }
-                val isEmpty = listing.isRead && listing.kept.isEmpty()
-                val note = if (isEmpty) Copy.studioPhone.list.empty else Copy.studio.list.kept.takeIf { listing.isRead && !listing.isKeeping }
-                if (note != null) item { Text(note, Modifier.padding(16.dp), color = paint.quiet, fontSize = 14.sp) }
+                if (listing.kept.isNotEmpty() && !listing.isKeeping) {
+                    item { Text(Copy.studio.list.kept, Modifier.padding(16.dp), color = paint.quiet, fontSize = 14.sp) }
+                }
+            }
+            if (listing.isRead && listing.kept.isEmpty()) {
+                // What to do stands at the button that does it.
+                Column(
+                    Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = inside.calculateBottomPadding() + UNDER_BUTTON),
+                    horizontalAlignment = Alignment.End,
+                ) {
+                    Text(Copy.studioPhone.list.empty, color = paint.quiet, fontSize = 15.sp)
+                    Text(Copy.studio.start.word, color = paint.ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
     }

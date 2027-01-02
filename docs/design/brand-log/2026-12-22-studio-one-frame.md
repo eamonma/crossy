@@ -3,8 +3,8 @@ verdict: liked
 date: 2026-12-22
 ---
 
-The Studio as one frame that holds still. The owner, on the arrangement and its prototype: "this
-layout is excellent and we should proceed with your recommendations as well."
+The Studio as one frame that holds still. The owner approved the arrangement, its prototype and
+everything advised along with them.
 
 - **One frame.** Where to go next on the left, the grid in the middle, the selected entry on the
   right as two tabs, Fill and Clues. The grid is at the same point and the same size in every step,

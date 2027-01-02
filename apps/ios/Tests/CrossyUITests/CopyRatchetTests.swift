@@ -428,6 +428,8 @@ final class CopyRatchetTests: XCTestCase {
         "Sources/CrossyUI/KeyDeck.swift",
         "Sources/CrossyUI/CrossyGridView.swift",
         "Sources/CrossyUI/RoomBar.swift",
+        "Sources/CrossyUI/RoomBarContents.swift",
+        "Sources/CrossyUI/RoomWords.swift",
         "Sources/CrossyUI/RoomWeather.swift",
         "Sources/CrossyUI/RosterMenu.swift",
         "Sources/CrossyUI/RosterList.swift",

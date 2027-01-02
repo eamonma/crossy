@@ -3,7 +3,7 @@
 // animations built from these SAME constants (the entry-shake fix, owner finding 2026-07-14:
 // transform a rasterized layer, never re-render content per frame), so these closed forms are the
 // normative curve both evaluators share. The numbers are the web layer's loud entrance (styles.css,
-// owner ruling "loud entry is good" 2026-07-14): one 1050 ms timeline — fade in small to 0.35,
+// owner ruling 2026-07-14): one 1050 ms timeline — fade in small to 0.35,
 // balloon to 1.9 by 16%, tremble +5/-5/+4/-2 degrees at 26/38/50/60% composing OVER the seeded
 // tilt, home at 1.88 and 0 degrees at 68%, settle to exactly 1 — then the exit to 0.7 over the
 // final 380 ms. A coalesce replays the whole gesture from the refresh instant. The end-at-identity
