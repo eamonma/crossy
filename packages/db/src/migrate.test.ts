@@ -1648,6 +1648,76 @@ describe("room_stays: when people were in a room, the session's alone (0035; INV
   });
 });
 
+describe("who has each game: the session's processes, the session's alone (0048; INV-7)", () => {
+  const TABLES = ["session_processes", "game_holders"] as const;
+
+  it("holds ids and one time, and nothing of a person or a puzzle", async () => {
+    const { rows } = await pool.query<{ t: string; c: string; n: string }>(
+      `select table_name as t, column_name as c, is_nullable as n
+         from information_schema.columns
+        where table_schema = 'public' and table_name = any($1)
+        order by table_name, ordinal_position`,
+      [TABLES],
+    );
+    expect(rows.map((r) => [r.t, r.c, r.n])).toEqual([
+      ["game_holders", "game_id", "NO"],
+      ["game_holders", "process_id", "NO"],
+      ["game_holders", "actor_id", "NO"],
+      ["session_processes", "process_id", "NO"],
+      ["session_processes", "alive_until", "NO"],
+    ]);
+  });
+
+  it("the session's role has both tables whole, and no other role has any of either", async () => {
+    const { rows } = await pool.query<{ grantee: string; may: string }>(
+      `select distinct grantee, string_agg(privilege_type, ' ' order by privilege_type) as may
+         from information_schema.role_table_grants
+        where table_schema = 'public' and table_name = any($1)
+          and grantee in ('crossy_session', 'crossy_api', 'crossy_slop', 'authenticated', 'PUBLIC')
+        group by grantee, table_name`,
+      [TABLES],
+    );
+    expect(rows).toEqual([
+      { grantee: "crossy_session", may: "DELETE INSERT SELECT UPDATE" },
+    ]);
+    const { rows: secured } = await pool.query<{ relname: string }>(
+      "select relname from pg_class where relrowsecurity and relname = any($1)",
+      [TABLES],
+    );
+    expect(secured).toHaveLength(2);
+  });
+
+  it("a game's row goes with its process, and with the game, which the API deletes with no grant here", async () => {
+    const held = async () =>
+      (await pool.query("select from game_holders")).rows.length;
+    const hold = () =>
+      asRole("crossy_session", async (c) => {
+        const { rows } = await c.query<{ process_id: string }>(
+          "insert into session_processes values (gen_random_uuid(), now()) returning process_id",
+        );
+        await c.query(
+          "insert into game_holders values ($1, $2, gen_random_uuid())",
+          [gameId, rows[0]!.process_id],
+        );
+      });
+    const gameId = randomUUID();
+    await pool.query(
+      `insert into games (game_id, puzzle_id, puzzle_snapshot, invite_code, created_by)
+         values ($1, $2, '{}', 'HHHHHHHH', $3)`,
+      [gameId, seed.puzzleId, seed.userId],
+    );
+    await hold();
+    expect(await held()).toBe(1);
+    await asRole("crossy_session", (c) =>
+      c.query("delete from session_processes"),
+    );
+    expect(await held()).toBe(0);
+    await hold();
+    await pool.query("delete from games where game_id = $1", [gameId]);
+    expect(await held()).toBe(0);
+  });
+});
+
 describe("the Studio's tables: a maker's letters, the API's alone (0020; INV-S8, INV-S10; design/studio/ARCHITECTURE.md section 9)", () => {
   const TABLES = [
     "studio_puzzles",

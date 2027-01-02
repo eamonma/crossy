@@ -273,6 +273,15 @@ export const ALLOWLIST = new Map([
       "nothing. The maker needs UPDATE to save an ending step by step (PROTOCOL.md section 12e). Added with " +
       "the migration, for the review of its pull request.",
   ],
+  [
+    "0048_one_process_a_game.sql",
+    "Expand-only, but the guard's `UPDATE` rule matches the token `UPDATE` in the session's grant on its own " +
+      "two tables, the known false positive of 0046 and those before it. With its GRANT line removed the file " +
+      "trips no rule. It adds two tables with their FKs, that grant and RLS; it drops, renames, retypes and " +
+      "backfills nothing. The session needs UPDATE to say again that a process is alive, to take a game from " +
+      "one that is not, and to lock the row while it saves (DESIGN.md section 9). Added with the migration, " +
+      "for the review of its pull request.",
+  ],
 ]);
 
 /**
