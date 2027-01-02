@@ -786,7 +786,7 @@ private fun CallKeyCap(
                 .background(call.colour.toColor()),
             contentAlignment = Alignment.Center,
         ) {
-            Text(call.initial, color = ground.initialInk(call.colour).toColor(), fontSize = fixedSp(12f), fontWeight = FontWeight.Bold)
+            Text(call.initial, color = ground.initialInk(call.colour).toColor(), fontSize = fixedSp(12f), lineHeight = fixedLine(12f, 24f), fontWeight = FontWeight.Bold)
         }
     }
 }
