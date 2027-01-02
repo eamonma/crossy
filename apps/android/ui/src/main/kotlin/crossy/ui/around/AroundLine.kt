@@ -35,6 +35,7 @@ import crossy.ui.SLOT_CORNER_RADIUS
 import crossy.ui.SlotTypeScale
 import crossy.ui.copy.Copy
 import crossy.ui.crews.CrewColors
+import crossy.ui.fixedLine
 import crossy.ui.fixedSp
 import crossy.ui.toColor
 
@@ -77,12 +78,12 @@ internal fun AroundLine(
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
             Text(
                 aroundTitle(person, isSelf),
-                color = ground.tokens.ink.toColor(), fontSize = fixedSp(type.clue), lineHeight = fixedSp(type.clueLine),
+                color = ground.tokens.ink.toColor(), fontSize = fixedSp(type.clue), lineHeight = fixedLine(type.clue, type.clueLine),
                 fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Text(
                 aroundFacts(person, isSelf, isToCome, squares, yours),
-                color = CrewColors.quiet(ground), fontSize = fixedSp(type.tag), lineHeight = fixedSp(type.tag * 1.25f),
+                color = CrewColors.quiet(ground), fontSize = fixedSp(type.tag), lineHeight = fixedLine(type.tag, type.tag * 1.25f),
                 fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
         }

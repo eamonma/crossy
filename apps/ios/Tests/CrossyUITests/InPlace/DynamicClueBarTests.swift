@@ -5,8 +5,8 @@ import XCTest
 @testable import CrossyUI
 
 @MainActor
-final class ClueBarStateTests: XCTestCase {
-    private let bar = ClueBarState()
+final class DynamicClueBarTests: XCTestCase {
+    private let bar = DynamicClueBar()
 
     private func said(_ id: Int = 1, undo: Bool = false, fails: Bool = false, way: String? = nil) -> PlaceMessage {
         PlaceMessage(id: id, text: "Said", hasUndo: undo, isFailure: fails, way: way)

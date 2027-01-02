@@ -6,7 +6,7 @@
   },
   "apps/web/src/LiveApp.tsx": {
     "shadcn/no-arbitrary-values": {
-      "count": 2
+      "count": 1
     },
     "shadcn/no-restyle": {
       "count": 2
@@ -111,7 +111,7 @@
   },
   "apps/web/src/ui/checkVote/CheckVoteSurface.tsx": {
     "shadcn/no-arbitrary-values": {
-      "count": 2
+      "count": 1
     },
     "shadcn/no-restyle": {
       "count": 2

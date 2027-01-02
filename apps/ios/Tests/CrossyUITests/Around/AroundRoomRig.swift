@@ -74,6 +74,8 @@
             .environment(\.aroundRoom, AroundRoom(opensAs: nil, colours: colours))
             .environment(\._accessibilityReduceMotion, isStill)
             .environment(\.dynamicTypeSize, type)
+            // A window that is on no screen is behind everything, and a call then shows nothing.
+            .environment(\.scenePhase, .active)
             .environment(\.colorScheme, ground.isDark ? .dark : .light)
             .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: phone.safe.top) }
             .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: phone.safe.bottom) }

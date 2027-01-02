@@ -13,11 +13,8 @@ export function callerNames(shown: FlareShown): string[] {
 }
 
 /** "Mara is here", "Mara and Jun are here" (F11, F14). */
-export function hereLine(shown: FlareShown): string {
-  return Copy.room.flare.here({
-    names: joinList(callerNames(shown)),
-    count: shown.callers.length,
-  });
+export function hereLine(names: string, count: number): string {
+  return Copy.room.flare.here({ names, count });
 }
 
 /** The clue's short label, "12A" (F11). */

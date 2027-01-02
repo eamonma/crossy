@@ -250,7 +250,7 @@ private fun tagStyle(scale: SlotTypeScale): TextStyle = TextStyle(
 @Composable
 private fun clueStyle(size: Float, line: Float, indent: Float): TextStyle = TextStyle(
     fontSize = fixedSp(size),
-    lineHeight = fixedSp(line),
+    lineHeight = fixedLine(size, line),
     fontWeight = FontWeight.Medium,
     textIndent = TextIndent(firstLine = fixedSp(indent)),
     lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
