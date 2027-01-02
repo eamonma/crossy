@@ -12,6 +12,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { waitFor } from "@crossy/waits";
 import { readAsks, readRoomAsks } from "@crossy/protocol";
 import type { Asks, Device, RoomAsks } from "@crossy/protocol";
 import type { Pushed } from "../crews/push";
@@ -363,7 +364,7 @@ describe("what whoever asked is told", () => {
     let answer: (pushed: Pushed) => void;
     session = () => new Promise((resolve) => (answer = resolve));
     expect((await ask(greg!, gameId, leon!.id)).status).toBe(204);
-    await vi.waitFor(() => expect(told).toHaveLength(1));
+    await waitFor(() => expect(told).toHaveLength(1));
     answer!({ sent: 0, failed: 0, dead: [] });
     h.wait(MINUTE);
     session = () => Promise.reject(new Error("SECRET"));

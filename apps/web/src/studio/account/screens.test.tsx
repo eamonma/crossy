@@ -4,6 +4,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@crossy/waits";
 import { Copy } from "@crossy/copy/studio";
 import { drawn, fakeServices } from "../contracts/fakes";
 import type { StudioDevice } from "../device";
@@ -78,13 +79,10 @@ async function show(puzzleId?: string): Promise<void> {
 }
 /** Wait for this to hold, however slow the machine: every wait here is for a state. */
 const until = (check: () => void | Promise<void>): Promise<void> =>
-  vi.waitFor(
-    async () => {
-      await doing(() => {});
-      await check();
-    },
-    { timeout: 15_000 },
-  );
+  waitFor(async () => {
+    await doing(() => {});
+    await check();
+  });
 const reads = (text: string): Promise<void> =>
   until(() => expect(document.body.textContent).toContain(text));
 /** The account has all of the puzzle, and this device has heard so. The server having it is not

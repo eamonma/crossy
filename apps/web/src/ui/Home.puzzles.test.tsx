@@ -2,6 +2,7 @@
 // The Puzzles page of somebody with more puzzles than GET /puzzles sends at once (PROTOCOL.md section 12):
 // every one is there, the one a play link names as well.
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@crossy/waits";
 import { Copy } from "@crossy/copy/web";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { show, stubApi } from "../crews/crews.test-util";
@@ -75,7 +76,7 @@ async function open(
 describe("the Puzzles page with a long library", () => {
   it("shows every puzzle, the newest first", async () => {
     const page = await open(pages);
-    await vi.waitFor(() => expect(page.text()).toContain("No. 229"));
+    await waitFor(() => expect(page.text()).toContain("No. 229"));
     const rows = [...page.host.querySelectorAll("tbody tr")];
     // The newest four are the cards above.
     expect(rows).toHaveLength(226);
@@ -84,7 +85,7 @@ describe("the Puzzles page with a long library", () => {
 
   it("finds the puzzle a play link names on a later page", async () => {
     const page = await open(pages, "p229");
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(page.text()).toContain(Copy.puzzles.intent.kicker),
     );
     expect(page.text()).not.toContain(Copy.puzzles.intent.missing);
@@ -99,22 +100,18 @@ describe("the Puzzles page with a long library", () => {
           : pages(body, asked),
       "p229",
     );
-    await vi.waitFor(() =>
-      expect(page.text()).toContain(Copy.create.restFailed),
-    );
+    await waitFor(() => expect(page.text()).toContain(Copy.create.restFailed));
     expect(page.text()).toContain("No. 99");
     // Not read yet is not the same as not there.
     expect(page.text()).not.toContain(Copy.puzzles.intent.missing);
     // Asking again can fail as well, the newest page with it.
     down = true;
     await page.press(Copy.puzzles.retry);
-    await vi.waitFor(() =>
-      expect(page.text()).toContain(Copy.create.restFailed),
-    );
+    await waitFor(() => expect(page.text()).toContain(Copy.create.restFailed));
     expect(page.text()).toContain("No. 99");
     up = true;
     await page.press(Copy.puzzles.retry);
-    await vi.waitFor(() => expect(page.text()).toContain("No. 229"));
+    await waitFor(() => expect(page.text()).toContain("No. 229"));
     expect(page.text()).not.toContain(Copy.create.restFailed);
     expect(page.text()).toContain(Copy.puzzles.intent.kicker);
   });

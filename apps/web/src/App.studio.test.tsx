@@ -8,6 +8,7 @@ import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { Copy } from "@crossy/copy/web";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@crossy/waits";
 import { App } from "./App";
 import { createMockIdentity } from "./identity";
 import type { Identity } from "./identity";
@@ -86,13 +87,10 @@ async function menuRows(): Promise<string[]> {
 const openStudio = async (identity: Identity): Promise<void> => {
   await open("/studio", identity);
   // The Studio's code loads here, which alone takes most of a second.
-  await vi.waitFor(
-    async () => {
-      await act(async () => {});
-      expect(heading()).toBe("Studio");
-    },
-    { timeout: 15_000 },
-  );
+  await waitFor(async () => {
+    await act(async () => {});
+    expect(heading()).toBe("Studio");
+  });
 };
 
 describe("/studio", () => {

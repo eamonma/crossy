@@ -4,6 +4,7 @@
 // here (the lab behind `?demo=crew-floor` is where it is looked at).
 import { act, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@crossy/waits";
 import type { CrewStone, CrewTile, CrewTiles } from "@crossy/protocol";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { CrewsRoute } from "../CrewsRoute";
@@ -158,14 +159,11 @@ async function openCrew(
   }
   open = await show(<Page />);
   // The picture is loaded on its own.
-  await vi.waitFor(
-    async () => {
-      await open!.settle();
-      if (stage.events === null && !stage.breaks && it_.lastSolvedAt !== null)
-        throw new Error("not loaded yet");
-    },
-    { timeout: 15_000 },
-  );
+  await waitFor(async () => {
+    await open!.settle();
+    if (stage.events === null && !stage.breaks && it_.lastSolvedAt !== null)
+      throw new Error("not loaded yet");
+  });
   await open.settle();
   await open.settle();
   await open.settle();

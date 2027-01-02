@@ -12,6 +12,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { waitFor } from "@crossy/waits";
 import type { Crew, RoomCrew } from "@crossy/protocol";
 import { dismissToasts, Toaster } from "@/components/ui/sonner";
 import { CrewsDeskProvider } from "./desk";
@@ -364,7 +365,7 @@ describe("Choose next puzzle, when exactly the crew solved", () => {
     const [undo] = [...document.querySelectorAll<HTMLElement>(".toast-action")];
     await page!.press(undo!);
     expect(sent.at(-1)).toBe(`${OUT} null`);
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(page!.text()).toContain("Tuesday Mini was removed from the crew."),
     );
   });
