@@ -34,6 +34,11 @@ describe("openClues", () => {
 });
 
 describe("solveMode", () => {
+  it("keeps the board where it is full, which has no open clue to show", () => {
+    for (const phase of ["solving", "stall"] as const)
+      expect(solveMode(phase, true, true)).toBe("roll");
+  });
+
   it("is the roll while the room types and the option is off", () => {
     expect(solveMode("solving", false)).toBe("roll");
   });

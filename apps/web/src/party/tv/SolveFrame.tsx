@@ -66,7 +66,7 @@ export interface SolveFrameProps {
   readonly progress: string;
   /** The TV's connection line, when it has one. */
   readonly note: string | null;
-  /** The vote's proposal, while one is open. */
+  /** The vote's proposal, while one is open, or that the board is full and wrong. */
   readonly say: string | null;
   /** The room's invite code while the join code is on, else null. */
   readonly joinCode: string | null;
