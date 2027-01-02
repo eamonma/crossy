@@ -80,8 +80,8 @@ public enum DeckLayout {
     }
 
     /// Previous and next clue, as a multiple of the reaction key's width (owner,
-    /// 2026-12-06: "make the left and right arrows wider, and shrink the space bar.
-    /// Direction switching does not need to be this big."). The one number to change.
+    /// 2026-12-06: more room for the arrows, taken from the bar, which had more than
+    /// turning the cursor deserves). The one number to change.
     public static let verbArrowRatio: CGFloat = 1.7
 
     /// Previous and next clue's width.
@@ -96,8 +96,8 @@ public enum DeckLayout {
     }
 
     /// The direction bar takes what the reaction key, the two arrows, the pencil key and
-    /// their gaps leave: the pencil key's width comes out of the bar (owner, 2026-12-06:
-    /// "direction switching does not need to be this big").
+    /// their gaps leave: the pencil key's width comes out of the bar, which can spare it
+    /// (owner, 2026-12-06).
     public static func directionBarWidth(deckWidth: CGFloat) -> CGFloat {
         max(
             0,

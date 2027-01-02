@@ -143,8 +143,8 @@ final class EndgameStoryMotionTests: XCTestCase {
         XCTAssertEqual(EndgameStoryPull.offset(-30), 0)
     }
 
-    // The pull, made forgiving (device review 2026-12-13: "the drag bar seems finnicky and
-    // maybe very precise?"). UIKit picks where a sheet goes from where the finger's motion
+    // The pull, made forgiving (device review 2026-12-13: it was hard to catch and asked for
+    // too much accuracy). UIKit picks where a sheet goes from where the finger's motion
     // would carry it: the release velocity projected by a scroll view's deceleration. Story uses
     // the fast rate's projection (UIScrollView.DecelerationRate.fast, 0.99 a millisecond, about
     // a tenth of a second of travel), a line at a fifth of the sheet (48 to 100 pt; it was a
@@ -222,7 +222,7 @@ final class EndgameStoryMotionTests: XCTestCase {
             EndgameStoryPull.progress(EndgameStoryPull.distance(height: h) / 2, height: h), 0.5, accuracy: 1e-9)
     }
 
-    // MARK: The sheet's motion (device review 2026-12-13: "the sheet animation & animation easing")
+    // MARK: The sheet's motion (device review 2026-12-13: it felt wrong)
 
     /// Open and close ride one spring, a native sheet's: critically damped, no overshoot, there
     /// in about 0.35 s and settled by 0.45. The sheet rises from below the screen's bottom edge

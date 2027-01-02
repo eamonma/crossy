@@ -3,7 +3,7 @@
 // system's own liquid-glass melt (WWDC25 session 323: menus flow out of the
 // glass controls that present them). The custom morph card for share was
 // explored and dropped: the native menu goo won, the same verdict the players
-// pill already earned ("exactly what i want", RosterMenu). This is now the
+// pill already earned (RosterMenu). This is now the
 // only share mechanism.
 //
 // The RosterMenu discipline, copied whole: the pill stands OUTSIDE any

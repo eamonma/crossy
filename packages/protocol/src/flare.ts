@@ -1,4 +1,4 @@
-// The flare (PROTOCOL.md §9): a player saying "I am here, look at me", a call to the room to
+// The flare (PROTOCOL.md §9): a player calling the room over to the square they are on, to
 // discuss one clue. A presence-family command and its notice, pinned by vectors/flare. Pure: the
 // session runs `stepFlare` on every well-formed `flare` a member sends, with the clock and the
 // sender's last relayed flare as data, and fans an accepted notice out itself.

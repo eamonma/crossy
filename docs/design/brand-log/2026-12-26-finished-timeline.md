@@ -3,12 +3,9 @@ verdict: rejected
 date: 2026-12-26
 ---
 
-What stood over a finished room's log. The owner, of what everyone was like: "the personas need greater tap
-areas. right now we need an affordance that scrolling up works. i think we should just put it a notch below
-the board finished." Of the next puzzle: "i think the 'Solve another puzzle with' should also just be an
-inline prompt in the timeline ... right now its a bit obnoxious." And of the squares a person's place
-lights with the board stepped back: "zoom out on endgame on web is bugged in terms of the credit
-highlights."
+What stood over a finished room's log. The lines that say what everyone was like were too small to press, and
+hid that there was more log above them. The offer to solve another puzzle together pushed itself forward. And
+on the web, with the board stepped back, the squares that a person's place lights were drawn wrong.
 
 - **What comes after belongs to the log.** Both are rows on its page now, under Finished board, and scroll
   with it. A thing that covers nothing needs no ×.

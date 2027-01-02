@@ -541,9 +541,9 @@ public struct SolveLayout: Equatable, Sendable {
     // MARK: - The keyboard's frame
 
     /// DESIGN: where a Picture in Picture or FaceTime window's bottom edge should rest
-    /// while the deck stands. The owner's rulings, both 2026-12-14: "the pip should sit
-    /// over the clues", and, once its bottom edge sat on the Q row's top, "the video is
-    /// too close to the keyboard". So the line is the clue slot's bottom edge. The window
+    /// while the deck stands. The owner's rulings, both 2026-12-14: it covers the clue,
+    /// and, once its bottom edge sat on the Q row's top, the keys need air above them.
+    /// So the line is the clue slot's bottom edge. The window
     /// covers exactly the clue, and the deck keeps the air it always had above it (the
     /// class's `gapClueToDeck`). Read off the layout: no number of its own, so it holds on
     /// every device class and at every text size by construction.

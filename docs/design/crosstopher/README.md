@@ -117,10 +117,10 @@ for both eyes, then for either eye alone, using the eye knobs in the docstring
 
 The owner's own notes:
 
-- **Sheen across the face.** "The shininess on the face is not good." The glaze
+- **Sheen across the face.** The glaze
   now lives only in the top-edge line and the rolled edges.
 - **The ink-dark dark mode** (the grid gone to ink so only eyes and cursor stay
-  lit). "I prefer the lights off look."
+  lit). The moonlit one won.
 - **Small, close-set eyes.** He was asked to be bigger and cuter; the quiet
   version is kept only as the other end of the dial.
 
