@@ -1,0 +1,83 @@
+[
+  {
+    "name": "a letter that leaves the board full and wrong",
+    "frame": {
+      "type": "cellSet",
+      "seq": 9,
+      "cell": 2,
+      "value": "B",
+      "by": "u1",
+      "commandId": "c9",
+      "at": "2027-01-01T00:00:00Z",
+      "fullButWrong": true
+    },
+    "then": {
+      "fullButWrong": true
+    }
+  },
+  {
+    "name": "any other letter carries no such field",
+    "frame": {
+      "type": "cellSet",
+      "seq": 9,
+      "cell": 2,
+      "value": "B",
+      "by": "u1",
+      "commandId": "c9",
+      "at": "2027-01-01T00:00:00Z"
+    },
+    "then": {
+      "fullButWrong": false
+    }
+  },
+  {
+    "name": "with the letter's other fields",
+    "frame": {
+      "type": "cellSet",
+      "seq": 9,
+      "cell": 2,
+      "value": "B",
+      "by": "u1",
+      "commandId": "c9",
+      "at": "2027-01-01T00:00:00Z",
+      "pencil": true,
+      "firstFillAt": "2027-01-01T00:00:00Z",
+      "fullButWrong": true
+    },
+    "then": {
+      "fullButWrong": true
+    }
+  },
+  {
+    "name": "false is never sent, and is read as absent",
+    "frame": {
+      "type": "cellSet",
+      "seq": 9,
+      "cell": 2,
+      "value": "B",
+      "by": "u1",
+      "commandId": "c9",
+      "at": "2027-01-01T00:00:00Z",
+      "fullButWrong": false
+    },
+    "then": {
+      "fullButWrong": false
+    }
+  },
+  {
+    "name": "a value that is not a yes never costs the letter",
+    "frame": {
+      "type": "cellSet",
+      "seq": 9,
+      "cell": 2,
+      "value": "B",
+      "by": "u1",
+      "commandId": "c9",
+      "at": "2027-01-01T00:00:00Z",
+      "fullButWrong": "yes"
+    },
+    "then": {
+      "fullButWrong": false
+    }
+  }
+]

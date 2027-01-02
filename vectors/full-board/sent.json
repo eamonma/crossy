@@ -1,0 +1,506 @@
+[
+  {
+    "name": "the last letter is wrong",
+    "intent": "The board is full, the comparison has failed and the game goes on.",
+    "given": {
+      "cols": 3,
+      "rows": 1,
+      "blocks": [],
+      "solution": ["C", "A", "T"],
+      "board": ["C", "A", null]
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "cell": 2,
+        "value": "B"
+      }
+    ],
+    "then": {
+      "steps": [
+        [
+          {
+            "type": "cellSet",
+            "fullButWrong": true
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "name": "the last letter is right",
+    "intent": "The finish follows at the next seq, and the letter before it says nothing of a full board: a client is never told that a right board is wrong.",
+    "given": {
+      "cols": 3,
+      "rows": 1,
+      "blocks": [],
+      "solution": ["C", "A", "T"],
+      "board": ["C", "A", null]
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "cell": 2,
+        "value": "T"
+      }
+    ],
+    "then": {
+      "steps": [
+        [
+          {
+            "type": "cellSet"
+          },
+          {
+            "type": "gameCompleted"
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "name": "a board that is not full says nothing, right or wrong",
+    "intent": "What is on the board is wrong already. Nobody is told that before the board is full (INV-6).",
+    "given": {
+      "cols": 3,
+      "rows": 1,
+      "blocks": [],
+      "solution": ["C", "A", "T"],
+      "board": ["X", null, null]
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "cell": 1,
+        "value": "A"
+      },
+      {
+        "type": "clearCell",
+        "cell": 0
+      }
+    ],
+    "then": {
+      "steps": [
+        [
+          {
+            "type": "cellSet"
+          }
+        ],
+        [
+          {
+            "type": "cellSet"
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "name": "a letter changed on a full board, and still wrong",
+    "intent": "The comparison runs at every letter that leaves the board full, so each one says so.",
+    "given": {
+      "cols": 3,
+      "rows": 1,
+      "blocks": [],
+      "solution": ["C", "A", "T"],
+      "board": ["X", "B", "T"]
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "cell": 1,
+        "value": "D"
+      },
+      {
+        "type": "placeLetter",
+        "cell": 1,
+        "value": "A"
+      }
+    ],
+    "then": {
+      "steps": [
+        [
+          {
+            "type": "cellSet",
+            "fullButWrong": true
+          }
+        ],
+        [
+          {
+            "type": "cellSet",
+            "fullButWrong": true
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "name": "the same letter typed again on a full, wrong board",
+    "intent": "An accepted no-op leaves the board as full and as wrong as it was.",
+    "given": {
+      "cols": 3,
+      "rows": 1,
+      "blocks": [],
+      "solution": ["C", "A", "T"],
+      "board": ["X", "A", "T"]
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "cell": 1,
+        "value": "A"
+      }
+    ],
+    "then": {
+      "steps": [
+        [
+          {
+            "type": "cellSet",
+            "fullButWrong": true
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "name": "a full, wrong board put right in place",
+    "intent": "The count of filled squares does not move, and the game is finished.",
+    "given": {
+      "cols": 3,
+      "rows": 1,
+      "blocks": [],
+      "solution": ["C", "A", "T"],
+      "board": ["X", "A", "T"]
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "cell": 0,
+        "value": "C"
+      }
+    ],
+    "then": {
+      "steps": [
+        [
+          {
+            "type": "cellSet"
+          },
+          {
+            "type": "gameCompleted"
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "name": "a full board with a square cleared, and filled again",
+    "intent": "Cleared, the board is not full. Filled with a wrong letter, it is full and wrong once more.",
+    "given": {
+      "cols": 3,
+      "rows": 1,
+      "blocks": [],
+      "solution": ["C", "A", "T"],
+      "board": ["X", "A", "T"]
+    },
+    "when": [
+      {
+        "type": "clearCell",
+        "cell": 0
+      },
+      {
+        "type": "placeLetter",
+        "cell": 0,
+        "value": "Y"
+      }
+    ],
+    "then": {
+      "steps": [
+        [
+          {
+            "type": "cellSet"
+          }
+        ],
+        [
+          {
+            "type": "cellSet",
+            "fullButWrong": true
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "name": "a pencil letter fills the last square",
+    "intent": "Pencil counts as a letter (section 10), so a wrong one leaves the board full and wrong, and a right one finishes it.",
+    "given": {
+      "cols": 3,
+      "rows": 1,
+      "blocks": [],
+      "solution": ["C", "A", "T"],
+      "board": ["C", "A", null]
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "cell": 2,
+        "value": "B",
+        "pencil": true
+      },
+      {
+        "type": "placeLetter",
+        "cell": 2,
+        "value": "T",
+        "pencil": true
+      }
+    ],
+    "then": {
+      "steps": [
+        [
+          {
+            "type": "cellSet",
+            "fullButWrong": true
+          }
+        ],
+        [
+          {
+            "type": "cellSet"
+          },
+          {
+            "type": "gameCompleted"
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "name": "a rebus square, by another letter than its first",
+    "intent": "A value passes as the whole string or as its first character, and as nothing else.",
+    "given": {
+      "cols": 2,
+      "rows": 1,
+      "blocks": [],
+      "solution": ["A", "HEART"],
+      "board": ["A", null]
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "cell": 1,
+        "value": "E"
+      }
+    ],
+    "then": {
+      "steps": [
+        [
+          {
+            "type": "cellSet",
+            "fullButWrong": true
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "name": "a rebus square, by its first letter",
+    "intent": "The square is right, and so is the board.",
+    "given": {
+      "cols": 2,
+      "rows": 1,
+      "blocks": [],
+      "solution": ["A", "HEART"],
+      "board": ["A", null]
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "cell": 1,
+        "value": "H"
+      }
+    ],
+    "then": {
+      "steps": [
+        [
+          {
+            "type": "cellSet"
+          },
+          {
+            "type": "gameCompleted"
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "name": "a square with two right answers, by neither",
+    "intent": "The square is wrong as any other is.",
+    "given": {
+      "cols": 3,
+      "rows": 1,
+      "blocks": [],
+      "solution": ["C", "A", "T"],
+      "either": [
+        {
+          "cells": [1],
+          "ways": [["A"], ["U"]]
+        }
+      ],
+      "board": ["C", null, "T"]
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "cell": 1,
+        "value": "O"
+      }
+    ],
+    "then": {
+      "steps": [
+        [
+          {
+            "type": "cellSet",
+            "fullButWrong": true
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "name": "a square with two right answers, by the second",
+    "intent": "The square is right, and nothing says that it had two answers.",
+    "given": {
+      "cols": 3,
+      "rows": 1,
+      "blocks": [],
+      "solution": ["C", "A", "T"],
+      "either": [
+        {
+          "cells": [1],
+          "ways": [["A"], ["U"]]
+        }
+      ],
+      "board": ["C", null, "T"]
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "cell": 1,
+        "value": "U"
+      }
+    ],
+    "then": {
+      "steps": [
+        [
+          {
+            "type": "cellSet"
+          },
+          {
+            "type": "gameCompleted"
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "name": "black squares are no squares to fill",
+    "intent": "A board is full when every square but the black ones has a letter.",
+    "given": {
+      "cols": 3,
+      "rows": 1,
+      "blocks": [1],
+      "solution": ["C", null, "T"],
+      "board": ["C", null, null]
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "cell": 2,
+        "value": "B"
+      }
+    ],
+    "then": {
+      "steps": [
+        [
+          {
+            "type": "cellSet",
+            "fullButWrong": true
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "name": "a letter changed while the room votes",
+    "intent": "The vote stays open, and the board is as wrong as before.",
+    "given": {
+      "cols": 3,
+      "rows": 1,
+      "blocks": [],
+      "solution": ["C", "A", "T"],
+      "board": ["X", "B", "T"]
+    },
+    "when": [
+      {
+        "type": "checkPuzzle"
+      },
+      {
+        "type": "placeLetter",
+        "cell": 1,
+        "value": "A"
+      }
+    ],
+    "then": {
+      "steps": [
+        [
+          {
+            "type": "checkVoteOpened"
+          }
+        ],
+        [
+          {
+            "type": "cellSet",
+            "fullButWrong": true
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "name": "the board put right while the room votes",
+    "intent": "The vote is called off before the finish, and the letter says nothing of a full board.",
+    "given": {
+      "cols": 3,
+      "rows": 1,
+      "blocks": [],
+      "solution": ["C", "A", "T"],
+      "board": ["X", "A", "T"]
+    },
+    "when": [
+      {
+        "type": "checkPuzzle"
+      },
+      {
+        "type": "placeLetter",
+        "cell": 0,
+        "value": "C"
+      }
+    ],
+    "then": {
+      "steps": [
+        [
+          {
+            "type": "checkVoteOpened"
+          }
+        ],
+        [
+          {
+            "type": "cellSet"
+          },
+          {
+            "type": "checkVoteClosed"
+          },
+          {
+            "type": "gameCompleted"
+          }
+        ]
+      ]
+    }
+  }
+]
