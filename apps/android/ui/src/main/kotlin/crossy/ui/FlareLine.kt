@@ -24,6 +24,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -42,12 +45,16 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.design.RGBColor
 import crossy.ui.copy.Copy
+import crossy.ui.inplace.FittedWords
 
 /** One caller as the line shows them: their picture once it has loaded, else their initial, on their colour. */
 data class FlareLinePerson(val userId: String, val initial: String, val colour: RGBColor, val avatarUrl: String?)
@@ -108,48 +115,52 @@ internal fun FlareLine(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Pucks(content.people, ground, avatars)
-            // Who and where take what the way back and the cross leave. The names yield first: they
-            // cut short before the label ever does, and the clue's text takes whatever is left.
-            Row(
-                Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    content.here,
-                    color = ink,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = if (content.back == null) Modifier.widthIn(max = 200.dp) else Modifier.weight(1f, fill = false),
-                )
-                Text(
-                    content.tag,
-                    color = ink,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    softWrap = false,
-                    style = androidx.compose.ui.text.TextStyle.Default.withTabularNumerals(),
-                )
-                if (content.back == null) {
-                    Text(
-                        content.clue,
-                        color = FlarePaint.lineQuiet(ground).toColor(),
-                        fontSize = 13.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
+            WhoAndWhere(content, ground, Modifier.weight(1f))
             if (content.back != null) BackPill(content.back, ground, onBack)
             else if (content.goTo != null) GoChevron(ink.copy(alpha = 0.55f))
             DismissCross(ground, onDismiss)
         }
     }
 }
+
+/** Who is here and the clue's number, whole at every text size (F11). Where there is no room for all of it the clue's own
+ *  words go first, and then whoever is here is on more lines than one, or smaller. */
+@Composable
+private fun WhoAndWhere(content: FlareLineContent, ground: GridGround, modifier: Modifier) {
+    val ink = ground.tokens.ink.toColor()
+    val here = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+    val tag = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold).withTabularNumerals()
+    BoxWithConstraints(modifier, contentAlignment = Alignment.CenterStart) {
+        val room = maxWidth - wide(content.tag, tag) - GAP
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GAP)) {
+            FittedWords(content.here, here, ink, Modifier.widthIn(max = room), least = 0.4f)
+            FittedWords(content.tag, tag, ink)
+            if (content.back == null && room - wide(content.here, here) - GAP >= A_WORD) {
+                Text(
+                    content.clue,
+                    color = FlarePaint.lineQuiet(ground).toColor(),
+                    fontSize = 13.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+/** As wide as it is on one line. */
+@Composable
+private fun wide(text: String, style: TextStyle): Dp {
+    val whole = LocalTextStyle.current.merge(style)
+    val measured = rememberTextMeasurer().measure(text, whole, softWrap = false, maxLines = 1).size.width
+    return with(LocalDensity.current) { (measured + 1).toDp() }
+}
+
+private val GAP = 8.dp
+
+/** Less than this of the clue says nothing. */
+private val A_WORD = 32.dp
 
 private val CALLER = 24.dp
 

@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
@@ -29,6 +30,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -57,12 +59,14 @@ import java.time.Duration
 import kotlin.math.abs
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -79,6 +83,7 @@ class RoomCallTests {
     private lateinit var store: GameStore
     private var seq = 1
     private var size = 5
+    private var name = "Leon"
     private val felt = mutableListOf<SolveHaptic>()
     private val hand = object : SolveHapticPlayer {
         override fun play(haptic: SolveHaptic) {
@@ -195,6 +200,20 @@ class RoomCallTests {
         step(600)
         text(Copy.check.vote.ended(reason = "expired")).assertExists()
         here().assertExists()
+    }
+
+    /** The clue's words give way first (F11), on a small phone at the largest text as well. */
+    @Test
+    @Config(qualifiers = "w360dp-h640dp-mdpi")
+    fun whoIsHere_andTheCluesNumber_areWholeAtTheLargestText_F11() {
+        RuntimeEnvironment.setFontScale(2f)
+        for (name in listOf("Leon", "Wilhelmina Fitzwilliam-Oyelaran")) {
+            this.name = name
+            room(size = 15)
+            call(cell = 15 * 14)
+            assertWhole(Copy.room.flare.here(names = name, count = 1))
+            assertWhole("29A")
+        }
     }
 
     // MARK: The board and its camera
@@ -360,6 +379,7 @@ class RoomCallTests {
     // MARK: Harness
 
     private fun room(size: Int = 5) {
+        scenario?.close()
         this.size = size
         store = GameStore().also { it.receive(welcome()) }
         scenario = ActivityScenario.launch(ComponentActivity::class.java).onActivity {
@@ -386,7 +406,7 @@ class RoomCallTests {
             Board(
                 seq = seq, status = GameStatus.ONGOING, firstFillAt = null, completedAt = null, abandonedAt = null, cells = List(size * size) { Cell(null, null) },
                 checkedWrongCells = emptyList(), checkCount = 0,
-                participants = listOf("me" to "Eleanor", "leon" to "Leon").mapIndexed { i, (id, name) -> Participant(id, name, RoomColour.wire(i), SeatRole.SOLVER, connected = true) },
+                participants = listOf("me" to "Eleanor", "leon" to name).mapIndexed { i, (id, name) -> Participant(id, name, RoomColour.wire(i), SeatRole.SOLVER, connected = true) },
                 cursors = emptyList(), recentCommandIds = emptyList(), stats = null,
             ),
         ),
@@ -417,6 +437,20 @@ class RoomCallTests {
     private fun button(name: String) = compose.onNode(hasContentDescription(name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
 
     private fun here() = text(Copy.room.flare.here(names = "Leon", count = 1))
+
+    /** Every letter of it can be read, and the line has nothing else there. */
+    private fun assertWhole(words: String) {
+        val node = compose.onNode(hasText(words), useUnmergedTree = true)
+        val laid = mutableListOf<TextLayoutResult>()
+        compose.runOnIdle { node.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(laid) }
+        val text = laid.single()
+        assertFalse("$words is cut off", text.multiParagraph.didExceedMaxLines || (0 until text.lineCount).any(text::isLineEllipsized))
+        assertTrue("$words is taller than it has", text.multiParagraph.height <= text.size.height + 1)
+        assertTrue("$words is wider than it has", (0 until text.lineCount).all { text.getLineRight(it) <= text.size.width + 1 })
+        val (seen, all) = node.fetchSemanticsNode().boundsInRoot to node.getUnclippedBoundsInRoot()
+        assertEquals("$words is clipped", all.right.value - all.left.value, seen.width, 1f)
+        assertEquals("$words is clipped", all.bottom.value - all.top.value, seen.height, 1f)
+    }
 
     private fun flaresShown() = compose.onAllNodes(hasText(Copy.room.flare.here(names = "Leon", count = 1))).fetchSemanticsNodes().size
 
