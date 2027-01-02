@@ -624,7 +624,7 @@ public struct SolveScreen: View {
             // rest is the layout's constant slot, so it is born with the board on
             // the settle beat, never one frame behind a reported frame.
             if !opening && postGame.showsEndgame {
-                finishedPage(layout: layout)
+                RoomPart { finishedPage(layout: layout) }
             }
 
             if !opening && keepsTheSlot, layout.hasClueBar {
@@ -685,8 +685,9 @@ public struct SolveScreen: View {
         .animation(.easeOut(duration: 0.16), value: aroundPicked?.userId)
         .modifier(
             FinishedPageListens(
-                page: page, finish: finish, opened: finishedOpening, store: store, puzzle: puzzle, clues: clues,
-                selection: model, chrome: chrome, layout: layout, ground: ground))
+                page: page, finish: finish, store: store, puzzle: puzzle, clues: clues, selection: model, chrome: chrome,
+                isGiving: page.isGiving(finishedOpening), restingHeight: EndgameClueList.restingHeight(in: layout),
+                ground: ground))
         .modifier(FinishOffers(atFinish: atFinish, sight: finishSight))
         // The withheld birth's settle beat (the one-host arrival) rides one spring for
         // the whole room: the grid and the clue slot fade in place, the instrument

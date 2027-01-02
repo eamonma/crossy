@@ -96,13 +96,15 @@ struct FinishedPageLayer: View {
 struct FinishedPageListens: ViewModifier {
     @Bindable var page: FinishedPage
     let finish: RoomFinish
-    let opened: FinishedOpening
     let store: GameStore
     let puzzle: GridPuzzle
     let clues: ClueBook
     let selection: SelectionModel
     let chrome: RoomChromeModel
-    let layout: SolveLayout
+    /// The titles are still to be given, so there is no ending to see again yet.
+    let isGiving: Bool
+    /// The record's space (EndgameClueList.restingHeight).
+    let restingHeight: CGFloat
     let ground: GridGround
     @Environment(\.roomEnding) private var ending
 
@@ -122,10 +124,10 @@ struct FinishedPageListens: ViewModifier {
             // a solved room's every row).
             acrossRows: EndgameClueList.rows(clues.across, open: page.said.openWord),
             downRows: EndgameClueList.rows(clues.down, open: page.said.openWord),
-            restingHeight: EndgameClueList.restingHeight(in: layout),
+            restingHeight: restingHeight,
             onChoose: { page.choose($0, selection, filled: store.filled(in: puzzle)) },
             titles: page.said.credits,
             onPlayTitles: { page.ask(.playTitles) },
-            onReplayEnding: ending?.replays == true && !page.isGiving(opened) ? { ending?.replay() } : nil)
+            onReplayEnding: ending?.replays == true && !isGiving ? { ending?.replay() } : nil)
     }
 }
