@@ -46,7 +46,7 @@ final class RoomFlare {
     private var tick = 0
     /// Less motion: the board does not step back, and fades are short (F17).
     var isStill = false
-    /// The key has called, and not a clue's menu: the fan it stands in closes.
+    /// The key has called, and not a clue's menu: the fan it stands in closes (RoomReactions).
     @ObservationIgnored var onKeyCalled: () -> Void = {}
 
     @ObservationIgnored private let store: GameStore

@@ -121,17 +121,19 @@ shape.
 ### A feature of a room
 
 `SolveScreen` places things and passes on what the hands do. A feature that stands in the room has an
-owner of its own. The check vote (`Vote/`), calls to the room (`Flare/`) and asking about a clue (`Asks/`) have one:
+owner of its own. The check vote (`Vote/`), calls to the room (`Flare/`), asking about a clue (`Asks/`) and reacting
+(`Reactions/`) have one:
 
-- `RoomVote`, `RoomFlare` and `RoomAsking` have all of their feature's state in the room and decide everything about
-  it. Each is given what it needs by name, such as the store, a clock and what it is felt and heard by
+- `RoomVote`, `RoomFlare`, `RoomAsking` and `RoomReactions` have all of their feature's state in the room and decide
+  everything about it. Each is given what it needs by name, such as the store, a clock and what it is felt and heard by
   (`RoomSenses`), so its tests run all of it with no screen. What of asking outlives the screen is `AskRoomModel`'s.
-- `VoteLayer`, `FlareLayer` and `AskLayer` draw them. `VoteListens`, `FlareListens` and `AskListens` are how they hear
+- `VoteLayer`, `FlareLayer`, `AskLayer`, and for the fan `ReactionKeyFan`, draw them. Their `Listens` are how they hear
   what the store keeps and what the room is.
-- The rest of the room reads `footprint` and nothing else of them, such as whether there are words for the clue bar.
+- The rest of the room reads `footprint` and nothing else of them, such as whether there are words for the clue bar. Of
+  the reactions it reads the stickers and whether the fan is open.
 - What two features both want is settled by a function of its own. `ClueBarWords` says who has the clue bar's words.
-- Each of the store's callbacks has one listener: the vote's four are `RoomVote`'s, `onFlare` is
-  `RoomFlare`'s and `onAsked` is `RoomAsking`'s.
+- Each of the store's callbacks has one listener: the vote's four are `RoomVote`'s, `onFlare` is `RoomFlare`'s,
+  `onAsked` is `RoomAsking`'s and `onReaction` is `RoomReactions`'.
 
 ## 4. Ports and adapters
 
