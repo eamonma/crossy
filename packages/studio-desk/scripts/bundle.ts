@@ -31,7 +31,11 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const to = resolve(
     process.argv[2] ?? resolve(here, "../dist/studio-desk.js"),
   );
-  const text = await bundle();
+  const text = await bundle().catch((error: unknown) => {
+    // esbuild has said what is wrong and where, and a trace of its own says no more.
+    if (error instanceof Error && "errors" in error) process.exit(1);
+    throw error;
+  });
   mkdirSync(dirname(to), { recursive: true });
   writeFileSync(to, text);
   const kb = (bytes: number): string => `${Math.round(bytes / 1024)} KB`;
