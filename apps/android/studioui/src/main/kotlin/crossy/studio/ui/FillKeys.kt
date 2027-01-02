@@ -103,7 +103,8 @@ internal fun FillKeys(
     DeckKeyCap(layout.next, paint.ground, Copy.studioClues.entry.next, down { if (!isIdle) onPress(DeskPress.nextEntry()) }, modifier = quiet) {
         ChevronGlyph(ink, pointsRight = true, Modifier.size(10.dp, 16.dp))
     }
-    AutofillKey(state, layout, paint, isBusy, onAsk, onPress) { down(it)() }
+    // Stop puts letters that are still arriving in the grid at once. The other keys work on them as they are.
+    AutofillKey(state, layout, paint, isBusy || state.autofill?.run?.isArriving == true, onAsk, onPress) { down(it)() }
 }
 
 /** As Shift is: a press for one square, two for every square pressed, and then it wears what it makes. */

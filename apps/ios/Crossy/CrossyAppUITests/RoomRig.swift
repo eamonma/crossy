@@ -19,6 +19,16 @@ struct RoomRig {
     /// The signed-in shell over canned rooms; a card pushes the demo room.
     static let fixtureShell = ["-i3Fixture", "-i3SignedIn"]
 
+    /// For a walk that finds a room by its letter keys: they stay away while a keyboard is attached, and a simulator may
+    /// have this Mac's.
+    static let noKeyboard = ["-noKeyboardAttached"]
+
+    /// The buttons on the screen by name, for a failure to say what was there.
+    static func buttons(_ app: XCUIApplication) -> String {
+        let names = app.buttons.allElementsBoundByIndex.prefix(14).map(\.label).filter { !$0.isEmpty }
+        return names.isEmpty ? "no buttons" : names.joined(separator: " | ")
+    }
+
     init(_ arguments: [String], probe: Bool = true) {
         app = XCUIApplication()
         app.launchArguments = arguments + (probe ? ["-deckClaimProbe"] : [])

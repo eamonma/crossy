@@ -4,6 +4,7 @@ import crossy.studio.StudioDocument
 import crossy.studio.account.OpenPuzzle
 import crossy.studio.account.PageState
 import crossy.studio.account.PuzzleEditor
+import crossy.studio.desk.DeskAutofill
 import crossy.studio.desk.DeskCommand
 import crossy.studio.desk.DeskPart
 import crossy.studio.desk.DeskPlace
@@ -12,6 +13,7 @@ import crossy.studio.desk.DeskPuzzle
 import crossy.studio.desk.DeskSaying
 import crossy.studio.desk.DeskState
 import crossy.studio.desk.DeskStep
+import crossy.studio.desk.DeskStory
 import crossy.studio.desk.DeskWritten
 import crossy.studio.desk.NoEngine
 import crossy.studio.desk.PuzzleToOpen
@@ -52,6 +54,11 @@ class StudioPuzzle internal constructor(
     /** A clue is being written: its field has the keyboard. */
     val isWriting: StateFlow<Boolean> = writing.asStateFlow()
 
+    private val listing = MutableStateFlow(false)
+
+    /** Every word that fits is on screen, and not only the first of them. */
+    val showsWords: StateFlow<Boolean> = listing.asStateFlow()
+
     private val puzzle: DeskPuzzle? get() = desk.state.value.puzzle
     private val entry: DeskPuzzle.Entry? get() = desk.state.value.run { place?.entry?.let { puzzle?.entries?.getOrNull(it) } }
 
@@ -73,6 +80,7 @@ class StudioPuzzle internal constructor(
 
     /** News is about what was just done, so it goes at the press after. */
     fun press(press: DeskPress) {
+        if (press.isKey) placeWaiting()
         val old = desk.state.value.says.filter { it.kind == DeskSaying.Kind.NEWS }
         desk.press(press)
         old.forEach { desk.press(DeskPress.dismiss(it.key)) }
@@ -80,8 +88,12 @@ class StudioPuzzle internal constructor(
 
     fun run(command: String) = press(DeskPress.command(command))
 
+    /** After the program could not be had: any press asks for it, and this one changes nothing. */
+    fun startAgain() = listWords()
+
     /** As `press`. What was refused, in words; null when it was done, or there is no desk to ask, which the state says. */
     suspend fun pressed(press: DeskPress): String? = try {
+        if (press.isKey) placeWaiting()
         desk.pressed(press).refused
     } catch (_: NoEngine) {
         null
@@ -92,6 +104,25 @@ class StudioPuzzle internal constructor(
         desk.commands(ids)
     } catch (_: NoEngine) {
         emptyList()
+    }
+
+    /** What the last search did, for the grid to play. */
+    internal suspend fun story(from: Int): DeskStory? = try {
+        desk.story(from)
+    } catch (_: NoEngine) {
+        null
+    }
+
+    /** The letters a search found are in the grid on screen, and are the puzzle's now. */
+    internal fun placed() = desk.press(DeskPress.placed())
+
+    /**
+     * They wait to be seen. With nobody looking they go in at once, and so they do at a key: a key is for the letters on screen,
+     * and Backspace has to find the one it is pressed for.
+     */
+    private fun placeWaiting() {
+        val run = desk.state.value.autofill?.run ?: return
+        if (run.status == DeskAutofill.Run.Status.ENDED && !run.placed) placed()
     }
 
     /** What would become of these words as a theme entry. */
@@ -140,6 +171,7 @@ class StudioPuzzle internal constructor(
         letGo()
         shownStep.value = next
         writing.value = false
+        listing.value = false
         keepPlace()
         look()
         // Clues opens on a clue to write, unless one is in hand.
@@ -164,6 +196,15 @@ class StudioPuzzle internal constructor(
         writing.value = isOn
     }
 
+    fun showWords(isOn: Boolean) {
+        listing.value = isOn
+        listWords()
+    }
+
+    private fun listWords() = desk.press(
+        DeskPress.listWords(limit = if (step.value != DeskStep.FILL) null else if (listing.value) ALL_WORDS else WORDS),
+    )
+
     /** The keyboard's Next: the next entry with no clue, or the keyboard goes when there is none. */
     suspend fun writeNext() {
         if (pressed(DeskPress.nextClue()) != null) writing.value = false
@@ -181,13 +222,13 @@ class StudioPuzzle internal constructor(
         desk.shows = setOfNotNull(DeskPart.PUZZLE, DeskPart.PLACE, DeskPart.HAND, DeskPart.SAYS, DeskPart.AUTOFILL, own)
         desk.watches = ALWAYS + OWN[now].orEmpty()
         desk.fills = now == DeskStep.THEME || now == DeskStep.FILL
-        desk.press(DeskPress.listWords(limit = WORDS.takeIf { now == DeskStep.FILL }))
+        listWords()
     }
 
     /** A command wants this on screen. */
     internal fun show(panel: String, isField: Boolean) {
         go(if (panel == "fill") DeskStep.FILL else DeskStep.CLUES)
-        if (isField && panel != "fill") writing.value = true
+        if (panel == "fill") showWords(true) else if (isField) writing.value = true
     }
 
     // MARK: Keeping it
@@ -205,11 +246,13 @@ class StudioPuzzle internal constructor(
 
     /** The app is on screen, or is not. Off it nobody fills, and the word list goes after a while. */
     internal fun isInFront(isOn: Boolean) {
+        if (!isOn) placeWaiting()
         desk.fills = isOn && (step.value == DeskStep.THEME || step.value == DeskStep.FILL)
     }
 
     /** What was being written is tidied first, and that is saved too. */
     internal suspend fun close() {
+        placeWaiting()
         try {
             desk.finish()
         } catch (_: NoEngine) {
@@ -220,8 +263,9 @@ class StudioPuzzle internal constructor(
     }
 
     private companion object {
-        /** As many words as anybody reads through. */
+        /** As many words as anybody looks through in a row, and in a list. */
         const val WORDS = 40
+        const val ALL_WORDS = 200
 
         /** Two presses this close, in milliseconds, are one of their own. */
         const val TWICE = 420L
@@ -230,7 +274,7 @@ class StudioPuzzle internal constructor(
         val ALWAYS = setOf("history.undo", "history.redo", "autofill.stop", "fill.acceptAll", "fill.clearAll", "autofill.longer")
         val OWN = mapOf(
             DeskStep.THEME to setOf("autofill.build", "hand.cancel", "hand.turn", "hand.place"),
-            DeskStep.FILL to setOf("autofill.grid", "fill.accept", "autofill.area", "fill.clearArea", "select.none", "fill.rebus"),
+            DeskStep.FILL to setOf("autofill.grid", "fill.accept", "autofill.area", "fill.acceptArea", "fill.clearArea", "select.none", "fill.rebus"),
         )
     }
 }

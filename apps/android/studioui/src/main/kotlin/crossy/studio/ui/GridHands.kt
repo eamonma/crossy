@@ -7,11 +7,18 @@ import crossy.studio.desk.DeskAt
 import crossy.studio.desk.DeskPlace
 import crossy.studio.desk.DeskPress
 import crossy.studio.desk.DeskState
+import crossy.studio.matching
 import kotlin.math.abs
 import kotlin.math.max
 
 /** Black squares being drawn, or taken out. They are the puzzle's once the finger lifts, as one step. */
-internal data class BlackStroke(val adding: Boolean, val squares: List<Int>)
+internal data class BlackStroke(
+    val adding: Boolean,
+    /** Those the finger went over. */
+    val squares: List<Int>,
+    /** And those that match them, which turn with them. */
+    val shown: Set<Int>,
+)
 
 /**
  * What one finger on the grid does, by what the maker is at:
@@ -59,7 +66,7 @@ internal class GridHands(private val state: () -> DeskState, private val press: 
         val now = state()
         last = square
         hold = now.hand?.let { Hold.Entry(it.to, square) }
-            ?: Hold.Drawing.takeIf { draws }?.also { stroke = BlackStroke(!isBlack(square), listOf(square)) }
+            ?: Hold.Drawing.takeIf { draws }?.also { stroke = BlackStroke(!isBlack(square), listOf(square), turning(listOf(square))) }
             ?: Hold.Area(square).takeIf { now.place?.selecting == true }
         return hold != null
     }
@@ -67,7 +74,10 @@ internal class GridHands(private val state: () -> DeskState, private val press: 
     fun move(square: Int) {
         if (square == last) return
         when (val hold = hold) {
-            Hold.Drawing -> stroke = stroke?.run { copy(squares = (squares + between(last, square)).distinct()) }
+            Hold.Drawing -> stroke = stroke?.run {
+                val new = between(last, square)
+                copy(squares = (squares + new).distinct(), shown = shown + turning(new))
+            }
             is Hold.Area -> press(DeskPress.area(hold.anchor, square))
             is Hold.Entry -> press(
                 DeskPress.hold(hold.from.row + square / cols - hold.taken / cols, hold.from.col + square % cols - hold.taken % cols),
@@ -91,6 +101,11 @@ internal class GridHands(private val state: () -> DeskState, private val press: 
     private fun letGo() {
         stroke = null
         hold = null
+    }
+
+    private fun turning(squares: List<Int>): Set<Int> {
+        val puzzle = state().puzzle ?: return squares.toSet()
+        return squares.flatMap { matching(it, puzzle.rows, puzzle.cols, puzzle.rules.symmetry) + it }.toSet()
     }
 
     /** The squares from one to another, for a finger that is quicker than what is heard of it. */

@@ -48,6 +48,9 @@ data class StudioPaint(val ground: GridGround) {
     val attention = either(0xFF7A570D, 0xFFD9A43A)
     val theme = either(0xFFD9EBE3, 0xFF33524F)
 
+    /** On an entry that autofill has just filled. */
+    val light = gold.copy(alpha = if (ground.isDark) 0.34f else 0.4f)
+
     /** An entry no word fits. */
     val stuck = ground.board.check.toColor()
     val trouble = either(0xFFB82921, 0xFFFF8F87)

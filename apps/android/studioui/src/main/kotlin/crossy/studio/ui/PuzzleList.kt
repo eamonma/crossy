@@ -1,5 +1,8 @@
 package crossy.studio.ui
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,9 +13,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
@@ -42,9 +48,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,7 +68,7 @@ import kotlinx.coroutines.launch
 /** The Studio's first page: the puzzles a maker has on this phone and in their account. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun PuzzleList(home: StudioHome, paint: StudioPaint, onPuzzle: (String) -> Unit, onBack: () -> Unit) {
+internal fun PuzzleList(home: StudioHome, paint: StudioPaint, onPuzzle: (String) -> Unit, onDeleted: () -> Unit, onBack: () -> Unit) {
     val listing by home.listing.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val snacks = remember { SnackbarHostState() }
@@ -75,6 +86,9 @@ internal fun PuzzleList(home: StudioHome, paint: StudioPaint, onPuzzle: (String)
         }
     }
 
+    val list = rememberLazyListState()
+    var barHeight by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
         Modifier.nestedScroll(scroll.nestedScrollConnection),
@@ -94,9 +108,7 @@ internal fun PuzzleList(home: StudioHome, paint: StudioPaint, onPuzzle: (String)
                 Text(Copy.studio.list.new, Modifier.padding(start = 12.dp))
             }
         },
-        snackbarHost = {
-            SnackbarHost(snacks, Modifier.padding(bottom = 10.dp)) { Snackbar(it, containerColor = paint.ink, contentColor = paint.canvas, actionColor = paint.canvas) }
-        },
+        snackbarHost = { Snacks(snacks, paint, Modifier.onSizeChanged { with(density) { barHeight = it.height.toDp() } }) },
         containerColor = paint.canvas,
     ) { inside ->
         PullToRefreshBox(
@@ -110,27 +122,24 @@ internal fun PuzzleList(home: StudioHome, paint: StudioPaint, onPuzzle: (String)
             },
             Modifier.fillMaxSize().padding(top = inside.calculateTopPadding()),
         ) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = inside.calculateBottomPadding() + UNDER_BUTTON)) {
+            LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = inside.calculateBottomPadding() + UNDER_BUTTON)) {
                 items(listing.kept, key = { it.id }) { puzzle ->
                     PuzzleRow(
                         puzzle, paint, { onPuzzle(puzzle.id) }, { delete(puzzle) },
                         { scope.launch { say(home.saveToAccount(puzzle.id)) } },
                     )
                 }
+                if (listing.deleted.isNotEmpty()) item(key = "deleted") {
+                    PanelRow(Copy.studio.trash.title, paint, onClick = onDeleted) {
+                        Text("${listing.deleted.size}", color = paint.quiet, fontSize = 15.sp)
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, Modifier.padding(start = 6.dp), tint = paint.quiet)
+                    }
+                }
                 if (listing.kept.isNotEmpty() && !listing.isKeeping) {
                     item { Text(Copy.studio.list.kept, Modifier.padding(16.dp), color = paint.quiet, fontSize = 14.sp) }
                 }
             }
-            if (listing.isRead && listing.kept.isEmpty()) {
-                // What to do stands at the button that does it.
-                Column(
-                    Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = inside.calculateBottomPadding() + UNDER_BUTTON),
-                    horizontalAlignment = Alignment.End,
-                ) {
-                    Text(Copy.studioPhone.list.empty, color = paint.quiet, fontSize = 15.sp)
-                    Text(Copy.studio.start.word, color = paint.ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-                }
-            }
+            if (listing.isRead && listing.kept.isEmpty()) NoPuzzles(list, paint, foot = inside.calculateBottomPadding() + UNDER_BUTTON, barHeight)
         }
     }
     if (isCreating) NewPuzzleSheet(home, paint, { isCreating = false }) {
@@ -139,17 +148,40 @@ internal fun PuzzleList(home: StudioHome, paint: StudioPaint, onPuzzle: (String)
     }
 }
 
+/**
+ * What to do stands at the button that does it, and makes way at once for the bar that says a puzzle was deleted. A low screen in
+ * large text has no room between that bar and the list, and then these words wait until the bar is gone.
+ */
+@Composable
+private fun NoPuzzles(list: LazyListState, paint: StudioPaint, foot: Dp, barHeight: Dp) {
+    val raised by animateDpAsState(barHeight, if (barHeight > BAR_GAP) snap() else spring())
+    Layout({
+        Column(horizontalAlignment = Alignment.End) {
+            Text(Copy.studioPhone.list.empty, color = paint.quiet, fontSize = 15.sp)
+            Text(Copy.studio.start.word, color = paint.ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End)
+        }
+    }, Modifier.fillMaxSize()) { content, room ->
+        val side = 20.dp.roundToPx()
+        val words = content.single().measure(room.copy(minWidth = 0, maxWidth = room.maxWidth - side * 2, minHeight = 0))
+        layout(room.maxWidth, room.maxHeight) {
+            val top = room.maxHeight - (foot + raised).roundToPx() - words.height
+            val listEnd = list.layoutInfo.visibleItemsInfo.lastOrNull()?.run { offset + size } ?: 0
+            if (top >= listEnd) words.placeRelative(room.maxWidth - side - words.width, top)
+        }
+    }
+}
+
 /** The last row can be scrolled clear of the button that stands over the list. */
 private val UNDER_BUTTON = 96.dp
 
-private val ListTrouble.words: String
+internal val ListTrouble.words: String
     get() = when (this) {
         ListTrouble.UNREACHABLE -> Copy.studio.list.unreachable
         ListTrouble.FULL -> Copy.studio.list.full
         ListTrouble.FAILED -> Copy.studio.list.failed
     }
 
-private val ShownPuzzle.title: String get() = summary.title.ifEmpty { Copy.studio.list.untitled }
+internal val ShownPuzzle.title: String get() = summary.title.ifEmpty { Copy.studio.list.untitled }
 
 @Composable
 private fun PuzzleRow(puzzle: ShownPuzzle, paint: StudioPaint, onOpen: () -> Unit, onDelete: () -> Unit, onSave: () -> Unit) {
@@ -158,13 +190,8 @@ private fun PuzzleRow(puzzle: ShownPuzzle, paint: StudioPaint, onOpen: () -> Uni
         Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(start = 16.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Silhouette(puzzle.summary.mask(), puzzle.summary.rows, puzzle.summary.cols, paint.ground, Modifier.size(56.dp).clearAndSetSemantics {})
-        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-            Text(puzzle.title, color = paint.ink, fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(puzzle.summary.size, color = paint.quiet, fontSize = 14.sp)
-            val note = if (puzzle.canSaveToAccount || puzzle.isGoneFromAccount) Copy.studio.list.goneFromAccount else Copy.studio.list.published.takeIf { puzzle.isPublished }
-            if (note != null) Text(note, color = paint.quiet, fontSize = 14.sp)
-        }
+        val isAway = puzzle.canSaveToAccount || puzzle.isGoneFromAccount
+        PuzzleFace(puzzle, paint, Modifier.weight(1f), if (isAway) Copy.studio.list.goneFromAccount else Copy.studio.list.published.takeIf { puzzle.isPublished })
         Box {
             IconButton({ hasMenu = true }) { Icon(Icons.Filled.MoreVert, Copy.studio.list.options(puzzle.title), tint = paint.quiet) }
             DropdownMenu(hasMenu, { hasMenu = false }) {
@@ -178,6 +205,26 @@ private fun PuzzleRow(puzzle: ShownPuzzle, paint: StudioPaint, onOpen: () -> Uni
         }
     }
 }
+
+/** A puzzle by its black squares, its title, its size, and one thing to know of it. */
+@Composable
+internal fun PuzzleFace(puzzle: ShownPuzzle, paint: StudioPaint, modifier: Modifier, note: String?) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Silhouette(puzzle.summary.mask(), puzzle.summary.rows, puzzle.summary.cols, paint.ground, Modifier.size(56.dp).clearAndSetSemantics {})
+        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+            Text(puzzle.title, color = paint.ink, fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(puzzle.summary.size, color = paint.quiet, fontSize = 14.sp)
+            if (note != null) Text(note, color = paint.quiet, fontSize = 14.sp)
+        }
+    }
+}
+
+/** What just happened, in the app's own ink. It stands clear of the button under it. */
+@Composable
+internal fun Snacks(snacks: SnackbarHostState, paint: StudioPaint, modifier: Modifier = Modifier) = SnackbarHost(snacks, modifier.padding(bottom = BAR_GAP)) {
+    Snackbar(it, containerColor = paint.ink, contentColor = paint.canvas, actionColor = paint.canvas)
+}
+private val BAR_GAP = 10.dp
 
 /** As a room's card draws one: a row of text for each row, with # for a black square. */
 private fun PuzzleSummary.mask(): List<String> {

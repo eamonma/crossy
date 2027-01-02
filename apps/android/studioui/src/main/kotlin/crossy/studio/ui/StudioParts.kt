@@ -52,7 +52,7 @@ internal fun PanelHead(
             Row(Modifier.padding(end = 12.dp).alignByBaseline()) {
                 Text(
                     name, Modifier.alignByBaseline().semantics { heading() }, color = paint.ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
+                    maxLines = if (letters == null) 2 else 1,
                 )
                 if (letters != null) {
                     Text(

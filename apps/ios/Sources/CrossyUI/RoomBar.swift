@@ -699,9 +699,14 @@ struct RoomBackButton: View {
     /// crews, leaves the button as it was.
     @Environment(\.crewsWaiting) private var waiting
 
+    /// A wider one under iOS 26, where nothing is drawn round it to press.
+    private static var width: CGFloat {
+        if #available(iOS 26.0, macOS 26.0, *) { 24 } else { 28 }
+    }
+
     var body: some View {
         Button(action: onBack) {
-            HStack(spacing: 4) {
+            HStack(spacing: 5) {
                 Image(systemName: "chevron.backward")
                     .font(.system(size: 16, weight: .semibold))
                 if waiting > 0 {
@@ -711,10 +716,12 @@ struct RoomBackButton: View {
                 .foregroundStyle(Color(rgb: ground.tokens.ink))
                 // The hit surface is the LABEL's bounds, and a bare chevron is
                 // ~10pt wide — the owner had to aim for it (report 2026-07-12).
-                // Grow the label toward the capsule the system draws anyway and
-                // make the whole area tappable; the capsule's minimum diameter
-                // absorbs the growth, so the circle does not change size.
-                .frame(minWidth: 28, minHeight: 28, maxHeight: 28)
+                // Grow the label to what the system draws round it anyway and
+                // make the whole area tappable. It draws 20 pt more than the label
+                // is wide and never less than 44 high, so this is a circle, and
+                // with a count a capsule that is plainly one.
+                .padding(.horizontal, waiting > 0 ? 5 : 0)
+                .frame(minWidth: Self.width, minHeight: 28, maxHeight: 28)
                 .contentShape(Rectangle())
         }
         .accessibilityLabel(Text(verbatim: Copy.room.back))

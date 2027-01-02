@@ -556,6 +556,8 @@ extension ReturnToFront.Phase {
 struct AccountButton: View {
     let identity: AccountIdentity
     let ground: GridGround
+    /// How much after the face is pressed as well, where nothing stands close to it.
+    var after: CGFloat = 0
     let action: () -> Void
 
     var body: some View {
@@ -565,7 +567,8 @@ struct AccountButton: View {
                     name: identity.isGuest ? nil : identity.displayName),
                 ground: ground, diameter: 34)
                 .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Circle().inset(by: -5))
+                .padding(.trailing, after)
+                .contentShape(Capsule().inset(by: -5))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: Copy.settings.title))
