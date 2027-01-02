@@ -187,16 +187,27 @@ export const isShallow = (value: unknown, depth: number): boolean =>
 
 const isAllObjects = (value: unknown): boolean =>
   isObject(value) && Object.values(value).every(isObject);
+const isAllText = (value: unknown): boolean =>
+  isObject(value) &&
+  Object.values(value).every((text) => typeof text === "string");
 /** Check D12. What is in the parts is a stranger's, and may be anything else. */
 const isKeptFile = (value: unknown): value is KeptFile =>
   isObject(value) &&
   value.from === "ipuz" &&
   isShallow(value, LIMITS.keptDepth) &&
   optional(value.fields, isObject) &&
-  optional(value.extensions, isAllObjects) &&
+  optional(
+    value.extensions,
+    (all) =>
+      isAllObjects(all) &&
+      Object.values(all as Json).every(
+        (one) => typeof (one as Json).goesWith === "string",
+      ),
+  ) &&
   optional(value.squares, isAllObjects) &&
   optional(value.clues, isAllObjects) &&
-  optional(value.was, isObject) &&
+  optional(value.headings, isAllText) &&
+  optional(value.was, isAllText) &&
   JSON.stringify(value).length <= LIMITS.kept;
 
 /** A record with nothing the maker said in it. Where they last worked on it does not count. */

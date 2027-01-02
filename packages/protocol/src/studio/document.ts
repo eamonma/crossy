@@ -51,6 +51,8 @@ export interface KeptFile {
   squares?: Record<string, KeptFields>;
   /** A clue's fields, by the clue's id. */
   clues?: Record<string, KeptFields>;
+  /** What the two lists of clues are called, where that is not Across and Down. */
+  headings?: { across?: string; down?: string };
   /** What each of the file's fields was when the puzzle was opened, as a short string, to tell which have changed. */
   was?: Record<string, string>;
 }

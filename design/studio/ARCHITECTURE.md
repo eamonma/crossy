@@ -5,7 +5,7 @@ status: proposed
 # The Studio: data model, versioning, API and services
 
 Proposed 2026-12-21. Built: the document, saving to the device and the account, publishing, rooms
-and versions, and files out of the Studio, on the web. Not built: opening a file (6.4), the account's copy of the maker's
+and versions, and puzzle files in and out, on the web. Not built: the account's copy of the maker's
 own words, clue book, layouts and preferences (6.1 to 6.3), renaming or deleting a named version
 in the web app, and a new puzzle from an old version (4.4).
 
@@ -930,6 +930,30 @@ of version 2.0 with UTF-8 where it does not.
 
 **On paper** the Studio prints the pages a room prints (`apps/web/src/print`), and a page of answers that no
 room can ask for. A PDF is what the browser's print window saves.
+
+**Opening a file** makes a new puzzle. The reader of its kind checks the bytes, and the document that comes out
+passes every check of its own (INV-S4) or the file is refused by name. The letters are the maker's and not
+suggestions, and the clues are final. The rules are read off the grid, since a file says none. What the Studio has
+no place for is said before the puzzle opens:
+
+- A clue belongs to its answer's letters (D1), so a clue of an entry with an empty square has no place. It goes to
+  the maker's private notes. A file with no answers at all is refused.
+- An answer that is in the grid twice has one clue here. The second is a spare one.
+
+**What an ipuz file had that the Studio does not understand** is kept in the document (`kept`): its own fields, such
+as a difficulty rating; marks in squares; a picture in a clue; another program's fields. It is a stranger's data, so
+it is held to 200,000 characters and twelve deep (D12), never shown, run or published (INV-S12), and written back
+when an ipuz file is made again. What goes with something in the puzzle is not written back once that has changed.
+The specification asks this of another program's fields, which say so themselves (`volatile`). Of the format's own
+it is so of a checksum, a solve in progress, zones, and the puzzle's id and address. `was` has each field's
+fingerprint at opening, to tell.
+
+**Whose the puzzle is.** A byline and a copyright line from a file are kept, and marked as a file's (`bylineFrom`,
+`copyrightFrom`). While either is, the puzzle cannot be published (`NAME_FROM_FILE`). Everything else is free. A
+document cannot tell a pen name from a stranger's, nor say that two makers share a byline, so it does not try: it
+asks. The mark goes when the line is changed to another, or when the maker says in Puzzle settings that they made
+the puzzle, alone or with others (`ownNames`). That is their word and no proof. A name written in the Studio never has
+the mark. Every file gives it, Crossy's own included, since nothing in a document says whose it was.
 
 .jpz and .xd are not read or written.
 

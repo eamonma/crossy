@@ -120,6 +120,26 @@
     ]
   },
   {
+    "name": "D12: another program's field says what it goes with",
+    "given": {
+      "grid": ["CAT"],
+      "kept": {
+        "from": "ipuz",
+        "extensions": {
+          "com.example:timer": {
+            "value": 1
+          }
+        }
+      }
+    },
+    "then": [
+      {
+        "rule": "D12",
+        "at": "kept"
+      }
+    ]
+  },
+  {
     "name": "D10: a name came from a file, or nothing is said of where it came from",
     "given": {
       "grid": ["CAT"],
