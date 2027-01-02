@@ -133,6 +133,8 @@ owner of its own. The check vote (`Vote/`), calls to the room (`Flare/`), asking
   the reactions it reads the stickers and whether the fan is open.
 - `CrewsAtFinish` has what a finished room offers its people's crews, from the finish until the room is left.
   `FinishOffers` hears the room for it and has its sheet and its question.
+- `FinishAnswers` (`Finish/`) asks for what a finished room is drawn with, each of the three once, and says from them
+  what its letters are and whose each square is.
 - What two features both want is settled by a function of its own. `ClueBarWords` says who has the clue bar's words.
 - Each of the store's callbacks has one listener: the vote's four are `RoomVote`'s, `onFlare` is `RoomFlare`'s,
   `onAsked` is `RoomAsking`'s, `onReaction` is `RoomReactions`' and `onLiveFill` is Crosstopher's.
