@@ -93,19 +93,23 @@ caller. A clue that names another clue makes the board step back too, by its own
 the clue is open; `SALIENCE.md` says how the two meet, and nothing in this rule changes for it.
 
 **F10 How long.** The marks hold for about 5 seconds from the flare's arrival, then fade over
-about 300 ms. A dismiss, a newer flare (F13), or the game leaving `ongoing` clears them at once.
+about 300 ms. A dismiss, a newer flare (F13), or the game leaving `ongoing` clears them at once. The line may be
+done sooner. The clue comes first: nothing stands over the clue once somebody is solving (A27 of `ASKING.md`). So
+where the line has the clue's place, which is the dynamic clue bar of an iPhone, it has it until the first press, and
+is small at the bar's end for the rest of its time.
 
 **F11 The line.** A line outside the board, never over the board or the keys, says who and
 where: `room.flare.here` ("Mara is here"), the clue's short label (`solve.clueTag`, "12A"), and
 the clue's text cut to fit on one line. Its appearance moves no other element: no board, key
-row or clue bar shifts to make room. It lives as long as the marks. On iOS this is people moving
+row or clue bar shifts to make room. It lives as long as the marks, whole or small (F10). On iOS this is people moving
 under Home Row's L3, not chrome (`design/solve/UX.md`).
 
 **F12 Go, and back.** Activating the line moves the viewer's own cursor to the called square
 and direction, exactly as if they had put it there (their `moveCursor` goes out as usual).
 Its spoken label is `room.flare.goTo` ("Go to 12 Across"). After going, the same line offers
 `room.flare.back` ("Back to 3 Down") for about 4 seconds, returning the cursor to the square and
-direction it left. The line can be dismissed at any time (`room.flare.dismiss`), which clears
+direction it left. Small, a press on the line goes there as well. On an iPhone the way back is small too, so that
+the clue somebody went to can be read. The line can be dismissed at any time (`room.flare.dismiss`), which clears
 the line and the marks on this screen only. When the called word is already the viewer's
 current word, the line shows without the go action.
 

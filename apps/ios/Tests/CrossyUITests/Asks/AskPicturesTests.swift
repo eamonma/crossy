@@ -85,7 +85,6 @@
                         await rig.until("asked") { rig.asks.book.asks.contains { $0.time == AskSample.time(second) } }
                     }
                     func type() async throws {
-                        rig.ahead.seconds += 6
                         rig.chrome.scriptDeckTouch(.letter("E"), down: true)
                         await rig.until("small") { !rig.asks.line.isWhole }
                         _ = await rig.settled()
@@ -115,6 +114,48 @@
                     _ = await rig.settled()
                     try save(rig, "8-list\(name)")
                 }
+            }
+        }
+
+        // MARK: - A27
+
+        /// A call and an ask whole, and what is left of them once their reader goes on solving.
+        func test_clueFirst() async throws {
+            try XCTSkipUnless(isAsked)
+            for (name, phone, ground, type, wide) in [
+                ("phone", AskRoomRig.Phone.proMax, GridGround.studio, DynamicTypeSize.large, WideLayout?.none),
+                ("small", .se, .observatory, .large, nil), ("largest", .proMax, .studio, .accessibility5, nil),
+                ("pad", .pad, .studio, .large, .lists),
+            ] {
+                let rig = await AskRoomRig(on: phone, ground: ground, type: type, wide: wide).settled()
+                let clues = rig.clues.across
+                func call(_ clue: ClueEntry) async {
+                    rig.store.receive(.flare(FlareNotice(userId: "ana", cell: clue.cells[0], direction: .across)))
+                    for _ in 0..<20 { await rig.frame() }
+                }
+                func press(_ letter: Character) async {
+                    rig.chrome.scriptDeckTouch(.letter(letter), down: true)
+                    for _ in 0..<20 { await rig.frame() }
+                    rig.chrome.scriptDeckTouch(.letter(letter), down: false)
+                }
+                await call(clues[9])
+                try save(rig, "clue-first-1-call-\(name)")
+                await press("K")
+                try save(rig, "clue-first-2-call-small-\(name)")
+                rig.chrome.scriptRoom(.flareGo)
+                for _ in 0..<20 { await rig.frame() }
+                try save(rig, "clue-first-3-went-\(name)")
+                rig.chrome.scriptRoom(.flareBack)
+                rig.store.receive(.asked(AskedNotice(by: "leon", clue: clues[12].ref, askedAt: AskSample.time(9))))
+                await rig.until("asked") { rig.asks.line.showing != nil }
+                for _ in 0..<20 { await rig.frame() }
+                try save(rig, "clue-first-4-ask-\(name)")
+                rig.store.receive(.asked(AskedNotice(by: "greg", clue: clues[14].ref, askedAt: AskSample.time(10))))
+                for _ in 0..<20 { await rig.frame() }
+                await press("L")
+                rig.asks.dismiss(clues[14].ref)
+                _ = await rig.settled()
+                try save(rig, "clue-first-5-ask-small-undo-\(name)")
             }
         }
 

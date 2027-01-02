@@ -276,7 +276,6 @@
                     rig.store.receive(.asked(AskedNotice(by: "greg", clue: clue.ref, askedAt: AskSample.time(9))))
                     await rig.until("the line is up") { rig.asks.line.showing != nil }
                     rig.chrome.scriptDeckTouch(.letter("K"), down: true)
-                    rig.ahead.seconds = 60
                     await rig.until("and small") { !rig.asks.line.isWhole }
                 }
                 rig.notice.post(.endGameFailed)

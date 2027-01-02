@@ -81,7 +81,11 @@ struct ClueBarSays: View {
     let slotType: SlotTypeScale
     /// What else stands at the bar's end.
     var end: CGFloat = 0
+    /// Somebody's line, or the clue list, stands where this does. Whoever cannot see Undo has no time to press it.
+    let isAside: Bool
     let onAsk: (RosterMember, ClueName) -> Void
+    /// The words were pressed, for the clue under them.
+    let onGoOn: () -> Void
     @State private var glide = FingerGlide()
     @Environment(\.gridGround) private var ground
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -113,7 +117,23 @@ struct ClueBarSays: View {
             glide.put(.zero, presence: 1)
             bar.stand(now?.said)
         }
-        .onDisappear { bar.stand(nil) }
+        .onChange(of: Stands(id: now?.said.id, place: now?.place, isAside: isAside), initial: true) { was, now in
+            if let place = was.place { places.hold(place, false, by: .aside) }
+            if let place = now.place { places.hold(place, now.isAside, by: .aside) }
+        }
+        .onDisappear {
+            if let now { places.hold(now.place, false, by: .aside) }
+            bar.stand(nil)
+        }
+        .opacity(isAside ? 0 : 1)
+        .allowsHitTesting(!isAside)
+        .accessibilityHidden(isAside)
+    }
+
+    private struct Stands: Equatable {
+        let id: PlaceMessage.ID?
+        let place: Place?
+        let isAside: Bool
     }
 
     private func words(_ said: PlaceMessage, _ place: Place) -> some View {
@@ -122,7 +142,9 @@ struct ClueBarSays: View {
                 .font(PlaceType.clue(slotType)).foregroundStyle(ink)
                 // A sentence with a whole name in it is never cut.
                 .lineLimit(6).minimumScaleFactor(0.5)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .onTapGesture(perform: onGoOn)
             if said.hasUndo {
                 PlaceUndo(places: places, place: place, font: PlaceType.clue(slotType), text: said.text) {
                     glide.travelled < 8
@@ -140,6 +162,8 @@ struct ClueBarSays: View {
         .padding(.trailing, said.hasUndo ? 2 : said.away != nil ? 6 : ClueSlotContent.horizontalPadding)
         .accessibilityElement(children: .contain)
         .modifier(BarHeld(grab: { grab(place) }, drag: { drag($0, said) }, release: { release($0, said, place) }))
+        // The words can go from under the finger, as somebody types with another.
+        .onDisappear { places.hold(place, false, by: .finger) }
     }
 
     private func tile(_ said: PlaceMessage, _ place: Place) -> some View {

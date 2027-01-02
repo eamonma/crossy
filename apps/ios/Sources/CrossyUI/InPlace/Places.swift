@@ -66,8 +66,9 @@ public final class Places {
         case owners(_ held: (Bool) -> Void)
     }
 
-    /// What can be on a message, and stops its time. `cover` is another message over it.
-    enum Hold { case finger, focus, cover }
+    /// What can be on a message, and stops its time. `cover` is another message over it, and `aside` is somebody's
+    /// line, or the clue list, where the message stands.
+    enum Hold { case finger, focus, cover, aside }
 
     public private(set) var said: [Place: PlaceMessage] = [:]
     /// Places whose thing is gone, and whose room on the page is kept until the page next moves.
@@ -198,6 +199,9 @@ public final class Places {
         for place in Array(said.keys) { finish(place) }
         spent = []
     }
+
+    /// Something is on the message, and its time waits.
+    func isHeld(_ place: Place) -> Bool { ends[place]?.holds.isEmpty == false }
 
     /// The place of a thing that is gone still has its room on the page.
     func isKept(_ place: Place) -> Bool { spent.contains(place) || said[place] != nil && ends[place]?.leavesRoom == true }

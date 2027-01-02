@@ -227,10 +227,6 @@ private struct VoteResult: View {
     let bar: ClueBarState
     let isListOpen: Bool
     @State private var said: VoteCameTo?
-    @State private var since = Date.distantPast
-    @State private var going: Task<Void, Never>?
-    /// Long enough to be read by somebody who was looking.
-    static let least = 1.6
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -262,27 +258,15 @@ private struct VoteResult: View {
                 if said?.isPassing == true { clear() }
                 return
             }
-            going?.cancel()
-            (said, since) = (next, Date())
+            said = next
             bar.sayResult(true)
         }
-        .onChange(of: bar.acts) { if said?.isPassing == false { leave() } }
+        .onChange(of: bar.acts) { if said?.isPassing == false { clear() } }
         .onChange(of: isOpen) { _, open in if open { clear() } }
         .onDisappear { clear() }
     }
 
-    private func leave() {
-        let left = Self.least - Date().timeIntervalSince(since)
-        guard left > 0 else { return clear() }
-        going?.cancel()
-        going = Task {
-            try? await Task.sleep(for: .seconds(left))
-            if !Task.isCancelled { clear() }
-        }
-    }
-
     private func clear() {
-        going?.cancel()
         said = nil
         bar.sayResult(false)
     }
