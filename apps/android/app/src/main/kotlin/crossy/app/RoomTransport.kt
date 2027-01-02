@@ -56,13 +56,13 @@ class ScriptedRoomTransport(
 
     override suspend fun send(message: ClientMessage) {
         when (message) {
-            is ClientMessage.PlaceLetter -> echo(message.message.cell, message.message.value, message.message.commandId)
+            is ClientMessage.PlaceLetter -> with(message.message) { echo(cell, value, commandId, pencil, hand) }
             is ClientMessage.ClearCell -> echo(message.message.cell, null, message.message.commandId)
             else -> Unit // moveCursor / heartbeat / requestSync: nothing to sequence in the script
         }
     }
 
-    private fun echo(cell: Int, value: String?, commandId: String) {
+    private fun echo(cell: Int, value: String?, commandId: String, pencil: Boolean = false, hand: String? = null) {
         seq += 1
         val now = Instant.now().toString()
         val firstFillAt = if (value != null && !firstFillSent) {
@@ -72,7 +72,9 @@ class ScriptedRoomTransport(
             null
         }
         channel.trySend(
-            ServerMessage.CellSet(CellSetMessage(seq, cell, value, by = selfUserId, commandId = commandId, at = now, firstFillAt = firstFillAt)),
+            ServerMessage.CellSet(
+                CellSetMessage(seq, cell, value, by = selfUserId, commandId = commandId, at = now, firstFillAt = firstFillAt, pencil = pencil, hand = hand),
+            ),
         )
     }
 

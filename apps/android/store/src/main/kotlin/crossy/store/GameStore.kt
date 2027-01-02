@@ -316,6 +316,17 @@ data class RenderModel(
     }
 
     /**
+     * Who wrote the composite the user sees for one cell (INV-10), or null for an empty one. What is
+     * not yet confirmed is this person's own, whoever wrote what it covers.
+     */
+    fun renderWriter(cell: Int): String? {
+        for (i in overlay.indices.reversed()) {
+            if (overlay[i].cell == cell) return selfUserId.takeIf { overlay[i].value != null }
+        }
+        return cells[cell]?.takeIf { it.v != null }?.by
+    }
+
+    /**
      * Filled playable cells: one per non-null sequenced value (PROTOCOL.md §12a). The optimistic
      * overlay is a render concern (INV-10) and stays out, so this reads confirmed progress. A
      * cleared cell keeps its `by` with `v=null` and does NOT count, mirroring the server's

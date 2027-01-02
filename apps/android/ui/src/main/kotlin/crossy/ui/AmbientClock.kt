@@ -60,5 +60,11 @@ object AmbientClock {
             ),
         )
 
+    /** A room's time: once it is solved, the time it was solved in, [solvedSeconds], whose long breaks are left
+     *  out (DESIGN.md D29), as the card and the replay have it. Until the room has said that, and for a room that
+     *  ended unsolved, the time from the first letter to now or to the end. */
+    fun display(solvedSeconds: Int?, firstFillAt: String?, freezeAt: String?, nowMillis: Long): String =
+        solvedSeconds?.let(::display) ?: display(firstFillAt, freezeAt, nowMillis)
+
     private fun pad(value: Int): String = if (value < 10) "0$value" else "$value"
 }

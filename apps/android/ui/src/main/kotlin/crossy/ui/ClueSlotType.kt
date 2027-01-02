@@ -83,6 +83,23 @@ object ClueSlotType {
                 else Step(scale.step, 3, linesAtSmall > 3)
         }
 
+    /** The lines the slot may take while it is the list's header. */
+    private const val OPEN_LINES = 4
+
+    /** The air over and under the header's lines. */
+    const val OPEN_PADDING: Float = 12f
+
+    /** The step of a clue shown in full, as the list's header: up to four lines at the clue size, then four at
+     *  the step size, and only past those does the tail fade. The same on every device class, since the header may
+     *  grow where the slot may not. */
+    fun openStep(scale: SlotTypeScale, linesAtRegular: Int, linesAtSmall: Int): Step =
+        if (linesAtRegular <= OPEN_LINES) Step(scale.clue, OPEN_LINES, false)
+        else Step(scale.step, OPEN_LINES, linesAtSmall > OPEN_LINES)
+
+    /** The header's height: the slot's own while the clue fits it. It grows downward alone. */
+    fun openHeight(slotHeight: Float, lineHeight: Float, lines: Int): Float =
+        max(slotHeight, lineHeight * max(1, lines) + OPEN_PADDING * 2)
+
     /** The lines the slot shows for a clue at its step: the measured count at the step's size, capped
      *  by the step's limit. */
     fun shownLines(step: Step, scale: SlotTypeScale, linesAtRegular: Int, linesAtSmall: Int): Int {
