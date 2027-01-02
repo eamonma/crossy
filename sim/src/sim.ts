@@ -181,6 +181,8 @@ export interface SimOptions {
   readonly persistence?: GamePersistence;
   /** The game id the actor passes to persistence; must match the seeded DB row (crash test). */
   readonly gameId?: string;
+  /** What its clients' command ids begin with, which two sims of one game must not share. */
+  readonly commandPrefix?: string;
 }
 
 /** A stable, deterministic userId for client `i` (a valid-looking uuid for the DB path). */
@@ -234,9 +236,9 @@ function puzzleSnapshot(puzzle: SimPuzzle): PuzzleSnapshot {
  * read the assertions helpers.
  */
 export class Sim {
-  /** The live server actor. Replaced by `rehydrate` when the crash property restarts it. */
+  /** The live server actor, and its port. Replaced by `rehydrate` when a crash property restarts it. */
   actor: GameActor;
-  readonly persistence: GamePersistence;
+  persistence: GamePersistence;
   readonly clients: SimClient[] = [];
   /** Everything the actor broadcast, in order: the authoritative sequenced stream. */
   readonly serverLog: ServerMessage[] = [];
@@ -290,7 +292,8 @@ export class Sim {
           transport: {
             send: (message) => this.onClientSend(client, message),
           },
-          newCommandId: () => `c${index}-${this.idCounter++}`,
+          newCommandId: () =>
+            `${options.commandPrefix ?? ""}c${index}-${this.idCounter++}`,
         }),
         connection: {
           userId,
@@ -339,11 +342,12 @@ export class Sim {
   /**
    * Model a hard crash and restart (INV-5, PROTOCOL.md section 7): drop the running actor,
    * stand up a fresh one from `hydrated` (the last flushed snapshot plus its log, read back
-   * from persistence), and drop every client's socket. `settle` then reconnects each client,
+   * from persistence) with a port of its own, and drop every client's socket. `settle` then reconnects each client,
    * which receives a welcome whose seq may be LOWER than what it already applied and MUST
    * roll back, re-sending pending commands still inside the window.
    */
-  rehydrate(hydrated: HydratedGame): void {
+  rehydrate(hydrated: HydratedGame, persistence: GamePersistence): void {
+    this.persistence = persistence;
     this.actor = new GameActor(
       this.gameId,
       hydrated,
