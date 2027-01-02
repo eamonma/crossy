@@ -114,6 +114,8 @@ fun PuzzlesScreen(
     places: Places? = null,
     // Adding puzzles from files.
     files: FilesOnPage? = null,
+    // To the Studio, for an account that has it. Null draws nothing.
+    onStudio: (() -> Unit)? = null,
 ) {
     val hasSlop = slop != null && slop.slop.hasRow
     val lastId = puzzles.lastOrNull()?.puzzleId
@@ -157,6 +159,7 @@ fun PuzzlesScreen(
                                 color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.weight(1f).pageTitle(places),
                             )
+                            if (onStudio != null) TextButton(onClick = onStudio) { Text(Copy.shell.nav.studio) }
                             // Android's deliberate extra: the screen where a new room is given a name.
                             TextButton(onClick = onCreate) { Text(Copy.shell.nav.newGame) }
                         }

@@ -160,6 +160,12 @@ class TestEditor(page: OpenPuzzle) : PuzzleEditor {
     val took = mutableListOf<StudioDocument>()
     override var steps: String? = "steps"
 
+    /** While this stands, something pressed is on its way. */
+    var pressing: CompletableDeferred<Unit>? = null
+    override suspend fun isQuiet() {
+        pressing?.await()
+    }
+
     init {
         page.editor = this
     }

@@ -247,6 +247,7 @@ class StudioPuzzle internal constructor(
         page.written()
     }
 
+    override suspend fun isQuiet() = desk.isQuiet()
     override fun took(document: StudioDocument) = desk.take(document)
     override val steps: String? get() = desk.steps
 

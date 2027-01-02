@@ -24,6 +24,12 @@ class BackNavigationTests {
     }
 
     @Test
+    fun `back from the Studio returns to the shell, or to the gate it was opened from with no network`() {
+        assertEquals(Screen.Shell, Screen.Studio().backDestination())
+        assertEquals(Screen.Arrival, Screen.Studio(from = Screen.Arrival).backDestination())
+    }
+
+    @Test
     fun `the shell home and the gates leave back to the system`() {
         assertNull(Screen.Shell.backDestination())
         assertNull(Screen.SignIn.backDestination())

@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,8 +18,10 @@ import crossy.ui.GridGround
 /** Where the Studio leads in the app. */
 class StudioWays(
     val onLeave: () -> Unit,
-    /** The account does not take this phone's sign-in. `puzzleId`: the puzzle to come back to. */
-    val onSignIn: (puzzleId: String?) -> Unit,
+    /** The account does not take this phone's sign-in. */
+    val onSignIn: () -> Unit,
+    /** The puzzle that is on screen now, to come back to. Null: the list is. */
+    val onPuzzle: (id: String?) -> Unit = {},
 )
 
 /** The Studio: the list of puzzles, and the one that is open over it. `home` outlives this screen. `at`: the puzzle to begin on. */
@@ -39,13 +42,14 @@ fun StudioScreen(home: StudioHome, ground: GridGround, ways: StudioWays, at: Str
     }
     BackHandler(onBack = ::back)
     val id = open
+    LaunchedEffect(id) { ways.onPuzzle(id) }
     // Each size of text here has its own line, and not the one of Material's body text.
     val words = LocalTextStyle.current.copy(lineHeight = TextUnit.Unspecified, letterSpacing = TextUnit.Unspecified)
     CompositionLocalProvider(LocalTextStyle provides words) {
         when {
-            id != null -> PuzzlePage(home, id, paint, onPuzzle = { open = it }, onSignIn = { ways.onSignIn(id) }, ::back)
+            id != null -> PuzzlePage(home, id, paint, onPuzzle = { open = it }, ways.onSignIn, ::back)
             isInDeleted -> RecentlyDeleted(home, paint, ::back)
-            else -> PuzzleList(home, paint, { open = it }, { isInDeleted = true }, { ways.onSignIn(null) }, ::back)
+            else -> PuzzleList(home, paint, { open = it }, { isInDeleted = true }, ways.onSignIn, ::back)
         }
     }
 }

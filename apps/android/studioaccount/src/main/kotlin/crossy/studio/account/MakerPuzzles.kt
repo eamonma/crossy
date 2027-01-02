@@ -560,6 +560,8 @@ private class UnopenedPuzzle(stored: StoredPuzzle, document: StudioDocument, pri
     var revision = stored.revision
         private set
 
+    override suspend fun quiet() = Unit
+
     override fun show(document: StudioDocument) {
         this.document = document
     }

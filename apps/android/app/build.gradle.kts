@@ -168,9 +168,11 @@ dependencies {
     implementation(project(":ui"))
     // The crews lab makes a puzzle up out of a pattern.
     debugImplementation(project(":slop"))
-    // The Studio's lab (StudioLabActivity), until there is a button for it. SQLite comes with the app, for its undo steps.
-    debugImplementation(project(":studioui"))
-    debugImplementation(libs.sqlite.bundled)
+    // The Studio. SQLite comes with the app and not from the phone, for its undo steps.
+    implementation(project(":studioui"))
+    implementation(libs.sqlite.bundled)
+    // The Studio's lab has an account that is not there.
+    debugImplementation(testFixtures(project(":studioaccount")))
     // The hands bench writes letters by nobody's hand.
     debugImplementation(project(":hand"))
     implementation(platform(libs.compose.bom))

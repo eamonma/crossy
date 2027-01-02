@@ -1,5 +1,6 @@
 package crossy.studio.ui
 
+import crossy.studio.StudioDocument
 import crossy.studio.account.NoAnswer
 import crossy.studio.account.SyncStatus
 import crossy.studio.account.Waits
@@ -7,8 +8,10 @@ import crossy.studio.desk.DeskPress
 import crossy.studio.desk.DeskStep
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -19,6 +22,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
 
 /** Who sees the Studio, what there is of it before and after a visit, and that a maker's work outlives all of it. */
@@ -34,6 +38,8 @@ class StudioDoorTests {
 
     /** The first row of the one puzzle the account has. */
     private val TestHome.inAccount: String? get() = server.puzzles.values.singleOrNull()?.document?.squares?.take(5)?.joinToString("") { it.fill ?: "." }
+    private val StudioDocument.letters: String get() = squares.joinToString("") { it.fill ?: "." }
+    private val StudioDocument.blocks get() = squares.filter { !it.isOpen }
     private suspend fun TestHome.sent(row: String) = wait("$row in the account") { inAccount == row }
     private suspend fun TestHome.isOver() = wait("the visit is over") { door.home == null }
 
@@ -215,6 +221,54 @@ class StudioDoorTests {
             there.until("it is back there") { it.kept.size == 1 && it.deleted.isEmpty() }
         }
         assertEquals("CATS.", home.openNow(puzzle.id).apply { until("the other's letter") { it.row == "CATS." } }.state.value.row)
+    }
+
+    /**
+     * Both type at once and hear of each other all the while, so that what one typed arrives in the middle of a press on the
+     * other. A black row keeps their words apart, and everything both typed is on both phones and in the account.
+     */
+    @Test
+    fun whatTwoPhonesTypeAtTheSameTimeIsAllThere_onBothAndInTheAccount_INVS6() = onHome(File(folder, "one")) {
+        val one = this
+        signIn("me")
+        val home = door.enter()
+        val puzzle = home.openNow(home.create(TestHome.MINI.copy(rows = 7, cols = 7)))
+        puzzle.go(DeskStep.FILL)
+        puzzle.pressed(DeskPress.draw(adding = true, (21..27).toList()))
+        wait("the black row is in the account") { server.puzzles.values.singleOrNull()?.document?.blocks?.size == 7 }
+        suspend fun StudioPuzzle.typeFrom(first: Int, letter: Char, mine: TestHome) {
+            for (i in 0 until 21) {
+                press(DeskPress.square(first + i))
+                press(DeskPress.key("$letter"))
+                if (i % 2 == 0) mine.door.home!!.isOnline()
+                delay(Random.nextLong(0, 12))
+            }
+        }
+        beside(File(folder, "two")) {
+            val two = this
+            server = one.server
+            signIn("me")
+            val there = door.enter()
+            there.until("it is listed") { it.kept.size == 1 }
+            val open = there.openNow(puzzle.id)
+            open.go(DeskStep.FILL)
+            coroutineScope {
+                launch { puzzle.typeFrom(0, 'A', one) }
+                launch { open.typeFrom(28, 'B', two) }
+            }
+            val all = "A".repeat(21) + ".".repeat(7) + "B".repeat(21)
+            fun StudioPuzzle.shown() = state.value.puzzle!!.letters.joinToString("") { it.ifEmpty { "." } }
+            try {
+                wait("all of it, everywhere") {
+                    home.isInFront(true)
+                    there.isInFront(true)
+                    delay(50)
+                    puzzle.shown() == all && open.shown() == all && server.puzzles.values.single().document.letters == all
+                }
+            } catch (e: AssertionError) {
+                throw AssertionError("one: ${puzzle.shown()}\ntwo: ${open.shown()}\naccount: ${server.puzzles.values.single().document.letters}", e)
+            }
+        }
     }
 
     @Test
