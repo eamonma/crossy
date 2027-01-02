@@ -486,6 +486,31 @@ palette:
       silhouette-block: "#070403" # oklch(0.112 0.009 44)
       silhouette-line: "#a29282" # oklch(0.670 0.030 67)
 
+# The stylesheets that are drawings, from src/, each with why. A drawing is a picture or a scene: its
+# colours are its paint and its measures are its own, so the checks on values leave it alone
+# ("Stylesheets", below). A page, a panel, a card or a control is never one.
+drawings:
+  art/drawn/drawn.css: A maker's pictures on the board, at the board's own scale.
+  art/ending/ending.css: The film a solved puzzle ends with, over the board.
+  crews/floor/floor.css: The crew's floor, a room of clay and light painted on a canvas.
+  endgame/titles/reveal.css: The titles on their stage, one picture at any size, in units of the stage.
+  party/tv/switchToast.css: The TV's one line, in the TV's units.
+  party/tv/tv.css: The TV, one picture read across a room, in shares of the screen.
+  print/print.css: The printed page, ink on paper, in millimetres and points.
+  slop/looks/camera/camera.css: A poster for the wait, the camera.
+  slop/looks/compute/compute.css: A poster for the wait, the machine room.
+  slop/looks/headline/headline.css: A poster for the wait, the front page.
+  slop/looks/kit/him.css: Slop himself, as the posters draw him.
+  slop/looks/kit/kit.css: The bursts and rays the posters share.
+  slop/looks/kit/metal.css: Letters cast in metal.
+  slop/looks/kit/news/news.css: The news ticker across the foot of the posters.
+  slop/looks/kit/numbers.css: The posters' big figures.
+  slop/looks/looks.css: Where a poster stands round the board, in the poster's measures.
+  slop/looks/pileup/pileup.css: A poster for the wait, the pile-up.
+  slop/poster/poster.css: The poster Slop is asked on, on a phone.
+  slop/poster/wide.css: The same poster, framed on a wide screen.
+  slop/snake/snake.css: The game of Snake in the waiting room.
+
 # Old names that still resolve. Do not use them in new code.
 deprecated:
   # shadcn/ui's variables, so its generated components stay untouched while the palette is
@@ -632,6 +657,28 @@ Moonlight board unchanged on top, its squares `#303640` at 1.72:1 off the black.
 
 All three keep ink, every gold, the functional hues and the player colours. No ground,
 panel, fill or paper passes oklch chroma 0.05.
+
+## A component or a stylesheet
+
+How a thing looks is said in its component, with the shared parts ("Components", below) and
+Tailwind's classes on the tokens. A stylesheet is for what those cannot say well:
+
+- arranging a page by its own width or state: grid areas, container queries, `:has()`;
+- motion, and a picture or a scene, which is a drawing;
+- paper.
+
+A stylesheet takes its colours, type, spaces, corners and weights from the tokens, by
+`var()`. A type size in CSS does not bring its line with it, as the class does: write both,
+`font-size: var(--text-ui)` and `line-height: var(--text-ui--line-height)`, or put
+`text-ui` on the element. It never draws a control, and never reaches into a shared part: a
+page may place a `Button`, and what the button looks like is a size or a variant in
+`components/ui/button.tsx`. A control of your own gets a class of its own, so nobody has to
+guess whether `.foot > button` is the shared one.
+
+A drawing keeps its own paint and measures, in a stylesheet of its own. It is one when it is
+on the `drawings` list in the front matter, with why. A feature's stylesheet with a picture
+in it is not a drawing: give the picture its own file. Even a drawing is held on controls
+and on the type scale, and CI says each new one aloud.
 
 ## Color roles
 
@@ -859,11 +906,26 @@ the type scale, and a stale `tokens.generated.css`. It reads its tokens, roles a
 from here and from the metadata, so a new token or a changed limit needs no change to
 the script.
 
-The type-scale rule reads the stylesheets too. It flags a px or rem size that is not a
-role: an arbitrary `text-[...]`, a `fontSize` in a style object (a bare number is px) and
-a `font-size` in CSS. em sizes pass, and so does an SVG's `fontSize` attribute, which is
-in its viewBox's units. It is off wherever ESLint's `shadcn/no-arbitrary-values` is off,
-which keeps the projector view (`ui/PartyView.tsx`) and the system components out.
+The type-scale rule flags a px or rem size that is not a role: an arbitrary `text-[...]`, a
+`fontSize` in a style object (a bare number is px) and a `font-size` in CSS. em sizes pass,
+and so does an SVG's `fontSize` attribute, which is in its viewBox's units. It is off
+wherever ESLint's `shadcn/no-arbitrary-values` is off, which keeps the projector view
+(`ui/PartyView.tsx`) and the system components out.
+
+Stylesheets are parsed and held to the same things (`scripts/ds-stylesheet.ts`):
+
+- `raw-color`, `primitive-for-role`, `unknown-token`, `deprecated-token`: as in a component,
+  and a colour by its name (`white`) too. A mask's colours are not colours.
+- `line-height`: a number where a type size has its own line, or a type size without one.
+  `1` passes, for a single glyph.
+- `font-weight`, `spacing`, `radius`: a number where there is a step. Up to 3px is a nudge
+  and passes, as do shares and sums (`calc()`).
+- `z-index`: 10 or more, which reaches over the page. Inside one box layers count from 1.
+- `focus-ring`: a ring written by hand, or `outline: none`.
+- `shared-part`: a rule that restyles a system component, by its `data-slot` or as a bare
+  `button` or `input`. Its place is the page's: margins, width, where it stands.
+
+Transitions are not checked: choreography keeps its own clocks ("Motion", above).
 
 - `pnpm ds:validate`: the whole of `src/`. On success it lowers its baseline.
 - `pnpm ds:validate --ci`: the same check in CI, after lint. It never writes.
@@ -895,9 +957,9 @@ and one more copy of a baselined mistake fails. Five rules keep them honest:
    it cannot run or passes its time limit. In CI a config that does not load, an
    ESLint crash or an unreadable baseline is a failure.
 
-There are three ways out, each written down where review will see it: an
+There are three ways out, each written down where review will see it: in a component an
 `eslint-disable` comment with its reason after `--`, a contract in the ESLint config,
-or growth with a stated reason. For the last, run `pnpm ds:validate --update` (or
+or, in a component or a stylesheet, growth with a stated reason. For the last, run `pnpm ds:validate --update` (or
 ESLint's `--suppress-rule`) and change the top-level `growthReason` string in
 `ds-baseline.json` to a new non-empty value saying why, such as the token or limit
 that made old code wrong. CI passes growth only then. Theme drift is never baselined.

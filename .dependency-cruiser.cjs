@@ -210,6 +210,35 @@ module.exports = {
       },
     },
     {
+      name: "puzzle-files-is-pure",
+      comment:
+        "packages/puzzle-files reads and writes puzzle files for the API and the Studio alike: itself, the " +
+        "engine's numbering and protocol's index only. No IO, clock or randomness. It knows neither a " +
+        "room's puzzle with its solution nor a maker's document. Test files may import more.",
+      severity: "error",
+      from: {
+        path: "^packages/puzzle-files/src",
+        pathNot: "\\.test\\.ts$",
+      },
+      to: {
+        pathNot:
+          "^(packages/(puzzle-files|protocol|engine)/src|@crossy/(engine|protocol)$)",
+      },
+    },
+    {
+      name: "puzzle-files-never-reach-a-solver",
+      comment:
+        "INV-6: a puzzle file holds its answers. The API's puzzle library reads one, and the Studio's formats " +
+        "read and write them for the maker. No screen a solver sees, and no other service, can open one.",
+      severity: "error",
+      from: {
+        path: "^(packages|apps)/",
+        pathNot:
+          "^(packages/(puzzle-files|studio-formats)/|apps/api/src/puzzles/)",
+      },
+      to: { path: "^(packages/puzzle-files/|@crossy/puzzle-files(/|$))" },
+    },
+    {
       name: "the-desk-is-plain",
       comment:
         "packages/studio-desk is an open puzzle being worked on, with no screen (design/studio/DESK.md). " +

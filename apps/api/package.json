@@ -16,6 +16,7 @@
     "@crossy/engine": "workspace:*",
     "@crossy/long-player": "workspace:*",
     "@crossy/protocol": "workspace:*",
+    "@crossy/puzzle-files": "workspace:*",
     "@crossy/share-card": "workspace:*",
     "@crossy/studio": "workspace:*",
     "@hono/node-server": "^1.13.0",
