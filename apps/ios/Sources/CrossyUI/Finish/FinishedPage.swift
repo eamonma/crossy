@@ -9,8 +9,8 @@
 // the room reads five, each for something of its own that the page cannot draw:
 //   `holdsRoom`. The bar takes no touch, as there, and neither does the way out of the app's own (RoomCeremonyHoldKey).
 //   `replay`. The time in the bar is the replay's clock.
-//   `rests`. The faces in the bar step back from the finished board, once there is nothing on it to step back from, and an
-//   ending that was asked for again goes with it.
+//   `rests`. The faces in the bar step back from the finished board, once there is nothing over it. `isBoardStill` is the
+//   half of that which an ending that was asked for again goes by.
 //   `isListOpen`. What is over the board is not stepped back from, nor called over.
 //   `bloomSaysNobody` and `hasBoard`. The room's own board blooms under the page and gives it its stickers; Android's page
 //   draws the bloom itself.
@@ -51,6 +51,7 @@ final class FinishedPage {
     // MARK: What the room reads
 
     var holdsRoom: Bool { said.hasCeremony }
+    var isBoardStill: Bool { said.isStill }
 
     /// The titles are still to be given, or are being given.
     func isGiving(_ opened: FinishedOpening) -> Bool {
