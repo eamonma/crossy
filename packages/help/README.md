@@ -96,7 +96,8 @@ get it green.
   of a vector file or a copy file change nothing.
 - **Opening.** `open: true` in `help/contents.yaml` is refused while an article is planned or a stand-in.
 
-- **Endings.** No sentence ends in "it".
+- **Endings.** No sentence trails off in "in it", "on it", "for it" and the like. A verb and "it" is plain
+  English. The pattern is the copy lint's (`ENDS_LOOSELY`).
 
 An article of more than 250 words for one reader, and words like "something", are mentioned and pass. The
 rest of `help/WRITING.md` is for a reader to judge.

@@ -285,31 +285,24 @@ describe("endings", () => {
     rules(smallHelp(changedArticle("rebus", "on a keyboard.", body)));
 
   it.each([
-    "on a keyboard to open it.",
-    "a key? You have it! Then type.",
-    "the key that has “a letter in it”.",
-  ])("ends-in-it: a sentence whose last word is it, as in: %s", (body) => {
+    "on a key with two letters on it.",
+    "the key that has “a word in it.” Then type.",
+    "the box for it: the one beside the square.",
+  ])("ends-in-it: a sentence that trails off, as in: %s", (body) => {
     expect(ending(body)).toEqual(["ends-in-it"]);
-  });
-
-  it("quotes the sentence alone", () => {
-    const help = smallHelp(
-      changedArticle("rebus", "on a keyboard.", "here. Then open it. Done."),
-    );
-    expect(only(help).message).toContain("“Then open it.”");
   });
 
   it("looks at headings, titles, the answer, a board and what is planned", () => {
     for (const [from, to] of [
-      ["In a puzzle you make", "How to undo it"],
+      ["In a puzzle you make", "What to do with it"],
       [
         "title: Put several letters in one square",
-        "title: Rebus and how to type it",
+        "title: A square and the letters in it",
       ],
-      ["then type.", "then type it."],
+      ["then type.", "then type in it."],
       [
         "on a keyboard.",
-        "here.\n\n```board\nshows: room\nrows: [AB, CD]\nsays: A room and who is in it\n```",
+        "here.\n\n```board\nshows: room\nrows: [AB, CD]\nsays: A room and the people in it\n```",
       ],
     ] as const)
       expect(rules(smallHelp(changedArticle("rebus", from, to)))).toEqual([
@@ -317,16 +310,16 @@ describe("endings", () => {
       ]);
     const planned = FILES.coverage.replace(
       "Write a guess in pencil",
-      "Use pencil and rub it out, or keep it",
+      "The pencil, and what to do with it",
     );
     expect(only(smallHelp({ coverage: planned })).where).toBe(
       "help/coverage.yaml",
     );
   });
 
-  it("lets it stand inside a sentence, and a word that only ends in those letters", () => {
+  it("lets a verb and it stand, and either of them inside a sentence", () => {
     expect(
-      ending("on it and wait. Then edit. Press {solve.rebus}: it's there."),
+      ending("to open it. Look in it and wait. HEART will replace it."),
     ).toEqual([]);
   });
 });

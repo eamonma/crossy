@@ -728,7 +728,7 @@ function startsAWord(text: string, term: string): boolean {
 }
 
 /** "A square with something in it." A verb and it, as in "We solved it.", is plain English and fine. */
-const ENDS_LOOSELY =
+export const ENDS_LOOSELY =
   /\b(in|on|for|with|to|from|about|of|at|into|under|over) it[.?…:]["”’)]*(\s|$)/i;
 
 /** The house rules (docs/design/copy-catalog.md, "Lint"), on literal text only. */

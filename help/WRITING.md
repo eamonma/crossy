@@ -12,7 +12,7 @@ Name one reader, their device and what just went wrong, before you write.
 4. Give the action first, then what happens, so that the reader knows the step worked.
 5. Steps are numbered only when there are three or more and the order matters. Otherwise write a sentence.
 6. Use a real example with real letters in place of a general statement.
-7. Explain a word once, in passing, where the reader needs the word. Do not start with the definition.
+7. Explain a word once, in passing, where the reader needs it. Do not start with the definition.
 8. When two devices differ, give each its own short paragraph and name the device first. Put the phone first.
 9. Choose the common case. Leave out limits, exceptions and second ways of doing a thing unless the reader will run into them.
 10. Say a thing once. No introduction that says what the page is about, and no summary at the end. Stop after the last useful fact.
@@ -21,7 +21,7 @@ Name one reader, their device and what just went wrong, before you write.
 13. Do not call anything easy, simple, quick or powerful, and do not say "just".
 14. Let sentences differ in length. Join two short ones when one explains the other.
 15. No headings on a page shorter than about 200 words, except to part one device from another.
-16. Use the exact word. Look for the verb or noun that says what you mean, and never end a sentence with "it". "Check puzzle stays off until every square has something in it" is "Check puzzle turns on when the board is full".
+16. Use the exact word: "the board is full", not "every square has something in it".
 
 ## The model
 
@@ -33,7 +33,7 @@ Name one reader, their device and what just went wrong, before you write.
 >
 > On a phone or tablet:
 >
-> 1. Tap the last square. If a letter is already there, HEART takes its place.
+> 1. Tap the last square. If a letter is already there, HEART will replace it.
 > 2. Tap **REBUS**, at the left end of the bottom row of letter keys. A small box opens beside the square.
 > 3. Type HEART.
 > 4. Tap the check mark, which is now where **REBUS** was. HEART goes into the square and the cursor moves on.

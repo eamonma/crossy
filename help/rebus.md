@@ -37,7 +37,7 @@ done: HEART is in one square. The word going down is HEARTBEAT.
 
 platform: ios, android
 
-1. Tap the last square. If a letter is already there, HEART takes its place.
+1. Tap the last square. If a letter is already there, HEART will replace it.
 2. Tap {solve.rebus.legend}, at the left end of the bottom row of letter keys. A small box opens beside the
    square.
 3. Type HEART.
