@@ -216,6 +216,23 @@ class RoomCallTests {
         }
     }
 
+    /** The way back has a line of its own under them where one line is not enough. */
+    @Test
+    @Config(qualifiers = "w360dp-h640dp-mdpi")
+    fun theWayBackLeavesWhoIsHereWhole_F11_F12() {
+        for ((scale, name) in listOf(1f to "Leon", 1f to "Wilhelmina Fitzwilliam-Oyelaran", 2f to "Leon", 2f to "Wilhelmina Fitzwilliam-Oyelaran")) {
+            RuntimeEnvironment.setFontScale(scale)
+            this.name = name
+            room(size = 15)
+            call(cell = 15 * 14)
+            act(compose.onNode(hasContentDescription(Copy.room.flare.goTo(label = "29 Across"))))
+            step(300)
+            for (words in listOf(Copy.room.flare.here(names = name, count = 1), "29A", Copy.room.flare.back(label = "1 Across"))) assertWhole(words)
+            act(back())
+            assertEquals("$scale, $name", gridCursorDescription(row = 1, column = 1, letter = null, isAcross = true), board().fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+        }
+    }
+
     // MARK: The board and its camera
 
     @Test
@@ -438,9 +455,10 @@ class RoomCallTests {
 
     private fun here() = text(Copy.room.flare.here(names = "Leon", count = 1))
 
-    /** Every letter of it can be read, and the line has nothing else there. */
+    /** Every letter of it can be read, in the line, which is over all else that says the same. */
     private fun assertWhole(words: String) {
-        val node = compose.onNode(hasText(words), useUnmergedTree = true)
+        val said = compose.onAllNodes(hasText(words), useUnmergedTree = true)
+        val node = said[said.fetchSemanticsNodes().withIndex().minBy { it.value.boundsInRoot.top }.index]
         val laid = mutableListOf<TextLayoutResult>()
         compose.runOnIdle { node.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(laid) }
         val text = laid.single()
@@ -448,6 +466,7 @@ class RoomCallTests {
         assertTrue("$words is taller than it has", text.multiParagraph.height <= text.size.height + 1)
         assertTrue("$words is wider than it has", (0 until text.lineCount).all { text.getLineRight(it) <= text.size.width + 1 })
         val (seen, all) = node.fetchSemanticsNode().boundsInRoot to node.getUnclippedBoundsInRoot()
+        assertTrue("$words is in the room's bar", seen.top < board().fetchSemanticsNode().boundsInRoot.top)
         assertEquals("$words is clipped", all.right.value - all.left.value, seen.width, 1f)
         assertEquals("$words is clipped", all.bottom.value - all.top.value, seen.height, 1f)
     }
