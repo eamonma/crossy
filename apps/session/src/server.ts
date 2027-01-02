@@ -123,6 +123,8 @@ import { readAskToTell, tellAsk } from "./push/ask";
 import type { PhoneSenders } from "./push/phones";
 import { ActorRegistry } from "./registry";
 import type { HoldOptions } from "./registry";
+import { SAVES_AT_ONCE, STOP_WAITS_MS, severalAtOnce } from "./stop";
+import type { StopReport } from "./stop";
 import type { RoomMembers } from "./repo";
 import {
   gameExists,
@@ -290,6 +292,8 @@ export interface SessionServerConfig {
   readonly seatRereadIntervalMs?: number;
   /** How a game that another process has is waited for (registry.ts); tests shorten it. */
   readonly holdOptions?: HoldOptions;
+  /** How long a stop waits for its rooms, and then for the rest (stop.ts); tests shorten both. */
+  readonly stopWaitsMs?: { readonly rooms: number; readonly rest: number };
   /** The longest an abandon waits for one; defaults to ABANDON_WAIT_MS. Tests inject a small value. */
   readonly abandonWaitMs?: number;
 }
@@ -300,9 +304,10 @@ export interface SessionServer {
   readonly url: string;
   /**
    * Graceful shutdown (SIGTERM, INV-5): stop accepting connections, flush every live
-   * actor and close its sockets with 1001. Resolves once everything is durable.
+   * actor and close its sockets with 1001. Resolves once everything is durable, or its time is up, with what
+   * became of the rooms.
    */
-  drain(): Promise<void>;
+  drain(): Promise<StopReport>;
   /**
    * Leave every game to whichever process wants it, and save nothing: for a process that is ending on a fault,
    * so that its rooms open again at once. Nothing this process has can be saved after it. It takes a second at
@@ -568,7 +573,8 @@ export function createSessionServer(
     await within(ABANDON_GAMES_WAIT_MS, holds.end());
   }
 
-  async function drain(): Promise<void> {
+  async function drain(): Promise<StopReport> {
+    const waits = config.stopWaitsMs ?? STOP_WAITS_MS;
     draining = true;
     registry.stopTaking();
     clearInterval(sweepTimer);
@@ -577,24 +583,47 @@ export function createSessionServer(
     // Stop the listeners from accepting new sockets; existing ones stay up for the flush.
     httpServer.close();
     internalHttpServer?.close();
+
+    // Every room's letters first, and each game given back as its room is down.
     const actors = await registry.liveActors();
-    for (const actor of actors) {
+    let saved = 0;
+    let givenBack = 0;
+    let isTimeUp = false;
+    const save = async (actor: GameActor): Promise<void> => {
       try {
         await actor.retire();
+        saved += 1;
       } catch (error) {
         // One actor's flush fault must not abort draining the rest. Logged, because letters are lost
         // here, and because a deploy is when another process can have saved the game (INV-7).
         console.error(`drain flush fault for game ${actor.gameId}:`, error);
       }
-    }
-    // Every room's letters are down. Now end the stays of everyone whose socket is not closed yet (D41),
-    // close those who never came in to a room, and wait for the writes only then.
-    const stays = actors.map((actor) => actor.endStays());
+      if (await actor.giveBack()) givenBack += 1;
+    };
+    await within(
+      waits.rooms,
+      severalAtOnce(actors, SAVES_AT_ONCE, save, () => !isTimeUp),
+    );
+    isTimeUp = true;
+    const report = { saved, failed: actors.length - saved, givenBack };
+
+    // Now what may be lost: the reactions, the stays of everyone whose socket is not closed yet (D41), and
+    // the goodbye of an app that is asleep, which would be waited for as long as the whole stop may take.
     for (const client of wss.clients)
       client.close(COME_BACK_CLOSE_CODE, "server shutdown");
-    await new Promise<void>((resolve) => wss.close(() => resolve()));
-    await Promise.all(stays);
-    await holds.end();
+    await within(
+      waits.rest,
+      Promise.all([
+        ...actors.flatMap((actor) => [
+          actor.drainReactions(),
+          actor.endStays(),
+        ]),
+        new Promise<void>((resolve) => wss.close(() => resolve())),
+        holds.end(),
+      ]),
+    );
+    for (const client of wss.clients) client.terminate();
+    return report;
   }
 
   // Bind the private internal listener (if any) before resolving, so a caller that reads

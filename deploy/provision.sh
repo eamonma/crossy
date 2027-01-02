@@ -150,7 +150,9 @@ run railway variables -s api --skip-deploys \
   --set "INTERNAL_BEARER_TOKEN=$INTERNAL_BEARER_TOKEN"
 
 # session: public WS on PORT, private /internal on INTERNAL_PORT, bind 0.0.0.0 for the
-# private network. Same INTERNAL_BEARER_TOKEN as api.
+# private network. Same INTERNAL_BEARER_TOKEN as api. RAILWAY_DEPLOYMENT_DRAINING_SECONDS is how long
+# Railway waits between telling an old process to stop and killing it, and it waits 0 unless told: a stop
+# that saves every open room takes up to 27 (apps/session/src/stop.ts, whose test reads this number).
 note "Set session variables"
 run railway variables -s session --skip-deploys \
   --set "PORT=$SESSION_PORT" \
@@ -158,6 +160,7 @@ run railway variables -s session --skip-deploys \
   --set "HOST=0.0.0.0" \
   --set "SUPABASE_ISSUER=$SUPABASE_ISSUER" \
   --set "DATABASE_URL=$DATABASE_URL_SESSION" \
+  --set "RAILWAY_DEPLOYMENT_DRAINING_SECONDS=30" \
   --set "INTERNAL_BEARER_TOKEN=$INTERNAL_BEARER_TOKEN"
 
 # web: static client. It needs nothing but its listen port (client reads api/game/token

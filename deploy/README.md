@@ -68,20 +68,30 @@ Supabase project exists (a placeholder is written until then).
 
 ### session
 
-| Variable                | Secret | Supabase-gated | Value / meaning                                                                                                                                              |
-| ----------------------- | ------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `PORT`                  | no     | no             | `8081`. Public WS + health; the session domain targets it.                                                                                                   |
-| `INTERNAL_PORT`         | no     | no             | `8082`. Private `/internal` listener; no public domain.                                                                                                      |
-| `HOST`                  | no     | no             | `0.0.0.0`. Bind all interfaces for the private network.                                                                                                      |
-| `SUPABASE_ISSUER`       | no     | yes            | Same issuer as api.                                                                                                                                          |
-| `DATABASE_URL`          | yes    | yes            | `crossy_session` role, pooled connection.                                                                                                                    |
-| `INTERNAL_BEARER_TOKEN` | yes    | no             | Same value as api. Constant-time checked; fails closed (503) if unset.                                                                                       |
-| `POSTHOG_TOKEN`         | yes    | no             | PostHog project API key for product analytics (`room_joined`, `solve_completed`, `room_abandoned`). Unset selects a noop; posthog-node is never constructed. |
-| `POSTHOG_HOST`          | no     | no             | PostHog ingestion host; unset defaults to `https://us.i.posthog.com`.                                                                                        |
-| `WEB_PUSH_PUBLIC_KEY`   | no     | no             | The public half of the key pair browsers are sent notifications by, base64url. The website is given the same. One pair for each environment.                 |
-| `WEB_PUSH_PRIVATE_KEY`  | yes    | no             | Its private half, base64url. Losing it ends every browser's subscription. With any of the three unset nothing is sent to browsers.                           |
-| `WEB_PUSH_CONTACT`      | no     | no             | `mailto:` or `https:`, by which a browser's maker can reach us.                                                                                              |
-| `WEB_ORIGIN`            | no     | no             | Where a browser's notification leads. Defaults to `https://crossy.party`, so set it only elsewhere.                                                          |
+| Variable                              | Secret | Supabase-gated | Value / meaning                                                                                                                                              |
+| ------------------------------------- | ------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PORT`                                | no     | no             | `8081`. Public WS + health; the session domain targets it.                                                                                                   |
+| `INTERNAL_PORT`                       | no     | no             | `8082`. Private `/internal` listener; no public domain.                                                                                                      |
+| `HOST`                                | no     | no             | `0.0.0.0`. Bind all interfaces for the private network.                                                                                                      |
+| `RAILWAY_DEPLOYMENT_DRAINING_SECONDS` | no     | no             | `30`. Seconds between telling an old process to stop and killing it. Unset is 0: see below.                                                                  |
+| `SUPABASE_ISSUER`                     | no     | yes            | Same issuer as api.                                                                                                                                          |
+| `DATABASE_URL`                        | yes    | yes            | `crossy_session` role, pooled connection.                                                                                                                    |
+| `INTERNAL_BEARER_TOKEN`               | yes    | no             | Same value as api. Constant-time checked; fails closed (503) if unset.                                                                                       |
+| `POSTHOG_TOKEN`                       | yes    | no             | PostHog project API key for product analytics (`room_joined`, `solve_completed`, `room_abandoned`). Unset selects a noop; posthog-node is never constructed. |
+| `POSTHOG_HOST`                        | no     | no             | PostHog ingestion host; unset defaults to `https://us.i.posthog.com`.                                                                                        |
+| `WEB_PUSH_PUBLIC_KEY`                 | no     | no             | The public half of the key pair browsers are sent notifications by, base64url. The website is given the same. One pair for each environment.                 |
+| `WEB_PUSH_PRIVATE_KEY`                | yes    | no             | Its private half, base64url. Losing it ends every browser's subscription. With any of the three unset nothing is sent to browsers.                           |
+| `WEB_PUSH_CONTACT`                    | no     | no             | `mailto:` or `https:`, by which a browser's maker can reach us.                                                                                              |
+| `WEB_ORIGIN`                          | no     | no             | Where a browser's notification leads. Defaults to `https://crossy.party`, so set it only elsewhere.                                                          |
+
+**How long a stop may take.** When a deploy replaces the session, Railway tells the old process to stop and kills
+it `RAILWAY_DEPLOYMENT_DRAINING_SECONDS` later. Railway's default is 0
+([its docs](https://docs.railway.com/reference/variables)), so without the setting the kill races the last save:
+letters can be lost, and a room that was not given back stays shut for 15 seconds (DESIGN.md section 9). Set
+it to 30. A stop waits 27 seconds at most, whatever does not answer, and the rooms come first
+(`apps/session/src/stop.ts`). The last line of every stop is
+`session stopped: saved=… failed=… givenBack=… ms=…`. A deploy whose log does not have it was cut short. The new
+process says `another process had game=… waitedMs=… gotIn=…` for each game that somebody had to wait for.
 
 ### web
 

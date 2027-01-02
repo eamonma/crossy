@@ -253,6 +253,82 @@ describe("INV-7: somebody who comes in while another process has the game", () =
   });
 });
 
+describe("a stop has an end, and says how it went", () => {
+  it("INV-5: saves several rooms at once, so that one that waits holds up no other, and counts them", async () => {
+    const [old, next] = [await start(), await start()];
+    const rooms = [await h.room(), await h.room(), await h.room()];
+    // The first has a stored row, which can be held.
+    await h.admin.query(
+      `insert into game_state (game_id, board) values ($1, '{"cells":[]}')`,
+      [rooms[0]],
+    );
+    for (const gameId of rooms)
+      await types(await h.comeIn(old, gameId, ana), "A");
+    const { stopped } = await h.whileHeld(rooms[0]!, async () => {
+      const stopped = old.drain();
+      for (const gameId of rooms.slice(1))
+        expect((await h.comeIn(next, gameId, bo)).letters[0]).toBe("A");
+      return { stopped };
+    });
+    expect(await stopped).toEqual({ saved: 3, failed: 0, givenBack: 3 });
+  });
+
+  it("is over in time when the database no longer answers, and the rooms are counted as failed", async () => {
+    vi.spyOn(console, "error").mockReturnValue(undefined);
+    let isSilent = false;
+    const never = () => new Promise(() => undefined);
+    const pool = new Proxy(h.pool, {
+      get: (target, key) => {
+        if (isSilent && (key === "query" || key === "connect")) return never;
+        const value = Reflect.get(target, key) as unknown;
+        return typeof value === "function"
+          ? (value.bind(target) as unknown)
+          : value;
+      },
+    });
+    const server = await start({ pool, stopWaitsMs: { rooms: 50, rest: 50 } });
+    const socket = await h.comeIn(server, await h.room(), ana);
+    await types(socket, "A");
+    isSilent = true;
+    expect(await server.drain()).toEqual({ saved: 0, failed: 1, givenBack: 0 });
+    await socket.closed();
+  });
+
+  it("does not wait for the goodbye of an app that is asleep", async () => {
+    const server = await start({ stopWaitsMs: { rooms: 5_000, rest: 50 } });
+    const gameId = await h.room();
+    const asleep = await h.comeIn(server, gameId, ana);
+    await types(asleep, "A");
+    asleep.sleep();
+    expect(await server.drain()).toEqual({ saved: 1, failed: 0, givenBack: 1 });
+    expect((await h.kept(gameId)).letters[0]).toBe("A");
+  });
+
+  it("says that somebody waited for a game, for how long, and whether they got in", async () => {
+    const logged = vi.spyOn(console, "log").mockReturnValue(undefined);
+    const lines = () =>
+      logged.mock.calls.map(String).filter((line) => line.includes("waitedMs"));
+    const gameId = await h.room();
+    const [old, next] = [await start(), await start()];
+    const short = await start({ holdOptions: { waitMs: 30, askEveryMs: 10 } });
+    await h.comeIn(old, gameId, ana);
+    await (await ask(short, gameId, await h.hello(bo))).closed();
+    expect(lines()).toEqual([
+      expect.stringMatching(
+        new RegExp(`^session: .*game=${gameId} waitedMs=\\d+ gotIn=false$`),
+      ),
+    ]);
+
+    const waiting = await ask(next, gameId, await h.hello(bo));
+    await old.drain();
+    await welcomed(waiting);
+    expect(lines()[1]).toMatch(/waitedMs=\d+ gotIn=true$/);
+    // Nobody waited for a game that no process had.
+    await h.comeIn(next, await h.room(), ana);
+    expect(lines()).toHaveLength(2);
+  });
+});
+
 describe("the API's calls, while another process has the game", () => {
   /** A room that the old server has, with a letter typed and not saved, and the server that is asked. */
   async function overlap(more: Partial<SessionServerConfig> = {}) {

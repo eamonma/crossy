@@ -159,6 +159,10 @@ Structured lines carry ids, codes, and counts only, never cell values (INV-6):
 - Every socket close emits one line: gameId, userId (or `pre-handshake`), the close code,
   `socketAgeMs`, `livenessFired`, and `wasLast` (whether the close emptied the actor). A
   distinct line marks a liveness-timer reap (`server.ts`).
+- A stop ends with one line, `session stopped: saved= failed= givenBack= ms=`, in counts and a time
+  (`stop.ts`). A log without it is of a stop that was cut short.
+- A game that another process still had is one line once the wait for it is over, with `waitedMs` and
+  `gotIn` (`registry.ts`).
 - The inline submit path catches flush rejections: the buffer is retained and the actor and
   socket stay up, because one process hosts many games and a Postgres fault on one must
   never fault the process. A save refused because another process has the game is logged in

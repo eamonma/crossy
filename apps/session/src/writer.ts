@@ -583,10 +583,10 @@ export interface GamePersistence {
    */
   writeStays?(gameId: string, stays: readonly Stay[]): Promise<void>;
   /**
-   * Give the game back once nothing more will be saved (holds.ts). It does not reject. Optional, so a port
-   * whose game nobody took has nothing to give.
+   * Give the game back once nothing more will be saved, and say whether it was given (holds.ts). It does not
+   * reject. Optional, so a port whose game nobody took has nothing to give.
    */
-  giveBack?(gameId: string): Promise<void>;
+  giveBack?(gameId: string): Promise<boolean>;
 }
 
 /** Bind the persistence port to a `pg` Pool (the crossy_session-role connection, §9), for one actor. */

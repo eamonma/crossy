@@ -11,6 +11,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { LiveActivityContentState } from "@crossy/protocol";
 import { LIVE_ACTIVITY_MAX_PUCKS, colorForUser } from "@crossy/protocol";
 import type { MemberRow } from "../repo";
+import { STOP_WAITS_MS } from "../stop";
 import { ROSTER_DARK_GROUND } from "./roster";
 import type { Pool } from "pg";
 import type { AlertResult, ApnsAdapter, ApnsRequest, ApnsResult } from "./apns";
@@ -18,7 +19,6 @@ import type { DataMessage } from "./fcm";
 import {
   BUNDLE_ID,
   LiveActivityPushEmitter,
-  STOP_WAIT_MS,
   buildContentState,
   buildEnvelope,
   createInertEmitter,
@@ -830,7 +830,7 @@ describe("§12a emitter: stopping, before the pool it reads from is ended", () =
       emitter.onPresence("g1", facts());
       const stopped = vi.fn();
       void emitter.stop().then(stopped);
-      await vi.advanceTimersByTimeAsync(STOP_WAIT_MS - 1);
+      await vi.advanceTimersByTimeAsync(STOP_WAITS_MS.sending - 1);
       expect(stopped).not.toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(1);
       expect(stopped).toHaveBeenCalled();

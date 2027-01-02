@@ -95,6 +95,8 @@ export async function socketOn(server: SessionServer, gameId: string) {
   return {
     send: (message: ClientMessage) => socket.send(JSON.stringify(message)),
     close: () => socket.close(),
+    /** Read nothing from now on, the server's goodbye included, as an app that is asleep. */
+    sleep: () => socket.pause(),
     got: (type: ServerMessage["type"]) =>
       frames.filter((frame) => frame.type === type),
     closed: () => vi.waitFor(() => expect(closedWith).not.toBeNull()),

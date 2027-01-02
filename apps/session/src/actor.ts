@@ -1593,30 +1593,31 @@ export class GameActor {
   }
 
   /**
-   * Drain as the server stops (SIGTERM), and let everybody go in the same turn of the mailbox. The server
-   * has other rooms to save after this one, and no letter may be taken in the meantime that nothing would
-   * save (INV-5). If the flush fails they are let go too: the process is about to end.
+   * The last flush as the server stops (SIGTERM), and everybody let go in the same turn of the mailbox. The
+   * server has other rooms to save after this one, and no letter may be taken in the meantime that nothing
+   * would save (INV-5). If the flush fails they are let go too: the process is about to end. The rest of
+   * the room comes after every other room's letters (`giveBack`, `drainReactions`, `endStays`).
    */
-  async retire(): Promise<void> {
-    await this.mailbox
-      .post(async () => {
-        try {
-          await this.doFlush();
-        } finally {
-          this.letGo("server shutdown");
-        }
-      })
-      .finally(() => this.giveBack());
-    await this.drainReactions();
+  retire(): Promise<void> {
+    return this.mailbox.post(async () => {
+      try {
+        await this.doFlush();
+      } finally {
+        this.letGo("server shutdown");
+      }
+    });
   }
 
-  /** Let another process have the game, now that this is no longer its actor and has saved what it could. */
-  async giveBack(): Promise<void> {
-    await this.persistence.giveBack?.(this.gameId);
+  /**
+   * Let another process have the game, now that this is no longer its actor and has saved what it could. Says
+   * whether it was still this actor's to give.
+   */
+  async giveBack(): Promise<boolean> {
+    return (await this.persistence.giveBack?.(this.gameId)) ?? false;
   }
 
   /** The reaction lane drains after the letters, with every record still open (D34). */
-  private async drainReactions(): Promise<void> {
+  async drainReactions(): Promise<void> {
     if (this.reactionTimer !== null) {
       clearTimeout(this.reactionTimer);
       this.reactionTimer = null;

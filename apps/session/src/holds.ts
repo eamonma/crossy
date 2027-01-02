@@ -121,20 +121,22 @@ export class GameHolds {
 }
 
 /**
- * Give a game back once its last save is done. It never rejects: a game that could not be given back stays shut
- * to other processes until this one ends, and can be opened again here.
+ * Give a game back once its last save is done, and say whether it was this actor's to give. It never rejects: a
+ * game that could not be given back stays shut to other processes until this one ends, and can be opened again
+ * here.
  */
-export function giveBack(
+export async function giveBack(
   pool: Pool,
   gameId: string,
   actorId: string,
-): Promise<void> {
-  return logged(`giving back game ${gameId}`, () =>
+): Promise<boolean> {
+  const given = await logged(`giving back game ${gameId}`, () =>
     pool.query(
       "delete from game_holders where game_id = $1 and actor_id = $2",
       [gameId, actorId],
     ),
   );
+  return given?.rowCount === 1;
 }
 
 /**
@@ -153,14 +155,16 @@ export async function isStillHeld(
   return rowCount === 1;
 }
 
-async function logged(
+/** Do this, and log a fault in place of it. */
+async function logged<T>(
   what: string,
-  act: () => Promise<unknown>,
-): Promise<void> {
+  act: () => Promise<T>,
+): Promise<T | undefined> {
   try {
-    await act();
+    return await act();
   } catch (error) {
     if (!isBeforeTables(error)) console.error(`${what} failed:`, error);
+    return undefined;
   }
 }
 

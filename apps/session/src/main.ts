@@ -28,6 +28,8 @@ import type { ActivityPushEmitter } from "./push/emitter";
 import { fcmFrom } from "./push/fcm";
 import { webPushFrom } from "./push/webpush";
 import { createSessionServer } from "./server";
+import { STOP_WAITS_MS, stopLine } from "./stop";
+import { within } from "./within";
 
 // The JWK Set shape the auth port expects, named without importing `jose` (a service never
 // imports `jose`; only the auth package does).
@@ -154,15 +156,19 @@ async function main(): Promise<void> {
     if (shuttingDown) return;
     shuttingDown = true;
     console.log(`${signal} received: draining`);
+    const began = Date.now();
     void (async () => {
       try {
-        await server.drain();
-        await pushEmitter.stop();
+        const report = await server.drain();
         authPort.stop();
         // Flush the buffered analytics queue before the process exits; without this the
         // tail of captured events is dropped (the SDK buffers in memory).
-        await analytics.shutdown();
-        await pool.end();
+        await Promise.all([
+          pushEmitter.stop(),
+          within(STOP_WAITS_MS.sending, analytics.shutdown()),
+        ]);
+        await within(STOP_WAITS_MS.pool, pool.end());
+        console.log(stopLine(report, Date.now() - began));
       } finally {
         process.exit(0);
       }
