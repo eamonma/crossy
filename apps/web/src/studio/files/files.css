@@ -51,6 +51,30 @@
   line-height: var(--text-caption--line-height);
 }
 
+/* While a file is dragged over the page. */
+.sf-drop {
+  position: fixed;
+  inset: var(--spacing-3);
+  z-index: var(--z-dropdown);
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--color-focus-ring);
+  border-radius: var(--radius-5);
+  background: color-mix(in srgb, var(--color-panel) 88%, transparent);
+  pointer-events: none;
+}
+.sf-drop > p {
+  margin: 0;
+  padding: var(--spacing-3) var(--spacing-5);
+  border-radius: var(--radius-4);
+  background: var(--color-panel);
+  color: var(--color-text);
+  font-size: var(--text-lead);
+  line-height: var(--text-lead--line-height);
+  font-weight: var(--font-weight-semibold);
+  text-align: center;
+}
+
 .sf-news {
   display: flex;
   flex-direction: column;

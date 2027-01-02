@@ -55,6 +55,7 @@ export function StartPage({
   onBack,
   onCreate,
   onAnotherSize,
+  onOpenFile,
   error,
   children,
 }: {
@@ -65,6 +66,8 @@ export function StartPage({
   onCreate: (size: NamedSize, word: string) => Promise<void>;
   /** Every size and symmetry, with the word that is typed. */
   onAnotherSize: (word: string) => void;
+  /** A puzzle that is in a file already. */
+  onOpenFile: () => void;
   /** Why the puzzle was not made. */
   error: string | null;
   /** Under the buttons. */
@@ -169,7 +172,7 @@ export function StartPage({
             />
           ))}
         </fieldset>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-x-1 gap-y-2">
           <Button type="submit" size="lg" disabled={long || making}>
             {words.submit}
           </Button>
@@ -180,6 +183,9 @@ export function StartPage({
             onClick={() => onAnotherSize(word.trim())}
           >
             {words.custom}
+          </Button>
+          <Button type="button" size="lg" variant="ghost" onClick={onOpenFile}>
+            {Copy.studioFiles.opening.show}
           </Button>
         </div>
         {error !== null && <ErrorLine role="alert">{error}</ErrorLine>}

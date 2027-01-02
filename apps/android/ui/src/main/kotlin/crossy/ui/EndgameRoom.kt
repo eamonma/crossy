@@ -103,6 +103,8 @@ import crossy.store.endgame.RoomOpening
 import crossy.store.endgame.Reveal
 import androidx.compose.ui.platform.LocalDensity
 import crossy.ui.copy.Copy
+import crossy.ui.ending.EndingLayer
+import crossy.ui.ending.PuzzleEnding
 import crossy.ui.personalities.PersonalitiesRoom
 import crossy.ui.personalities.PersonalitiesStaging
 import crossy.ui.personalities.PersonalityLight
@@ -204,6 +206,8 @@ fun EndgameRoom(
     personalities: PersonalitiesStaging? = null,
     // Where the chosen speed is remembered on the device (section 2.6).
     speedMemory: EndgameSpeedMemory = EndgameSpeedMemory.NONE,
+    /** What the puzzle ends with (ending/): over all of this until the finish begins, and again when somebody asks. */
+    ending: PuzzleEnding? = null,
 ) {
     var follower by remember(puzzle) { mutableStateOf<RoomFollower?>(null) }
     // The speed control's choice (section 2.6): the device's remembered step, 1x until changed. The
@@ -272,6 +276,10 @@ fun EndgameRoom(
     val plainPeople = remember(people) { people.plain() }
     val bayPeople = if (Reveal.plainPage(reveal.scene, reveal.over)) plainPeople else people
 
+    // A replay of the ending is over the finished board at rest, and over once that is not what the board shows.
+    var boardRests by remember(puzzle) { mutableStateOf(true) }
+    LaunchedEffect(boardRests) { if (!boardRests) ending?.aside() }
+
     BoxWithConstraints(modifier.fillMaxSize()) {
         val textSize = SlotTextSize.fromFontScale(LocalDensity.current.fontScale)
         val frame = EndgameFrame.of(maxWidth, maxHeight, geometry.cols, geometry.rows, textSize)
@@ -320,6 +328,7 @@ fun EndgameRoom(
                 isShort = isShort,
                 placed = placed,
                 onHeadHeight = { headHeight = it },
+                onRests = { boardRests = it },
                 covered = if (remoteHeight > 0.dp) remoteHeight + REMOTE_GAP else 0.dp,
             )
         } else {
@@ -351,26 +360,29 @@ fun EndgameRoom(
                     .onSizeChanged { remoteHeight = with(density) { it.height.toDp() } },
             )
         }
-        EndgameActions(
-            ground = ground,
-            onOpenClues = { cluesOpen = true },
-            onShareCard = onShareCard,
-            hasReactions = onReact != null,
-            modifier = Modifier.align(Alignment.BottomCenter),
-            remote = follower?.takeIf { it.face != RemoteFace.HIDDEN },
-            // The TV menu holds the speed where the play runs (iOS RoomTVSlot); nothing plays in a list.
-            speed = chosenSpeed.takeIf { form == EndgameForm.PLAY && log != null },
-            onChooseSpeed = chooseSpeed,
-        )
-        if (onReact != null) {
-            ReactionFan(
-                onPick = { emoji -> onReact(emoji, reactionCell) },
+        // Until the finish everything round the board is empty.
+        if (ending?.holds != true) {
+            EndgameActions(
                 ground = ground,
-                emojis = reactionEmojis,
-                reduceMotion = reduceMotion,
-                solidCapsule = true,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 4.dp),
+                onOpenClues = { cluesOpen = true },
+                onShareCard = onShareCard,
+                hasReactions = onReact != null,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                remote = follower?.takeIf { it.face != RemoteFace.HIDDEN },
+                // The TV menu holds the speed where the play runs (iOS RoomTVSlot); nothing plays in a list.
+                speed = chosenSpeed.takeIf { form == EndgameForm.PLAY && log != null },
+                onChooseSpeed = chooseSpeed,
             )
+            if (onReact != null) {
+                ReactionFan(
+                    onPick = { emoji -> onReact(emoji, reactionCell) },
+                    ground = ground,
+                    emojis = reactionEmojis,
+                    reduceMotion = reduceMotion,
+                    solidCapsule = true,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 4.dp),
+                )
+            }
         }
         // The Marquee: the room's titles as credits in its head, once the reveal is not playing.
         if (marqueeUp) {
@@ -385,9 +397,16 @@ fun EndgameRoom(
                 owners = ownerOf,
             )
         }
+        ending?.let { EndingLayer(it, geometry, ground, frame) }
     }
     if (cluesOpen) {
-        EndgameClueSheet(puzzle, openClue, ground, onDismiss = { cluesOpen = false }) {
+        val replayEnding = ending?.takeIf { it.replays && !titlesRun }?.let {
+            {
+                cluesOpen = false
+                it.replay()
+            }
+        }
+        EndgameClueSheet(puzzle, openClue, ground, replayEnding, onDismiss = { cluesOpen = false }) {
             clueRequest = words[wordKey(it)]
             cluesOpen = false
         }
@@ -426,6 +445,7 @@ private fun PlayForm(
     isShort: Boolean = false,
     placed: Map<Int, String> = emptyMap(),
     onHeadHeight: (Dp) -> Unit = {},
+    onRests: (Boolean) -> Unit = {},
     covered: Dp = 0.dp,
 ) {
     val stage = remember(log) { StageState(log) }
@@ -489,6 +509,7 @@ private fun PlayForm(
         }
     }
     val rests = controller.atFinish && detail == null && follower?.quiet != true
+    LaunchedEffect(rests) { onRests(rests) }
     val light = after.said?.takeIf { rests }?.light(placed, people)
     EndgameBoard(
         geometry, ground, log, stage, people,

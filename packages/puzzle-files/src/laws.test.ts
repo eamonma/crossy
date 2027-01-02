@@ -34,13 +34,44 @@ const copyrightOf = ({ copyright }: PuzzleFile): string | null =>
   copyright === null ? null : readCopyright(copyright).text;
 
 describe("ipuz", () => {
-  it("gives back everything a file holds", () => {
+  it("gives back everything a file holds, and all it was opened with", () => {
     fc.assert(
       fc.property(madeUpFile({ markup: true }), (file) => {
-        expect(back(readIpuz(writeIpuz(file), ANY))).toEqual({
-          ...without(file, "extensions"),
-          copyright: copyrightOf(file),
-        });
+        // What is beyond the type is worked out from what is kept, so it is not compared.
+        expect(without(back(readIpuz(writeIpuz(file), ANY)), "beyond")).toEqual(
+          { ...without(file, "beyond"), copyright: copyrightOf(file) },
+        );
+      }),
+      RUNS,
+    );
+  });
+
+  it("never lets what was kept of a file take the place of what the puzzle says now", () => {
+    fc.assert(
+      fc.property(madeUpFile({ markup: true }), (file) => {
+        const plain = without(file, "kept", "extensions");
+        const mean: PuzzleFile = {
+          ...plain,
+          kept: {
+            fields: {
+              puzzle: "#",
+              solution: "#",
+              empty: "A",
+              volatile: {},
+              "com.example:x": 1,
+            },
+            squares: new Map(
+              file.squares.map((_, i) => [
+                i,
+                { cell: { cell: "#" }, solution: { value: "Z" } },
+              ]),
+            ),
+            headings: {},
+          },
+        };
+        expect(without(back(readIpuz(writeIpuz(mean), ANY)), "beyond")).toEqual(
+          without(back(readIpuz(writeIpuz(plain), ANY)), "beyond"),
+        );
       }),
       RUNS,
     );
@@ -67,7 +98,7 @@ describe(".puz", () => {
   const inPuz = (file: PuzzleFile): PuzzleFile => {
     const square = (one: FileSquare): FileSquare => {
       if (one.kind !== "open") return { kind: "block" };
-      return without(one, "shade");
+      return { ...without(one, "shade"), answers: one.answers.slice(0, 1) };
     };
     const entry = ({
       number,
@@ -121,7 +152,7 @@ describe(".puz", () => {
           clue: plain(clue),
         });
         const simple: PuzzleFile = {
-          ...without(file, "extensions"),
+          ...without(file, "extensions", "kept"),
           squares: inPuz(file).squares,
           across: file.across.map(entry),
           down: file.down.map(entry),

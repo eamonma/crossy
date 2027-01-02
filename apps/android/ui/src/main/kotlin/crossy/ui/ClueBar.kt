@@ -383,6 +383,8 @@ internal fun ClueBrowserSheet(
     onDismissAsk: (ClueBrowserRow) -> Unit = {},
     places: Places? = null,
     gameId: String = "",
+    // What stands over the clues and goes with them as they scroll.
+    head: @Composable () -> Unit = {},
 ) {
     // The list is a window of its own over the room, so a row that was dismissed says so itself.
     val done = remember { DismissedRows() }
@@ -394,6 +396,7 @@ internal fun ClueBrowserSheet(
                 .padding(horizontal = 12.dp)
                 .padding(bottom = 24.dp),
         ) {
+            head()
             for ((isAcross, rows) in listOf(true to acrossRows, false to downRows)) {
                 ClueBrowserSection(
                     Copy.solve.direction.name(direction = directionCode(isAcross)), rows, ground, onJump, endgameClues, avatars, onAsk, onDismissAsk, places, gameId, done,

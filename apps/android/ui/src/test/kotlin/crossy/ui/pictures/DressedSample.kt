@@ -9,6 +9,7 @@ import crossy.protocol.ClientPuzzle
 import crossy.protocol.ProtocolJson
 import crossy.ui.GridGeometry
 import java.io.File
+import java.security.MessageDigest
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.jsonObject
@@ -41,6 +42,13 @@ internal class DressedSample private constructor(val name: String) {
         /** The hardest first board for whoever solves: strong colours under every letter. */
         val quilt = DressedSample("quilt")
         val windowBox21 = DressedSample("window-box-21")
+
+        /** A maker's own pictures: dusk on the board, and the moon coming up once it is solved. */
+        val moonrise = DressedSample("moonrise")
+
+        /** The bytes of a picture that it names. */
+        fun picture(hash: String): ByteArray? = listOf("moonrise-board.png", "moonrise.gif").map { File(FOLDER, it).readBytes() }
+            .find { file -> MessageDigest.getInstance("SHA-256").digest(file).joinToString("") { "%02x".format(it) } == hash }
 
         /** The heaviest there is. */
         val windowBox25 = DressedSample("window-box-25")

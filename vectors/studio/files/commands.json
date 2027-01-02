@@ -1,0 +1,192 @@
+[
+  {
+    "name": "a byline written here is the maker's, and the copyright line is still the file's",
+    "given": {
+      "grid": ["CAT"],
+      "meta": {
+        "title": "Pets",
+        "byline": "Ada Vale",
+        "bylineFrom": "file",
+        "copyright": "© 2026 Ada Vale",
+        "copyrightFrom": "file"
+      }
+    },
+    "when": [
+      {
+        "type": "setMeta",
+        "meta": {
+          "byline": "Bo Lee"
+        }
+      }
+    ],
+    "then": {
+      "meta": {
+        "title": "Pets",
+        "byline": "Bo Lee",
+        "copyright": "© 2026 Ada Vale",
+        "copyrightFrom": "file"
+      },
+      "changes": ["meta/byline", "meta/bylineFrom"]
+    }
+  },
+  {
+    "name": "another maker added to the byline makes it one that was written here",
+    "given": {
+      "grid": ["CAT"],
+      "meta": {
+        "title": "Pets",
+        "byline": "Ada Vale",
+        "bylineFrom": "file",
+        "copyright": "© 2026 Ada Vale",
+        "copyrightFrom": "file"
+      }
+    },
+    "when": [
+      {
+        "type": "setMeta",
+        "meta": {
+          "byline": "Ada Vale and Bo Lee"
+        }
+      },
+      {
+        "type": "setMeta",
+        "meta": {
+          "copyright": "© 2026 Ada Vale and Bo Lee"
+        }
+      }
+    ],
+    "then": {
+      "meta": {
+        "title": "Pets",
+        "byline": "Ada Vale and Bo Lee",
+        "copyright": "© 2026 Ada Vale and Bo Lee"
+      }
+    }
+  },
+  {
+    "name": "the byline as it was is not written here",
+    "given": {
+      "grid": ["CAT"],
+      "meta": {
+        "title": "Pets",
+        "byline": "Ada Vale",
+        "bylineFrom": "file",
+        "copyright": "© 2026 Ada Vale",
+        "copyrightFrom": "file"
+      }
+    },
+    "when": [
+      {
+        "type": "setMeta",
+        "meta": {
+          "byline": "Ada Vale"
+        }
+      }
+    ],
+    "then": {
+      "unchanged": true
+    }
+  },
+  {
+    "name": "another title says nothing of the names",
+    "given": {
+      "grid": ["CAT"],
+      "meta": {
+        "title": "Pets",
+        "byline": "Ada Vale",
+        "bylineFrom": "file",
+        "copyright": "© 2026 Ada Vale",
+        "copyrightFrom": "file"
+      }
+    },
+    "when": [
+      {
+        "type": "setMeta",
+        "meta": {
+          "title": "Cats"
+        }
+      }
+    ],
+    "then": {
+      "meta": {
+        "title": "Cats",
+        "byline": "Ada Vale",
+        "bylineFrom": "file",
+        "copyright": "© 2026 Ada Vale",
+        "copyrightFrom": "file"
+      }
+    }
+  },
+  {
+    "name": "a name that is taken out came from nowhere",
+    "given": {
+      "grid": ["CAT"],
+      "meta": {
+        "title": "Pets",
+        "byline": "Ada Vale",
+        "bylineFrom": "file",
+        "copyright": "© 2026 Ada Vale",
+        "copyrightFrom": "file"
+      }
+    },
+    "when": [
+      {
+        "type": "setMeta",
+        "meta": {
+          "byline": "",
+          "copyright": ""
+        }
+      }
+    ],
+    "then": {
+      "meta": {
+        "title": "Pets",
+        "byline": ""
+      }
+    }
+  },
+  {
+    "name": "a maker who made the puzzle answers for the names in it",
+    "given": {
+      "grid": ["CAT"],
+      "meta": {
+        "title": "Pets",
+        "byline": "Ada Vale",
+        "bylineFrom": "file",
+        "copyright": "© 2026 Ada Vale",
+        "copyrightFrom": "file"
+      }
+    },
+    "when": [
+      {
+        "type": "ownNames"
+      }
+    ],
+    "then": {
+      "meta": {
+        "title": "Pets",
+        "byline": "Ada Vale",
+        "copyright": "© 2026 Ada Vale"
+      },
+      "changes": ["meta/bylineFrom", "meta/copyrightFrom"]
+    }
+  },
+  {
+    "name": "there is nothing to answer for",
+    "given": {
+      "grid": ["CAT"],
+      "meta": {
+        "title": "Pets",
+        "byline": "Ada Vale"
+      }
+    },
+    "when": [
+      {
+        "type": "ownNames"
+      }
+    ],
+    "then": {
+      "unchanged": true
+    }
+  }
+]

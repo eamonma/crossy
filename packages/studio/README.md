@@ -31,7 +31,7 @@ The design is `design/studio/ARCHITECTURE.md`; `vectors/studio/` pins the behavi
   only. The one place a maker's letters become a solution. Throws `NotPublishable` on an error.
 - **`migrate(json)`**: a saved puzzle in today's shape. Throws `SchemaTooNew` or
   `DocumentUnreadable`.
-- **`validate(value)`**: whether a JSON value is a sound document (checks D1 to D10). Every
+- **`validate(value)`**: whether a JSON value is a sound document (checks D1 to D12). Every
   command keeps them, so a break is a damaged file or a bug.
 
 ## Purity
