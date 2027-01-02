@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -93,7 +94,7 @@ internal fun FillCard(
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().height(ROW), contentAlignment = Alignment.CenterStart) {
+        Box(Modifier.fillMaxWidth().height(layout.cardRow.dp), contentAlignment = Alignment.CenterStart) {
             when (face) {
                 Face.WORKING -> state.autofill?.run?.let { Progress(it.progress, paint) }
                 Face.REBUS -> Line(Copy.studioPhone.rebus.body, paint.quiet, Modifier.padding(horizontal = 14.dp))
@@ -109,7 +110,6 @@ internal fun FillCard(
     }
 }
 private val CARD = RoundedCornerShape(14.dp)
-private val ROW = 42.dp
 
 @Composable
 private fun Line(text: String, color: Color, modifier: Modifier = Modifier) =
@@ -206,12 +206,11 @@ private fun BlackRow(state: DeskState, paint: StudioPaint, onPress: (DeskPress) 
     val puzzle = state.puzzle ?: return
     val (entries, most) = puzzle.numbers.wordCount to puzzle.rules.maxWordCount
     Row(Modifier.fillMaxWidth().padding(start = 2.dp, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-        SymmetryButton(puzzle.rules.symmetry, paint) { onPress(DeskPress.symmetry(it)) }
-        Box(Modifier.weight(1f))
+        Box(Modifier.weight(1f)) { SymmetryButton(puzzle.rules.symmetry, paint) { onPress(DeskPress.symmetry(it)) } }
         val isOver = most != null && entries > most
         Text(
-            if (most == null) Copy.studioPhone.entries(entries) else Copy.studioPhone.black.entriesOf(entries, most), fontSize = 14.sp, maxLines = 1,
-            color = if (isOver) paint.trouble else paint.quiet, overflow = TextOverflow.Ellipsis,
+            if (most == null) Copy.studioPhone.entries(entries) else Copy.studioPhone.black.entriesOf(entries, most), fontSize = 14.sp,
+            lineHeight = 17.sp, maxLines = 2, color = if (isOver) paint.trouble else paint.quiet, textAlign = TextAlign.End,
         )
     }
 }

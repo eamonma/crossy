@@ -77,6 +77,16 @@ class StudioLayoutTests {
         assertTrue(layout.direction.width >= 78f, "$name: ${layout.direction.width} for a word and an arrow")
     }
 
+    /** A sentence of two lines fits over the keys at any text size, and so do two lines over that. */
+    @Test
+    fun theCardGrowsWithTheText() {
+        every(phones.filter { it.height >= 780f }) { layout, _, name ->
+            val text = name.substringAfterLast(' ').toFloat().coerceIn(1f, 1.8f)
+            assertTrue(layout.cardRow >= maxOf(42f, 34f * text), "$name: ${layout.cardRow}")
+            assertTrue(layout.card.height - layout.cardRow >= 34f * text, "$name: ${layout.card}")
+        }
+    }
+
     @Test
     fun aKeyCanBePressed() = every { layout, _, name ->
         assertTrue(layout.keyHeight >= 34f && layout.rowPitch - layout.keyHeight >= 4f, "$name: ${layout.keyHeight} in ${layout.rowPitch}")

@@ -7,6 +7,7 @@ import crossy.ui.GridModule
 import crossy.ui.SlotTextSize
 import crossy.ui.SolveLayout
 import crossy.ui.SolveSafeArea
+import kotlin.math.max
 import kotlin.math.min
 
 /** What the system covers, in dp from each side. */
@@ -27,6 +28,8 @@ data class StudioLayout(
     val grid: Rect,
     /** What is in hand and what can be done with it. */
     val card: Rect,
+    /** How high the second of its two rows is, which is for things to press. */
+    val cardRow: Float,
     /** In a step with no keys, what takes the place of the card and the keys. */
     val panel: Rect,
     val letters: Rect,
@@ -50,12 +53,12 @@ data class StudioLayout(
         if (!isLow) this else copy(bar = bar.copy(bottom = bar.top), grid = grid.copy(top = bar.top), panel = panel.copy(top = if (isBeside) bar.top else panel.top))
 
     companion object {
-        /** The card's row of things to press. */
-        const val ROW = 48f
-        private const val LOW_ROW = 42f
+        /** The card's row of things to press, or of a sentence in two lines. */
+        private const val ROW = 42f
+        private const val ROW_OF_WORDS = 35f
 
         /** Two short lines of words over it, at the person's text size. */
-        private const val WORDS = 36f
+        private const val WORDS = 40f
         private const val LOW_WORDS = 24f
         private const val LARGEST_WORDS = 1.8f
 
@@ -89,40 +92,43 @@ data class StudioLayout(
             if (bar.width >= WIDE) return beside(bar, foot, text, isLow)
             val room = SolveLayout.make(width, height, SolveSafeArea(insets.top + barHeight, insets.bottom), SlotTextSize.LARGE)
             val keys = Keys(room.letterDeck, room.metrics.keyHeight, room.metrics.rowPitch)
-            val card = Rect(room.clueSlot.left, room.clueSlot.bottom - (WORDS * text + ROW), room.clueSlot.right, room.clueSlot.bottom)
+            val card = Rect(room.clueSlot.left, room.clueSlot.bottom - (WORDS * text + row(text)), room.clueSlot.right, room.clueSlot.bottom)
             val grid = Rect(bar.left, bar.bottom, bar.right, card.top - GAP)
             // Lower keys, before the grid is a strip.
-            if (!isLow && grid.height >= GRID_ROWS * GridCamera.legibilityFloorScale * GridModule.UNIT) return under(bar, grid, card, keys, foot)
+            if (!isLow && grid.height >= GRID_ROWS * GridCamera.legibilityFloorScale * GridModule.UNIT) return under(bar, grid, card, row(text), keys, foot)
             return low(bar, foot, if (isLow) 1f else text)
         }
 
         private const val GRID_ROWS = 5
 
-        private fun under(bar: Rect, grid: Rect, card: Rect, keys: Keys, foot: Float) =
-            placed(bar, grid, card, panel = Rect(bar.left, grid.bottom, bar.right, foot), keys, isBeside = false)
+        private fun row(text: Float) = max(ROW, ROW_OF_WORDS * text)
+
+        private fun under(bar: Rect, grid: Rect, card: Rect, cardRow: Float, keys: Keys, foot: Float) =
+            placed(bar, grid, card, cardRow, panel = Rect(bar.left, grid.bottom, bar.right, foot), keys, isBeside = false)
 
         private fun low(bar: Rect, foot: Float, text: Float): StudioLayout {
             val keys = Keys.standingOn(foot - GAP, bar.left + EDGE, bar.right - EDGE, KEY_PITCH_LEAST)
-            val card = Rect(keys.letters.left, keys.letters.top - GAP - (LOW_WORDS * text + LOW_ROW), keys.letters.right, keys.letters.top - GAP)
-            return under(bar, Rect(bar.left, bar.bottom, bar.right, card.top - GAP), card, keys, foot)
+            val card = Rect(keys.letters.left, keys.letters.top - GAP - (LOW_WORDS * text + ROW), keys.letters.right, keys.letters.top - GAP)
+            return under(bar, Rect(bar.left, bar.bottom, bar.right, card.top - GAP), card, ROW, keys, foot)
         }
 
         private fun beside(bar: Rect, foot: Float, text: Float, isLow: Boolean): StudioLayout {
             val pane = (bar.width * PANE_SHARE).coerceIn(PANE_LEAST, PANE_MOST)
             val panel = Rect(bar.right - pane, bar.bottom, bar.right, foot)
-            val cardHeight = if (isLow) LOW_WORDS * min(text, 1.2f) + LOW_ROW else WORDS * text + ROW
+            val cardRow = if (isLow) ROW else row(text)
+            val cardHeight = cardRow + if (isLow) LOW_WORDS * min(text, 1.2f) else WORDS * text
             val pitch = ((panel.height - cardHeight - GAP * 3) / ROWS).coerceIn(KEY_PITCH_LEAST, KEY_PITCH_MOST)
             val keys = Keys.standingOn(foot - GAP, panel.left + GAP, panel.right - EDGE, pitch)
             val card = Rect(keys.letters.left, keys.letters.top - GAP - cardHeight, keys.letters.right, keys.letters.top - GAP)
             val grid = Rect(bar.left + GAP, bar.bottom, panel.left, foot - GAP)
-            return placed(bar, grid, card, panel, keys, isBeside = true)
+            return placed(bar, grid, card, cardRow, panel, keys, isBeside = true)
         }
 
         private const val ARROW = 1.35f
         private const val AUTOFILL = 1.75f
 
         /** Under the letters: what a maker does and a solver does not. */
-        private fun placed(bar: Rect, grid: Rect, card: Rect, panel: Rect, keys: Keys, isBeside: Boolean): StudioLayout {
+        private fun placed(bar: Rect, grid: Rect, card: Rect, cardRow: Float, panel: Rect, keys: Keys, isBeside: Boolean): StudioLayout {
             val (letters, keyHeight, pitch) = keys
             val space = DeckLayout.KEY_SPACING
             val small = DeckLayout.specialKeyWidth(letters.width)
@@ -132,7 +138,7 @@ data class StudioLayout(
             var x = letters.left
             fun key(wide: Float) = Rect(x, top, x + wide, top + keyHeight).also { x += wide + space }
             return StudioLayout(
-                bar, grid, card, panel, letters, keyHeight, pitch, black = key(small), previous = key(arrow),
+                bar, grid, card, cardRow, panel, letters, keyHeight, pitch, black = key(small), previous = key(arrow),
                 direction = key(letters.width - small - wide - arrow * 2 - space * 4), next = key(arrow), autofill = key(wide), isBeside,
             )
         }
