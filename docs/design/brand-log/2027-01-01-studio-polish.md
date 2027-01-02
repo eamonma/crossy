@@ -3,8 +3,8 @@ verdict: liked
 date: 2027-01-01
 ---
 
-The web Studio's panels made of one set of parts, from a page of pictures of each part before and after. The
-owner: "beautiful, studio polish is a go".
+The web Studio's panels made of one set of parts, chosen from pictures of each part before and after. It was
+liked as drawn, and built so.
 
 - **A list is a list.** Nine theme entries are nine lines, those not in the grid first. What a maker sets now
   and then is under an entry's line, one press further.
