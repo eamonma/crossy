@@ -82,6 +82,13 @@ beforeEach(() => {
   );
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1400);
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(830);
+  // Only the board has a size here, and Crosstopher stands on it while he looks at the finish.
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: HTMLElement) {
+      const side = this.classList.contains("board-fit") ? 525 : 0;
+      return new DOMRect(0, 0, side, side);
+    },
+  );
   // happy-dom lays nothing out and has no offsetParent, which the log's tail walks.
   Object.defineProperty(HTMLElement.prototype, "offsetParent", {
     configurable: true,
