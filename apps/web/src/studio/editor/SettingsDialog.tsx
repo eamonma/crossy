@@ -108,7 +108,7 @@ function Form({
 
   return (
     <form
-      className="flex flex-col gap-4"
+      className="flex min-w-0 flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         if (next === null) return;
@@ -152,7 +152,7 @@ function Form({
           onChange={(e) => set({ blurb: e.target.value })}
         />
       </div>
-      <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
+      <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
         <legend className="mb-1 p-0 text-ui font-medium">{setup.size}</legend>
         <div className="grid grid-cols-2 gap-3">
           {(["cols", "rows"] as const).map((name) => {

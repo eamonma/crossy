@@ -172,7 +172,7 @@ export function StartPage({
             />
           ))}
         </fieldset>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-x-1 gap-y-2">
           <Button type="submit" size="lg" disabled={long || making}>
             {words.submit}
           </Button>
