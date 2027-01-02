@@ -235,6 +235,18 @@ class RoomFlareOwnerTests {
         assertEquals(2, told.size)
     }
 
+    /** Somebody who calls again moves their square and starts the time over, and is not read out again. */
+    @Test
+    fun whoeverCallsAgainIsNotReadOutAgain_F14_F18() = room {
+        calls("mara", 4)
+        calls("mara", 5)
+        assertEquals(listOf(FlareCaller("mara", 5)), flare.shown?.callers)
+        assertEquals(1, told.size)
+        calls("jun", 3)
+        calls("mara", 4)
+        assertEquals(2, told.size)
+    }
+
     // MARK: Going there (F12)
 
     @Test

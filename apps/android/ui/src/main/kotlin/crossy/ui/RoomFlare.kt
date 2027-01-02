@@ -124,8 +124,10 @@ internal class RoomFlare(
         val arrival = step.arrival
         if (arrival == FlareShelf.Arrival.None) return
         if (arrival is FlareShelf.Arrival.New) duck = duck.requested(BoardDuck.Request(arrival.forward), clock(), isStill())
+        // Once for a call, and once more for each new name in it (F18).
+        val isNamed = arrival == FlareShelf.Arrival.Joined && shown?.callers.orEmpty().any { it.userId == event.userId }
         stand(step.shelf)
-        step.shelf.shown?.let { tell(FlareWords(it.callers, it.clue, ::nameOf).announce) }
+        if (!isNamed) step.shelf.shown?.let { tell(FlareWords(it.callers, it.clue, ::nameOf).announce) }
     }
 
     /** The game is over, and no call is left on it (F10). */
