@@ -113,15 +113,15 @@ messages:
         text: In a game, press / to open your reactions. ! and ? send the first two.
         why: Web sends reactions from the keyboard, so it names the keys. Keep / ! and ? as is. On a phone or tablet settings.reactions.howToSendTouch takes its place.
   settings.reactions.howToSendTouch:
-    text: In a game, tap an emoji under the grid to send it.
+    text: In a game, tap an emoji under the grid to send a reaction.
     platforms: [web]
     note: Second line of the Reactions section on a phone or tablet, where there may be no keyboard. The five stand in a row under the grid of every game.
   settings.reactions.editInstruction:
-    text: Tap an emoji to replace it.
+    text: Tap an emoji to choose another.
     note: Instruction above the five emoji. Choosing one opens the picker that replaces it.
     overrides:
       web:
-        text: Click an emoji to replace it.
+        text: Click an emoji to choose another.
         why: Desktop web is used with a pointer, not a finger.
   settings.reactions.position:
     text: Reaction {position}, {emoji}
@@ -363,11 +363,11 @@ messages:
     text: See 5-Down
     note: The clue in the small picture over the switch, written as a crossword's clue would be. The picture has a column numbered 5.
   settings.solving.board.makeRoom.pictureOn:
-    text: "An empty grid with three friends on it. Your clue says: See 5 Down. That word, a column, is lit, and your friends are faint."
+    text: "Three friends on an empty grid. Your clue says: See 5 Down. That word, a column, is lit, and your friends are faint."
     platforms: [web]
     note: Spoken description of the picture when the switch is on.
   settings.solving.board.makeRoom.pictureOff:
-    text: "An empty grid with three friends on it. Your clue says: See 5 Down. That word, a column, has a light tint, and your friends are at full strength."
+    text: "Three friends on an empty grid. Your clue says: See 5 Down. That word, a column, has a light tint, and your friends are at full strength."
     platforms: [web]
     note: Spoken description of the picture when the switch is off.
   settings.solving.board.outline.title:

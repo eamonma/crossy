@@ -40,7 +40,7 @@ messages:
     text: No crossword found on this page.
     note: The popup's first line when the open page is on a supported crossword site but holds no crossword.
   browserExtension.popup.unreadable:
-    text: Found a crossword, but Crossy couldn't read it.
+    text: Crossy couldn't read the crossword on this page.
     note: The popup's first line when the page holds a crossword in a shape the extension does not recognize, usually because the site changed.
   browserExtension.popup.unavailable:
     text: Couldn't load this crossword from the site. Reload the page and try again.

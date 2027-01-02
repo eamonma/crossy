@@ -641,6 +641,31 @@ describe("house rules", () => {
     expect(rules(diagnostics)).toEqual(["loose-it", "loose-it", "loose-it"]);
   });
 
+  it("ends-in-it: a sentence does not trail off in words such as in it", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.a:
+    text: This link has no invite in it. Sign in.
+    note: A.
+  settings.b:
+    text: A button with nothing on it.
+    note: B.
+  settings.c:
+    text: "{count, plural, one {Look for it.} other {Look for the puzzles.}}"
+    args: { count: number }
+    note: C.
+  settings.fine:
+    text: We solved it. Add it to your library before the time limit.
+    note: A verb and it, it inside a sentence, and the end of another word.
+`),
+    ]);
+    expect(rules(diagnostics)).toEqual([
+      "ends-in-it",
+      "ends-in-it",
+      "ends-in-it",
+    ]);
+  });
+
   it("label-it: a button never ends in it or them, since it is read alone", () => {
     const { diagnostics } = parseCatalog([
       settings(`
