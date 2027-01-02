@@ -66,16 +66,20 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
+import crossy.api.ApiPage
+import crossy.api.CrossyApiClient
 import crossy.api.AuthProvider
 import crossy.api.CrossyApiError
 import crossy.api.EndgameRoutes
 import crossy.api.PictureShelf
 import crossy.api.ShareCard
+import crossy.app.files.rememberFileChooser
 import crossy.app.liveroom.LiveRoomsInApp
 import crossy.app.liveroom.liveRoomFacts
 import crossy.app.notifications.NotificationsInApp
@@ -136,7 +140,10 @@ import crossy.ui.RoomNoticeModel
 import crossy.ui.RoomPuzzleFacts
 import crossy.ui.RoomScreen
 import crossy.ui.RosterAvatars
-import crossy.ui.inplace.HeldInviteSays
+import crossy.ui.files.FilesAtSignIn
+import crossy.ui.files.FilesOnPage
+import crossy.ui.files.PuzzleFilesModel
+import crossy.ui.inplace.PageSays
 import crossy.ui.inplace.Place
 import crossy.ui.inplace.Places
 import crossy.ui.rememberSolveHapticPlayer
@@ -280,8 +287,8 @@ internal sealed interface Screen {
     data class SlopWait(val roomId: String, val from: Screen = Shell) : Screen
 }
 
-/** How long the message that an invite waits stands, before the reader's own accessibility timeout lengthens it. */
-private const val INVITE_SAID_MS = 10_000L
+/** How long a message that leads somewhere stands, before the reader's own accessibility timeout lengthens it. */
+private const val HEADING_LEADS_MS = 10_000L
 
 /** Slop's pages and a crew's floor are painted to the edges, and read the insets of the system bars themselves. */
 private val Screen.isPainted: Boolean get() = this is Screen.SlopAsk || this is Screen.SlopWait || this is Screen.CrewFloor
@@ -353,6 +360,7 @@ fun CrossyApp(
     pendingLinks: PendingLinks = PendingLinks(),
     phone: NotificationsInApp,
     away: LiveRoomsInApp,
+    files: PuzzleFilesModel,
     pictures: PictureShelf,
 ) {
     // The colours (Settings, Colours), one store for the whole app: Appearance's mode and the day or
@@ -386,9 +394,10 @@ fun CrossyApp(
     // Join a room, a sheet over the shell while non-null: the code it opens with (an invite link's,
     // which then sends itself; empty for a hand-tapped Join).
     var joinPrefill by remember { mutableStateOf<String?>(null) }
-    // The upload a play link named, waiting for the Puzzles tab to bring its card into view; cleared
-    // once the tab has looked for it, so a later visit to the tab never rings it again.
-    var puzzlesPlayIntent by remember { mutableStateOf<String?>(null) }
+    // The puzzle a play link named, or the one a file had, waiting for the Puzzles tab to bring its card into
+    // view, or for New game to choose it; cleared once the page has looked for it, so a later visit never rings
+    // it again.
+    var puzzleToShow by remember { mutableStateOf<String?>(null) }
     // Who the next game is for, chosen on a crew's page before a puzzle was.
     var nextGame by remember { mutableStateOf<NextGame?>(null) }
     // The New game sheet stands over Puzzles.
@@ -477,7 +486,7 @@ fun CrossyApp(
                     joinPrefill = invite.code
                 }
                 InvitePlace.HERE -> pendingLinks.consumeInvite(invite)
-                InvitePlace.SAID -> crews.places.lead(Copy.join.held, Copy.join.title, Place.HeldInvite, INVITE_SAID_MS) { screen = Screen.Shell }
+                InvitePlace.SAID -> crews.places.lead(Copy.join.held, Copy.join.title, Place.HeldInvite, HEADING_LEADS_MS) { screen = Screen.Shell }
                 InvitePlace.WAITS -> Unit
             }
         }
@@ -490,8 +499,42 @@ fun CrossyApp(
     LaunchedEffect(pendingLinks) {
         snapshotFlow { pendingLinks.play to (screen == Screen.Shell) }.collect { (_, atHome) ->
             pendingLinks.takePlay(atHome)?.let { puzzleId ->
-                puzzlesPlayIntent = puzzleId
+                puzzleToShow = puzzleId
                 tab = ShellTab.PUZZLES
+            }
+        }
+    }
+
+    // A puzzle file, from another app or from Open a file (crossy.ui.files).
+    val filesOnPage = FilesOnPage(files, rememberFileChooser(files))
+    fun showPuzzles() {
+        joinPrefill = null
+        tab = ShellTab.PUZZLES
+        screen = Screen.Shell
+    }
+    // One that waited for the sign-in leads to Puzzles after it, as one that arrives now does.
+    val waitsForSignIn = screen == Screen.SignIn && files.waiting.isNotEmpty()
+    LaunchedEffect(waitsForSignIn) { if (waitsForSignIn) pendingLinks.deliverFiles() }
+    LaunchedEffect(pendingLinks) {
+        snapshotFlow { if (pendingLinks.files) FilePlace.of(screen, tab) else null }.collect { place ->
+            if (place == null || place == FilePlace.WAITS) return@collect
+            pendingLinks.consumeFiles()
+            when (place) {
+                FilePlace.PUZZLES -> showPuzzles()
+                FilePlace.SAID -> if (files.adding != null) crews.places.post(Copy.create.add.adding)
+                FilePlace.HERE, FilePlace.WAITS -> Unit
+            }
+        }
+    }
+    val view = LocalView.current
+    SideEffect {
+        files.onSettled = { news ->
+            news.puzzleIds.firstOrNull()?.let { puzzleToShow = it }
+            when (FilePlace.of(screen, tab)) {
+                FilePlace.HERE -> @Suppress("DEPRECATION") view.announceForAccessibility(news.sentence)
+                // The gate has words of its own for them (FilesAtSignIn), or is on its way to the tabs.
+                FilePlace.WAITS -> Unit
+                FilePlace.PUZZLES, FilePlace.SAID -> crews.places.lead(news.sentence, Copy.shell.nav.puzzles, Place.Heading, HEADING_LEADS_MS, ::showPuzzles)
             }
         }
     }
@@ -745,8 +788,8 @@ fun CrossyApp(
                         onOpenDemo = { screen = Screen.Room(RoomScripts.demoPuzzle, "Demo room", demo = true) },
                         me = me,
                         onOpenSettings = { screen = Screen.Settings() },
-                        playIntent = puzzlesPlayIntent,
-                        onPlayIntentSettled = { puzzlesPlayIntent = null },
+                        toShow = puzzleToShow,
+                        onPuzzleShown = { puzzleToShow = null },
                         crews = CrewsInShell(
                             model = crews,
                             next = nextGame,
@@ -762,6 +805,7 @@ fun CrossyApp(
                         plan = plan,
                         planStands = PlanCardPlace.stands(standsOn, crews.standing),
                         asks = asks.home,
+                        files = filesOnPage,
                     )
                     joinPrefill?.let { prefill ->
                         JoinHost(
@@ -801,6 +845,9 @@ fun CrossyApp(
                         session = session,
                         onBack = { screen = Screen.Shell },
                         onCreated = { view -> openRoom(view, GameEnding.Ongoing) },
+                        toShow = puzzleToShow,
+                        onPuzzleShown = { puzzleToShow = null },
+                        files = filesOnPage,
                     )
 
                     is Screen.Crew -> crewPages.SaveableStateProvider(s.crewId) { CrewHost(
@@ -870,8 +917,9 @@ fun CrossyApp(
         }
         // Under the bar of a page that has no heading of its own.
         if (screen is Screen.Settings || screen == Screen.Create || screen is Screen.SlopAsk || screen is Screen.SlopWait) {
-            HeldInviteSays(crews.places, Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 52.dp))
+            PageSays(crews.places, Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 52.dp))
         }
+        if (screen == Screen.SignIn) FilesAtSignIn(files, Modifier.windowInsetsPadding(WindowInsets.safeDrawing))
         notificationAsk?.let { reason ->
             NotificationAskSheet(
                 reason, crews.you,
@@ -948,13 +996,14 @@ private fun SignedInShell(
     onOpenDemo: () -> Unit,
     me: MeResponse?,
     onOpenSettings: () -> Unit,
-    playIntent: String?,
-    onPlayIntentSettled: () -> Unit,
+    toShow: String?,
+    onPuzzleShown: () -> Unit,
     crews: CrewsInShell,
     slop: SlopOnPuzzles,
     plan: PlanModel,
     planStands: Boolean,
     asks: AskHomeModel,
+    files: FilesOnPage,
 ) {
     val scope = rememberCoroutineScope()
     ShellFrame(tab, onTabChange, crews.model, plan, planStands) { selected ->
@@ -982,10 +1031,11 @@ private fun SignedInShell(
                 ground = ground,
                 onStarted = { view -> onOpenGame(view, GameEnding.Ongoing, RoomOpening.ROOM) },
                 onCreate = onCreate,
-                playIntent = playIntent,
-                onPlayIntentSettled = onPlayIntentSettled,
+                toShow = toShow,
+                onPuzzleShown = onPuzzleShown,
                 crews = crews,
                 slop = slop,
+                files = files,
             )
         }
     }
@@ -1279,7 +1329,7 @@ internal fun accountProvider(provider: AuthProvider?): AccountProvider? = when (
     null -> null
 }
 
-/** The developer doors (the demo room, the raw puzzle id field): debug builds only. */
+/** The developer door (the demo room): debug builds only. */
 private val devAffordances = DevAffordances.forBuild(debug = BuildConfig.DEBUG)
 
 /** The version and build from BuildConfig; the root footer reads "Crossy 0.1.0 (1)". */
@@ -1384,7 +1434,7 @@ private fun RoomsHost(
 /** The Puzzles library tab host (iOS PuzzlesScreen's composition root): load GET /puzzles (refresh +
  *  paginate), and on a card's Start create a fresh game (POST /games, unnamed) and hand the created
  *  room's view up to be pushed the same way an opened room card is. One start at a time; a failure
- *  reads inline on the card, keyed by puzzleId. The named-create + id-paste screen stays reachable
+ *  reads inline on the card, keyed by puzzleId. The named-create screen stays reachable
  *  through [onCreate] (Android's deliberate extra). */
 @Composable
 private fun PuzzlesHost(
@@ -1392,10 +1442,11 @@ private fun PuzzlesHost(
     ground: GridGround,
     onStarted: (GameView) -> Unit,
     onCreate: () -> Unit,
-    playIntent: String?,
-    onPlayIntentSettled: () -> Unit,
+    toShow: String?,
+    onPuzzleShown: () -> Unit,
     crews: CrewsInShell,
     slop: SlopOnPuzzles,
+    files: FilesOnPage,
 ) {
     SlopWatch(slop.slop)
     // The puzzle whose New game sheet is up: for somebody with a crew to choose, or the people of a
@@ -1435,9 +1486,9 @@ private fun PuzzlesHost(
     val shapes = rememberListShapeStore()
     val rememberedCount = remember { shapes.puzzles }
 
-    suspend fun reload() {
+    suspend fun reload(reaching: String? = null) {
         error = null
-        runCatching { session.api.listPuzzles() }
+        runCatching { session.api.puzzles(reaching) }
             .onSuccess { page ->
                 puzzles = page.rows
                 nextBefore = page.nextBefore
@@ -1453,16 +1504,18 @@ private fun PuzzlesHost(
         loading = false
     }
 
-    // A play link's upload (iOS honorIntent): wait out the standing load, reload once when the card
-    // is missing (a just-imported puzzle is not in a list loaded before it), then hand the card to the
-    // screen to scroll to and ring. An id this account does not hold focuses nothing.
+    // The puzzle somebody is brought to (iOS PuzzlesScreen.read): wait out the standing load, read the list again,
+    // since it was added a moment ago and others may have been with it, then hand the card to the screen to scroll
+    // to and ring. An id this account does not hold focuses nothing.
     var focusId by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(playIntent) {
-        val intent = playIntent ?: return@LaunchedEffect
+    LaunchedEffect(toShow) {
+        val puzzleId = toShow ?: return@LaunchedEffect
+        // The same card again is rung again.
+        focusId = null
         snapshotFlow { loading }.first { !it }
-        if (puzzles.none { it.puzzleId == intent }) reload()
-        focusId = intent.takeIf { id -> puzzles.any { it.puzzleId == id } }
-        onPlayIntentSettled()
+        reload(reaching = puzzleId)
+        focusId = puzzleId.takeIf { id -> puzzles.any { it.puzzleId == id } }
+        onPuzzleShown()
     }
 
     // One start at a time: a second press while one is out does nothing (iOS PuzzlesScreen.start). [begin] answers
@@ -1531,7 +1584,18 @@ private fun PuzzlesHost(
         focusId = focusId,
         showsBlocks = crews.model.isOn,
         slop = slop,
+        files = files,
     )
+}
+
+/** The caller's puzzles, newest first: the first page, and on to [reaching] where one is looked for. */
+private suspend fun CrossyApiClient.puzzles(reaching: String?): ApiPage<PuzzleSummary> {
+    var page = listPuzzles()
+    while (reaching != null && page.rows.none { it.puzzleId == reaching }) {
+        val next = listPuzzles(before = page.nextBefore ?: break)
+        page = ApiPage(page.rows + next.rows, next.nextBefore)
+    }
+    return page
 }
 
 /** The signed-in gate: load GET /me and route on the server-computed needsName (onboarding before
@@ -1832,8 +1896,16 @@ private fun JoinHost(
 }
 
 @Composable
-private fun CreateHost(session: AppSession, onBack: () -> Unit, onCreated: (GameView) -> Unit) {
+private fun CreateHost(
+    session: AppSession,
+    onBack: () -> Unit,
+    onCreated: (GameView) -> Unit,
+    toShow: String?,
+    onPuzzleShown: () -> Unit,
+    files: FilesOnPage,
+) {
     var puzzles by remember { mutableStateOf<List<PuzzleSummary>>(emptyList()) }
+    var chosenId by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -1841,9 +1913,18 @@ private fun CreateHost(session: AppSession, onBack: () -> Unit, onCreated: (Game
     LaunchedEffect(Unit) {
         runCatching { session.api.listPuzzles() }.onSuccess { puzzles = it.rows }
     }
+    // A file opened here brings the puzzle for the game.
+    LaunchedEffect(toShow) {
+        val puzzleId = toShow ?: return@LaunchedEffect
+        runCatching { session.api.puzzles(reaching = puzzleId) }.onSuccess { puzzles = it.rows }
+        chosenId = puzzleId
+        onPuzzleShown()
+    }
 
     CreateGameScreen(
         puzzles = puzzles,
+        chosenId = chosenId,
+        onChoose = { chosenId = it },
         isBusy = busy,
         error = error,
         onCreate = { puzzleId, name ->
@@ -1858,7 +1939,7 @@ private fun CreateHost(session: AppSession, onBack: () -> Unit, onCreated: (Game
             }
         },
         onBack = onBack,
-        dev = devAffordances,
+        files = files,
     )
 }
 

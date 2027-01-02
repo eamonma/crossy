@@ -76,15 +76,12 @@ public class CrossyApiClient(
 ) {
     // MARK: - Puzzles (§12: POST /puzzles, GET /puzzles)
 
-    /** `POST /puzzles`: ingest an XWord Info JSON document, uploaded verbatim. The body is a
-     *  third-party document whose schema is ingestion's to pin (§12), so it is raw bytes, not a
-     *  typed payload. Rejections arrive as [CrossyApiError.Api] with the named ingestion codes
-     *  (422) or `VALIDATION` (400). */
-    public suspend fun createPuzzle(xwordInfoDocument: ByteArray): PuzzleView =
-        send(
-            Endpoint("POST", listOf("puzzles"), body = xwordInfoDocument),
-            PuzzleView.serializer(),
-        )
+    /** `POST /puzzles`: add a puzzle. [body] is what the route takes, a document as it is or a
+     *  [crossy.protocol.PuzzleDocument] written out. The document is somebody else's and its schema is
+     *  ingestion's to pin (§12), so it is bytes here. Rejections arrive as [CrossyApiError.Api] with the
+     *  named ingestion codes. */
+    public suspend fun addPuzzle(body: ByteArray): PuzzleView =
+        send(Endpoint("POST", listOf("puzzles"), body = body), PuzzleView.serializer())
 
     /** `GET /puzzles`: the caller's uploaded puzzles, newest first. `limit` is clamped server-side
      *  to [1, 100] (default 50); `before` is the `createdAt` cursor ([ApiPage.nextBefore]),
