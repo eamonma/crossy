@@ -79,7 +79,7 @@ export function openCluesBox(join: boolean): Box {
   return { x, y: OPEN.headH, w: right - x, h: OPEN.bottom - OPEN.headH };
 }
 
-// ---- The screening's Page (owner ruling 2026-12-19, "page is good for tv endgame") -----------
+// ---- The screening's Page (owner ruling 2026-12-19) ------------------------------------------
 // The board on the left, lit in place under a shown word; the right column the screening's side
 // (clock, who moved it, the subtitle) until a word goes up, when it is Story's page for that word;
 // the cast key, every member in their colour, along the foot.

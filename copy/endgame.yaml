@@ -363,7 +363,7 @@ messages:
   # five titles, the rarest last, then the closing line. The server chooses the keys;
   # vectors/endgame/titles/keys.json lists them and outranks this file
   # (packages/copy/src/titleKeys.test.ts). Every title is a name and a line. The name is the kind's
-  # one fixed name, set large, in sentence case with no full stop: fun and whimsical over a counted
+  # one fixed name, set large, in sentence case with no full stop: playful over a counted
   # fact. The name has to say the deed to someone who has never seen the rules: a name that needs
   # its rule explained is the wrong name. The line is that fact as one sentence a person would say
   # aloud, with a verb in it, never a list of nouns: a feat's line is a citation that starts with

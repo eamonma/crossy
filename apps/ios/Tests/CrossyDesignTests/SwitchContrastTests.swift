@@ -2,8 +2,8 @@ import XCTest
 
 @testable import CrossyDesign
 
-// The switch every Settings row wears (owner, 2026-12-06: "why are the switches white in
-// the settings?"). Chrome stays achromatic, so the switch is ink, never system green; but
+// The switch every Settings row wears (2026-12-06, after the owner questioned the
+// system's white ones). Chrome stays achromatic, so the switch is ink, never system green; but
 // the system knob is always white, and on Observatory ink is bone, so an on switch was a
 // white knob on a white track. The tokens below give each state its own knob, and these
 // floors keep both states legible at a glance on both grounds (ID-6). Contrast is WCAG

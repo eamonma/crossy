@@ -4,8 +4,8 @@ date: 2026-12-26
 ---
 
 A crew's solved puzzles on an iPhone, drawn in Metal over the whole screen, with the crystal to slide over them.
-The owner held the first build on their own phone, an iPhone 17 Pro Max, and said: **"feels great. implement
-fully please"**.
+The owner held the first build on their own phone, an iPhone 17 Pro Max, liked it in the hand and **approved the
+whole of it to be built**.
 
 What was in that build, and so what was approved:
 

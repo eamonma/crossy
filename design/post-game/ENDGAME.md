@@ -108,7 +108,7 @@ right and four seams wrong. Each ruling's reasoning is where it lands.
     iOS pacing lab (since removed; `ENDGAME-SURFACE.md` section 7.1 keeps the decision
     record): the first placement with the first word as a
     second row, as version 1 had it; no opening at all; and the first keystroke. The
-    ruling: "the first keystroke is good". The first placement overweighted the start, two captions
+    first keystroke was chosen. The first placement overweighted the start, two captions
     in the play's first seconds, and named the wrong square: the first letter was wrong in
     15 of 37 games, and the first placement then came up to 14 keystrokes in. Dropping the
     opening lost the game's first moment and its person. An erasure writes no letter, so
@@ -165,25 +165,25 @@ is their mechanics.
 
 **Owner ruling, 2026-12-17 (the titles' voice).** Recorded, not reopened.
 
-39. Titles are fun and whimsical, not a descriptor of fact. Role nouns, nicknames and
+39. Titles are playful, and do not state what happened. Role nouns, nicknames and
     playful names are wanted ("The closer", "Mayor of the southeast"). The fact stays,
     true and counted, as the small line under the name.
 
-**Owner rulings, 2026-12-18 (titles version 2).** "Let's implement": the measured catalogue
+**Owner rulings, 2026-12-18 (titles version 2).** Approved to build: the measured catalogue
 replaces the first titles. Recorded, not reopened. Section 5.9 is their mechanics. Ruling 40
 overturns 34 and 36, and the bow of 37; 38's room title has no counterpart (section 11,
 question 11).
 
-40. No title for everyone: "everyone gets a title can be dropped". Nobody is padded in.
+40. No title for everyone: that goal is given up. Nobody is padded in.
 41. Kinds too rare to count on become hidden achievements later, not now.
-42. Names are fun and whimsical over a counted fact, and the lines talk like a human.
+42. Names are playful over a counted fact, and the lines sound spoken.
 43. Up to five titles.
-44. The reveal is the title, the deed, a beat, then the name: "no guessing" before it.
+44. The reveal is the title, the deed, a beat, then the name. Nobody is asked to guess it.
 45. Never compare or rank people.
 46. Time reads in rounded prose.
 47. The closing line is "We solved it."
 
-**Owner rulings, 2026-12-19 (titles after they shipped).** "Your recs are ok." Recorded, not
+**Owner rulings, 2026-12-19 (titles after they shipped).** Each as recommended. Recorded, not
 reopened. Rulings 48 and 49 make defaults 20 and 21 rulings; 50 and 51 are mechanics in 5.9.
 
 48. Fixed names: one name a kind, no pools (was default 20).
@@ -194,16 +194,15 @@ reopened. Rulings 48 and 49 make defaults 20 and 21 rulings; 50 and 51 are mecha
     glazed; the room's moment leaves none.
 
 **Owner ruling, 2026-12-19 (the quiet phone, further).** Asked whether the log's rows and the
-live finish's bloom should stay plain too: "sure". Recorded, not reopened; 5.9 has the mechanics.
+live finish's bloom should stay plain too, the owner agreed. Recorded, not reopened; 5.9 has the mechanics.
 
 52. The quiet phone keeps everything plain. Ruling 50 reaches past the board: until the reveal
     is over, the log's rows under the board show no one's colour, and the live finish's bloom
     on the phone plays in no one's colour.
 
-**Owner rulings, 2026-12-19 (the titles ceremony).** "The title awards show should show up after a
-game always if there are awards. It should not let folks scroll and always show on the TV." Then:
-"The awards ceremony should be ephemeral. It should always show on finish on participating devices
-at the moment of finish but not forcibly post hoc." Recorded, not reopened. 5.9 holds the mechanics.
+**Owner rulings, 2026-12-19 (the titles ceremony).** A game that earned titles ends with them, on the
+TV as well, and the page is held while they play. They belong to that one moment, and nobody is made
+to sit through them later. Recorded, not reopened. 5.9 holds the mechanics.
 
 53. At the finish it is a ceremony. On every device that saw the finish land, a room with titles
     plays the reveal, and nobody skips it: no tap, no key, no scroll, nothing behind it reachable.
@@ -232,8 +231,8 @@ to the proposal as made. Recorded, not reopened. 5.9 holds the mechanics.
     title names. A title with no squares brings its own spare tile in the caption band. At rest each stands at four fifths size on the free black square nearest its deed (the
     nearest the middle for a squareless title), never covering a letter; a board with no black
     square free gets a shelf under it.
-    Rewritten 2026-12-25, the owner looking at the animals: "i think we should remove all the
-    colour from the animals, even for todays' ceremony". Superseded: "the glaze runs down it at
+    Rewritten 2026-12-25, when the owner looked at the animals and took their colour away, in the
+    ceremony too. Superseded: "the glaze runs down it at
     the name. A shared title glazes it in each named person's colour in equal bands, the room's
     own in everyone's colours". The board's squares and the name keep the person's colour.
 58. Android's Studio room card takes Crossy's warm grey, as iOS and the web have it, in place of
@@ -249,9 +248,9 @@ to the proposal as made. Recorded, not reopened. 5.9 holds the mechanics.
     skip and hold to pause, and picked squares marked on the finished board. Not taken: a
     short cut of only the picks, and tapping a name to see that person's squares. The
     owner struck two of these since. Hold to pause, on 2026-12-12: a hold plays at twice
-    the speed (`ENDGAME-SURFACE.md` section 2.6). Tap to skip, on 2026-12-13 ("undefined
-    behavior"): a tap on the board opens the word, play running or not (section 2.4
-    there).
+    the speed (`ENDGAME-SURFACE.md` section 2.6). Tap to skip, on 2026-12-13, since nobody
+    could tell what it would do: a tap on the board opens the word, play running or not
+    (section 2.4 there).
 17. Abandoned games get no endgame in this build. Reactions are not recorded and are not
     a signal. A solo game gets the same play with whatever slots fill.
 18. A wrong letter fixed by whoever typed it is told with no name. The pick carries no
@@ -2081,7 +2080,7 @@ About the rest. Each has its default in the text, applied in version 1.
    already shows a word's clue; the full list may not need to survive on phones.
 10. **Tap on the board during play** skipped; it did not open a word. The prototype's play
     opened the word; taking tap-to-skip from another variant forced the choice. **Answered
-    by the owner on 2026-12-13**: tap-to-skip was "undefined behavior", and a tap on the
+    by the owner on 2026-12-13**: nobody could tell what tap-to-skip would do, and a tap on the
     board opens the word, play running or not (`ENDGAME-SURFACE.md` section 2.4).
 11. **What the share card and the Rooms card carry, now that titles have no room title.**
     Version 1's room title was the one title the public share card and the Rooms screen's

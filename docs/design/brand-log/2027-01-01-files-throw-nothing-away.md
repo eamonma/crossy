@@ -5,8 +5,8 @@ verdict: liked, with a push
 
 # A puzzle file throws nothing away without a reason
 
-The owner saw the drawings of Open and Export in the Studio: "studio is great but why do some formats throw away
-data". What was drawn stands. These follow from the push.
+The owner liked the drawings of Open and Export in the Studio, and pushed on one thing: that saving to a file could lose
+part of a puzzle at all. What was drawn stands. These follow from the push.
 
 - **A list of losses is the exception.** A file that keeps everything says nothing at all, and only a .puz file has a
   list, because the format has no place for what is in it. So the line over the list is that: "A .puz file has no

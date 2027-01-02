@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import crossy.protocol.Board
@@ -46,14 +48,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h860dp-xxhdpi")
@@ -86,6 +91,22 @@ class RoomFlareTests {
         open()
         openFan()
         callKey().assertExists()
+    }
+
+    /** The key's own size is the same at every text size, so its letter is too, in the middle and whole. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun atTheLargestText_theLetterOnTheCallKeyIsWholeAndInItsMiddle() {
+        RuntimeEnvironment.setFontScale(2f)
+        open()
+        openFan()
+        step(600)
+        val letter = compose.onNode(hasText("Y") and hasAnyAncestor(hasContentDescription(Copy.room.flare.button)), useUnmergedTree = true)
+        val laid = mutableListOf<TextLayoutResult>()
+        compose.runOnIdle { letter.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(laid) }
+        val words = laid.single()
+        assertFalse("cut off", words.didOverflowHeight)
+        assertEquals("in the middle", words.size.height / 2f, (words.getLineTop(0) + words.getLineBottom(0)) / 2, 1f)
     }
 
     @Test
@@ -270,13 +291,15 @@ class RoomFlareTests {
         }
         scenario = ActivityScenario.launch(ComponentActivity::class.java).onActivity {
             it.setContent {
-                RoomScreen(
-                    store = store,
-                    puzzle = PUZZLE,
-                    roomName = "Flare",
-                    flareClock = { compose.mainClock.currentTime / 1000.0 },
-                    notices = notices,
-                )
+                CrossyTheme(GridGround.STUDIO) {
+                    RoomScreen(
+                        store = store,
+                        puzzle = PUZZLE,
+                        roomName = "Flare",
+                        flareClock = { compose.mainClock.currentTime / 1000.0 },
+                        notices = notices,
+                    )
+                }
             }
         }
         compose.waitForIdle()

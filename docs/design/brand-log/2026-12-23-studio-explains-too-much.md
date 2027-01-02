@@ -3,9 +3,9 @@ verdict: rejected
 date: 2026-12-23
 ---
 
-Text in the web Studio that explains what the screen already shows. The owner: "let's do an agent
-pass on the slop ui overexplaining in the studio (web). thanks! e.g. 'Every command for this. A right
-click on the grid opens the same menu.' on More dropdown menu, and similar."
+Text in the web Studio that explains what the screen already shows. The owner asked for all of it to be
+found and taken out, and gave an example: "Every command for this. A right click on the grid opens the
+same menu."
 
 The example is a tip on a button named More. Pressing the button shows the commands, and the second
 sentence is another way to do what the person is already doing. The test since then is in

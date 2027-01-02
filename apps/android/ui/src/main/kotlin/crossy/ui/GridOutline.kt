@@ -1,5 +1,5 @@
-// Outline geometry for the board's rims (owner direction 2026-12-05, "cursor by shape, dark board
-// contrast"): your cursor, your word, a friend's cursor and word. A word is one object, so it gets one
+// Outline geometry for the board's rims (owner direction 2026-12-05: cursors told apart by shape, and
+// more contrast on the dark board): your cursor, your word, a friend's cursor and word. A word is one object, so it gets one
 // rect round the whole run, never per-cell borders that double up where squares meet. Module units
 // throughout (GridModule); the camera scales them like everything else in the draw pass. Twin of the
 // iOS GridOutline.

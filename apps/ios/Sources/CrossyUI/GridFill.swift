@@ -45,7 +45,7 @@ public enum CellFill: Equatable, Sendable, CaseIterable {
 }
 
 /// The rims of the outlined mark style (BoardMarkStyle.outlined; owner direction
-/// 2026-12-05, "cursor by shape, dark board contrast", made optional the same day). Your
+/// 2026-12-05, made optional the same day). Your
 /// cursor is a coat plus a firm rim; your word a lighter coat plus one outline round the
 /// whole run, so the word reads as one object and its axis is plain; a friend's cursor
 /// is a rim with no coat, their word a hairline. One set for both grounds: the tokens
