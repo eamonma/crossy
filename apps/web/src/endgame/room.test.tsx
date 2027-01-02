@@ -22,6 +22,9 @@ const STARTED = "2026-12-01T00:00:00Z";
 const FINISHED = "2026-12-01T00:20:00Z";
 const P = Copy.endgame.play;
 
+/** Longer than the page goes on asking a server that is down (wire.ts). */
+const ASKED_ENOUGH = 5_500;
+
 /** What a route answers: its body, a refusal, or a server that is down. */
 type Answer = "ok" | "refused" | "down";
 
@@ -284,7 +287,7 @@ describe("a room seen to finish", () => {
     await open({ finished: false });
     answers = { keystrokes: "down", picks: "down", analysis: "down" };
     await finish();
-    await wait(200);
+    await wait(ASKED_ENOUGH);
     expect(bloom()).not.toBeNull();
     await wait(5_000);
     expect(room()!.dataset).toMatchObject({ form: "rest", bloom: "gone" });
@@ -327,12 +330,13 @@ describe("a room found finished", () => {
   it("is the whole board and no more where neither answer comes", async () => {
     answers = { keystrokes: "down", picks: "down", analysis: "down" };
     await open();
+    await wait(ASKED_ENOUGH);
     expect(room()!.dataset).toMatchObject({ form: "rest" });
     expect(letters()).toBe(fixture.letters.size);
     expect(play()).toBeUndefined();
   });
 
-  it("is a list of its moments for somebody the play log is not for, who with each person's squares to light", async () => {
+  it("is a list of its moments for somebody the play log is not for, with each person's squares to light", async () => {
     answers.keystrokes = "refused";
     await open();
     expect(room()!.dataset).toMatchObject({ form: "list" });
@@ -350,7 +354,7 @@ describe("a room found finished", () => {
   it("lights nobody's squares where whose they are is not known", async () => {
     answers = { keystrokes: "refused", picks: "ok", analysis: "down" };
     await open();
-    await wait(3_000);
+    await wait(ASKED_ENOUGH);
     const mine = fixture.members[0]!.userId;
     await act(async () =>
       document.querySelector<HTMLElement>(`[data-who="${mine}"]`)!.click(),
