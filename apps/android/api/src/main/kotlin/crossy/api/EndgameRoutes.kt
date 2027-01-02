@@ -6,8 +6,9 @@
 //                              completed. An ordinary answer, never retried and never an error.
 //   404                        asked again: a client sees completion over the socket a beat before
 //                              the session flushes it, and both routes answer 404 until it lands
-//   anything else              Absent, with no notice: a server error, an unreadable body, a dead
-//                              socket, a signed-out bearer
+//   a server error, no answer  asked again: either may pass
+//   anything else              Absent, with no notice, as when the tries run out: an unreadable body,
+//                              another refusal, a signed-out bearer
 
 package crossy.api
 
@@ -30,26 +31,34 @@ public class EndgameRoutes(
         read({ client.endgamePicksBody(gameId) }, EndgameWire::readPicksResponse)
 
     private suspend fun <T> read(fetch: suspend () -> String, parse: (String) -> T?): RouteResult<T> {
-        repeat(TRIES) { attempt ->
+        for (attempt in 0..RETRY_WAITS_MS.size) {
+            if (attempt > 0) sleep(RETRY_WAITS_MS[attempt - 1])
             try {
                 val data = parse(fetch()) ?: return RouteResult.Absent
                 return RouteResult.Ok(data)
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: CrossyApiError.Api) {
-                if (e.status == 403) return RouteResult.Forbidden
-                if (e.status != 404) return RouteResult.Absent
+            } catch (e: CrossyApiError) {
+                if (e is CrossyApiError.Api && e.status == 403) return RouteResult.Forbidden
+                if (!e.mayPass) return RouteResult.Absent
             } catch (e: Exception) {
                 return RouteResult.Absent
             }
-            if (attempt < TRIES - 1) sleep(RETRY_MS)
         }
         return RouteResult.Absent
     }
 
+    /** Whether asking again may be answered differently. */
+    private val CrossyApiError.mayPass: Boolean
+        get() = when (this) {
+            is CrossyApiError.Transport -> true
+            is CrossyApiError.Api -> status == 404 || status >= 500
+            is CrossyApiError.InvalidResponse -> status == null || status >= 500
+            is CrossyApiError.TokenUnavailable, is CrossyApiError.RateLimited, is CrossyApiError.DecodingFailed -> false
+        }
+
     public companion object {
-        /** How many times a 404 is asked, and how long apart: the web's numbers. */
-        public const val TRIES: Int = 3
-        public const val RETRY_MS: Long = 700L
+        /** How long to wait before each time a read is asked for again: the web's numbers. */
+        public val RETRY_WAITS_MS: List<Long> = listOf(700, 1400, 2800)
     }
 }

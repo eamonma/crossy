@@ -209,6 +209,9 @@ enum Stimulus: Decodable {
     enum LocalIntent {
         case placeLetter(commandId: String, cell: Int, value: String, pencil: Bool, hand: String?)
         case clearCell(commandId: String, cell: Int)
+        case checkPuzzle(commandId: String)
+        case castCheckVote(commandId: String, voteSeq: Int, approve: Bool)
+        case react(emoji: String, cell: Int)
     }
 
     enum ServerStimulus {
@@ -222,7 +225,7 @@ enum Stimulus: Decodable {
 
     private enum CodingKeys: String, CodingKey {
         case source, type, seq, cell, value, by, commandId, firstFillAt, code, fatal, board
-        case pencil, hand
+        case pencil, hand, voteSeq, approve, emoji
     }
 
     init(from decoder: any Decoder) throws {
@@ -242,6 +245,20 @@ enum Stimulus: Decodable {
             self = .local(
                 .clearCell(
                     commandId: try container.decode(String.self, forKey: .commandId),
+                    cell: try container.decode(Int.self, forKey: .cell)))
+        case ("local", "checkPuzzle"):
+            self = .local(
+                .checkPuzzle(commandId: try container.decode(String.self, forKey: .commandId)))
+        case ("local", "castCheckVote"):
+            self = .local(
+                .castCheckVote(
+                    commandId: try container.decode(String.self, forKey: .commandId),
+                    voteSeq: try container.decode(Int.self, forKey: .voteSeq),
+                    approve: try container.decode(Bool.self, forKey: .approve)))
+        case ("local", "react"):
+            self = .local(
+                .react(
+                    emoji: try container.decode(String.self, forKey: .emoji),
                     cell: try container.decode(Int.self, forKey: .cell)))
         case ("server", "cellSet"):
             self = .server(
@@ -279,6 +296,7 @@ struct SnapshotBoard: Decodable {
     let firstFillAt: String?
     let cells: [String: SparseCell]?
     let recentCommandIds: [String]?
+    let checkVote: BoardCheckVote?
 }
 
 /// The store state after the stimuli. `firstFillAt` is double-optional so an absent
@@ -351,6 +369,9 @@ struct ExpectedFrame: Decodable {
     let value: String?
     let pencil: Bool?
     let hand: String?
+    let voteSeq: Int?
+    let approve: Bool?
+    let emoji: String?
 
     func asClientMessage() throws -> ClientMessage {
         switch type {
@@ -369,6 +390,22 @@ struct ExpectedFrame: Decodable {
                 throw ClientStoreVectorError.malformedSendFrame(type: type)
             }
             return .clearCell(ClearCellMessage(commandId: commandId, cell: cell))
+        case "checkPuzzle":
+            guard let commandId else {
+                throw ClientStoreVectorError.malformedSendFrame(type: type)
+            }
+            return .checkPuzzle(CheckPuzzleMessage(commandId: commandId))
+        case "castCheckVote":
+            guard let commandId, let voteSeq, let approve else {
+                throw ClientStoreVectorError.malformedSendFrame(type: type)
+            }
+            return .castCheckVote(
+                CastCheckVoteMessage(commandId: commandId, voteSeq: voteSeq, approve: approve))
+        case "react":
+            guard let emoji, let cell else {
+                throw ClientStoreVectorError.malformedSendFrame(type: type)
+            }
+            return .react(ReactMessage(emoji: emoji, cell: cell))
         default:
             throw ClientStoreVectorError.malformedSendFrame(type: type)
         }
@@ -383,9 +420,9 @@ private func orNull(_ value: String?) -> Any {
 }
 
 /// Expand the vector's abbreviated board (sparse cells map; only seq / status /
-/// firstFillAt / cells / recentCommandIds) into the full PROTOCOL.md §4 payload the
-/// codec requires. The geometry comes from the case's `given`.
-private func expandBoard(_ board: SnapshotBoard, cols: Int, rows: Int) -> [String: Any] {
+/// firstFillAt / cells / recentCommandIds / checkVote) into the full PROTOCOL.md §4 payload
+/// the codec requires. The geometry comes from the case's `given`.
+private func expandBoard(_ board: SnapshotBoard, cols: Int, rows: Int) throws -> [String: Any] {
     let cells: [[String: Any]] = (0..<(cols * rows)).map { index in
         let cell = board.cells?[String(index)]
         var wire: [String: Any] = ["v": orNull(cell?.v), "by": orNull(cell?.by)]
@@ -393,6 +430,9 @@ private func expandBoard(_ board: SnapshotBoard, cols: Int, rows: Int) -> [Strin
         if cell?.p == true { wire["p"] = true }
         if let hand = cell?.h { wire["h"] = hand }
         return wire
+    }
+    let checkVote = try board.checkVote.map {
+        try JSONSerialization.jsonObject(with: JSONEncoder().encode($0))
     }
     return [
         "seq": board.seq,
@@ -405,6 +445,7 @@ private func expandBoard(_ board: SnapshotBoard, cols: Int, rows: Int) -> [Strin
         "participants": [Any](),
         "cursors": [Any](),
         "recentCommandIds": board.recentCommandIds ?? [String](),
+        "checkVote": checkVote ?? NSNull(),
         "stats": NSNull(),
     ]
 }
@@ -412,7 +453,7 @@ private func expandBoard(_ board: SnapshotBoard, cols: Int, rows: Int) -> [Strin
 /// Expand one server stimulus into the full wire frame the codec accepts.
 private func expandServerFrame(
     _ stimulus: Stimulus.ServerStimulus, cols: Int, rows: Int
-) -> [String: Any] {
+) throws -> [String: Any] {
     switch stimulus {
     case .cellSet(let seq, let cell, let value, let by, let commandId, let firstFillAt, let pencil, let hand):
         var frame: [String: Any] = [
@@ -442,13 +483,13 @@ private func expandServerFrame(
         if let commandId { frame["commandId"] = commandId }
         return frame
     case .sync(let board):
-        return ["type": "sync", "board": expandBoard(board, cols: cols, rows: rows)]
+        return ["type": "sync", "board": try expandBoard(board, cols: cols, rows: rows)]
     case .welcome(let board):
         return [
             "type": "welcome",
             "protocolVersion": 1,
             "self": ["userId": "vector-self", "role": "solver"],
-            "board": expandBoard(board, cols: cols, rows: rows),
+            "board": try expandBoard(board, cols: cols, rows: rows),
         ]
     }
 }
@@ -459,14 +500,14 @@ func decodeServerStimulus(
     _ stimulus: Stimulus.ServerStimulus, cols: Int, rows: Int
 ) throws -> ServerMessage {
     let data = try JSONSerialization.data(
-        withJSONObject: expandServerFrame(stimulus, cols: cols, rows: rows))
+        withJSONObject: try expandServerFrame(stimulus, cols: cols, rows: rows))
     return try JSONDecoder().decode(ServerMessage.self, from: data)
 }
 
 // MARK: - The case runner (binds vector operations to store calls)
 
 /// Executes one case against the real GameStore, exactly as the web runner's runCase
-/// binds it: `given` seeds the store, local steps call placeLetter/clearCell with the
+/// binds it: `given` seeds the store, local steps call the store's own intents with the
 /// case's commandId, server steps decode through the codec into receive(_:), and
 /// `then` reads seq / sync / overlay / renderValue / outbox / firstFillAt.
 @available(iOS 17.0, macOS 14.0, *)
@@ -504,6 +545,12 @@ func runClientStoreCase(
                 cell: cell, value: value, pencil: pencil, hand: hand, commandId: commandId)
         case .local(.clearCell(let commandId, let cell)):
             store.clearCell(cell: cell, commandId: commandId)
+        case .local(.checkPuzzle(let commandId)):
+            store.checkPuzzle(commandId: commandId)
+        case .local(.castCheckVote(let commandId, let voteSeq, let approve)):
+            store.castCheckVote(voteSeq: voteSeq, approve: approve, commandId: commandId)
+        case .local(.react(let emoji, let cell)):
+            store.react(emoji: emoji, cell: cell)
         case .server(let serverStimulus):
             store.receive(
                 try decodeServerStimulus(serverStimulus, cols: given.cols, rows: given.rows))

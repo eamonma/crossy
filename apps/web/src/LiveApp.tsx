@@ -1527,7 +1527,8 @@ export function LiveGame({
     [referenced, puzzle],
   );
 
-  // The people door's Go to: anyone with a live cursor, while the game is on (SolvingNow's rule).
+  // The people door's Go to: anyone with a live cursor, while the game is on. It goes by the room as it is then.
+  const go = useLatest(goToTeammate);
   const goTo = useMemo(() => {
     const targets = new Set<string>();
     if (store.status === "ongoing") {
@@ -1539,11 +1540,10 @@ export function LiveGame({
       targets,
       run: (userId: string) => {
         const entry = roster.solvers.find((s) => s.userId === userId);
-        if (entry !== undefined) goToTeammate(entry);
+        if (entry !== undefined) go.current(entry);
       },
     };
-    // goToTeammate reads only setSelection and the grid ref, both stable.
-  }, [roster, store.status]);
+  }, [roster, store.status, go]);
 
   const elapsed = useRoomClockSeconds({
     firstFillAt: store.firstFillAt,

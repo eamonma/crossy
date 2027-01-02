@@ -11,10 +11,20 @@ public enum EndgameAnswer: Sendable, Equatable {
     case ok(Data)
     /// 403: for keystrokes, a person who joined after the game completed. Never retried.
     case forbidden
-    /// 404: the room's completion may not have reached the server yet. Asked again.
-    case notFound
-    /// Anything else: transport weather, a server error, a signed-out bearer.
+    /// The next answer may be another: a 404, since the room's completion may not have reached the
+    /// server yet, a server error, or nobody answering. Asked again.
+    case notYet
+    /// Anything else: another refusal, a signed-out bearer. Never asked again.
     case failed
+
+    /// What a refusal with this status comes to.
+    public static func refusal(status: Int) -> EndgameAnswer {
+        switch status {
+        case 403: .forbidden
+        case 404, 500...: .notYet
+        default: .failed
+        }
+    }
 }
 
 /// One route's answer. `absent` is everything that is not a usable body and not a 403.
@@ -25,10 +35,8 @@ public enum EndgameRoute<T: Sendable & Equatable>: Sendable, Equatable {
 }
 
 extension EndgameRoute {
-    /// Tries before a 404 is taken as the answer, and the wait between them. A client can see
-    /// `completed` over the socket a beat before the session flushes `completed_at`.
-    public static var tries: Int { 3 }
-    public static var retrySeconds: Double { 0.7 }
+    /// How long to wait, in seconds, before each time a read is asked for again.
+    public static var retryWaits: [Double] { [0.7, 1.4, 2.8] }
 
     public static func read(
         fetch: @Sendable () async -> EndgameAnswer,
@@ -36,7 +44,8 @@ extension EndgameRoute {
         sleep: (@Sendable (Double) async -> Void)? = nil
     ) async -> EndgameRoute<T> {
         let sleep = sleep ?? { try? await Task.sleep(for: .seconds($0)) }
-        for attempt in 0..<tries {
+        for attempt in 0...retryWaits.count {
+            if attempt > 0 { await sleep(retryWaits[attempt - 1]) }
             if Task.isCancelled { break }
             switch await fetch() {
             case .ok(let data):
@@ -45,8 +54,8 @@ extension EndgameRoute {
                 return .forbidden
             case .failed:
                 return .absent
-            case .notFound:
-                if attempt < tries - 1 { await sleep(retrySeconds) }
+            case .notYet:
+                continue
             }
         }
         return .absent
