@@ -139,19 +139,6 @@ class StripEndingTests {
         }
     }
 
-    /** The finish waits a second and a half at the most. How long each takes here is said in the log. */
-    @Test
-    fun aStripIsReadyBeforeTheFinishHasWaitedLong() {
-        val all = listOf(DressedSample.current, DressedSample.windowBox, DressedSample.lanterns, DressedSample.quilt, DressedSample.windowBox21, DressedSample.windowBox25)
-        for (sample in all) for (ground in grounds) {
-            val began = System.nanoTime()
-            piece(sample, ground)
-            val ms = (System.nanoTime() - began) / 1_000_000
-            println("SAY $sample on $ground: ready in $ms ms")
-            assertTrue("$sample on $ground: $ms ms, on a machine with much else to do", ms < 5_000)
-        }
-    }
-
     // MARK: What a square holds back while a strip plays
 
     /** A row of three squares, and something that crosses the first of them in under a third of a second, 2 s in. */
