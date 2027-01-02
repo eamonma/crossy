@@ -6637,10 +6637,34 @@ object Copy {
                 val title: String get() = CopyRuntime.string(R.string.settings_account_delete_confirm_title)
 
                 /**
-                 * You can't undo this. Crossy deletes your name, your photo, your Studio puzzles and the words you gave Slop, and you leave every game and crew. Each game you host passes to the solver who joined first, or ends if no solver is left. Letters you entered and puzzles you published stay, without your name.
-                 * Note: Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator. A crew is a group that solves together. The Studio is where a person makes their own crosswords, and Slop makes one from words a person types. It says what the privacy page says under Deleting your account.
+                 * You can't undo this. Crossy deletes your name and your photo.
+                 * Note: The first part of the confirmation dialog's body, always there. The body is whole sentences one after another, and vectors/settings/deleteAccount.json says which parts an account is shown. Together they say what the privacy page says under Deleting your account.
                  */
-                val body: String get() = CopyRuntime.string(R.string.settings_account_delete_confirm_body)
+                val identity: String get() = CopyRuntime.string(R.string.settings_account_delete_confirm_identity)
+
+                /**
+                 * Your Studio puzzles are deleted, but those you published stay, without your name.
+                 * Note: Part of the body, for somebody who has the Studio, where a person makes their own crosswords.
+                 */
+                val studio: String get() = CopyRuntime.string(R.string.settings_account_delete_confirm_studio)
+
+                /**
+                 * The words you gave Slop are deleted.
+                 * Note: Part of the body, for somebody who has Slop, which makes a crossword from words a person types.
+                 */
+                val slop: String get() = CopyRuntime.string(R.string.settings_account_delete_confirm_slop)
+
+                /**
+                 * You leave every game. Each game you host passes to the solver who joined first, or ends if no solver is left. Letters you entered stay, without your name.
+                 * Note: Part of the body, always there. A solver is a player who fills in the grid, as opposed to a spectator.
+                 */
+                val games: String get() = CopyRuntime.string(R.string.settings_account_delete_confirm_games)
+
+                /**
+                 * You also leave every crew.
+                 * Note: The last part of the body, for somebody who has crews. It comes after the part about games. A crew is a group that solves together.
+                 */
+                val crews: String get() = CopyRuntime.string(R.string.settings_account_delete_confirm_crews)
 
                 /**
                  * Delete account

@@ -8,11 +8,12 @@
 //
 // Solving, Appearance, Sound and Keyboard are per browser and render signed in or out; everything else
 // needs a session and is replaced by "You're signed out." when there is none. Profile and Account read
-// only what the session carries (name, avatar, guest flag, provider); entering the page reloads
-// GET /me so the name and reactions shown are the app-DB truth.
+// what the session carries (name, avatar, guest flag, provider); entering the page reloads
+// GET /me so the name and reactions shown are the app-DB truth, and deleting the account names what
+// that answer says it has.
 import { useEffect, useState } from "react";
 import type { AppConfig } from "../config/config";
-import type { Identity, IdentitySession } from "../identity";
+import type { Identity, IdentitySession, UserProfile } from "../identity";
 import type { Navigate } from "../nav";
 import { gameHref, homeHref } from "../nav";
 import { usePlan } from "../plan/PlanProvider";
@@ -56,8 +57,9 @@ export function Settings({
 
   // A failed load is harmless here: the page keeps the session's current values and the editors
   // still write through PATCH /me. Never a sign-out (INV-11).
+  const [answer, setAnswer] = useState<UserProfile | null>(null);
   useEffect(() => {
-    void identity.loadProfile().catch(() => {});
+    void identity.loadProfile().then(setAnswer, () => {});
   }, [identity]);
 
   const signedIn = session !== null;
@@ -162,6 +164,12 @@ export function Settings({
               {session !== null && (
                 <AccountSection
                   session={session}
+                  // The session has none both before GET /me answers and for an account that has none.
+                  features={
+                    answer?.userId === session.userId
+                      ? answer.features
+                      : undefined
+                  }
                   signIn={
                     session.isAnonymous && (
                       <SignInButtons

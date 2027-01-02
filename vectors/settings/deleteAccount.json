@@ -1,0 +1,44 @@
+{
+  "cases": [
+    {
+      "features": null,
+      "says": ["identity", "studio", "slop", "games", "crews"]
+    },
+    {
+      "features": [],
+      "says": ["identity", "games"]
+    },
+    {
+      "features": ["studio"],
+      "says": ["identity", "studio", "games"]
+    },
+    {
+      "features": ["slop"],
+      "says": ["identity", "slop", "games"]
+    },
+    {
+      "features": ["crews"],
+      "says": ["identity", "games", "crews"]
+    },
+    {
+      "features": ["studio", "slop"],
+      "says": ["identity", "studio", "slop", "games"]
+    },
+    {
+      "features": ["studio", "crews"],
+      "says": ["identity", "studio", "games", "crews"]
+    },
+    {
+      "features": ["slop", "crews"],
+      "says": ["identity", "slop", "games", "crews"]
+    },
+    {
+      "features": ["studio", "slop", "crews"],
+      "says": ["identity", "studio", "slop", "games", "crews"]
+    },
+    {
+      "features": ["slopmaking", "slopunlimited", "suggest-looks", "tomorrow"],
+      "says": ["identity", "games"]
+    }
+  ]
+}

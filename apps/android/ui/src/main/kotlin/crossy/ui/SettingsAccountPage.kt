@@ -2,7 +2,7 @@
 // you are signed in as, a plain Sign out row with its consequence in the group footer, and Delete
 // account… in its own group at the bottom as destructive text, never a filled button or a capsule.
 // Delete opens the platform confirmation (a Material3 AlertDialog, the twin of iOS's
-// confirmationDialog). In flight the row shows a spinner beside an unchanged label; a failure renders
+// confirmationDialog), which names what this account has (DeleteAccountBody.kt). In flight the row shows a spinner beside an unchanged label; a failure renders
 // inline under the row, retryable, never silent, and never claims nothing changed (the API commits
 // the tombstone before the vendor call, so a retry completes it).
 
@@ -33,6 +33,7 @@ import crossy.ui.copy.Copy
 internal fun SettingsAccountPage(
     provider: AccountProvider?,
     isGuest: Boolean,
+    features: List<String>?,
     onSignOut: () -> Unit,
     onDeleteAccount: (suspend () -> DeleteAccountResult)?,
     g: SettingsGround,
@@ -111,7 +112,7 @@ internal fun SettingsAccountPage(
         AlertDialog(
             onDismissRequest = { confirmingDelete = false },
             title = { Text(Copy.settings.account.deleteConfirm.title) },
-            text = { Text(Copy.settings.account.deleteConfirm.body) },
+            text = { Text(deleteAccountBody(features)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmingDelete = false
