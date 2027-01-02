@@ -279,4 +279,6 @@
       { "type": "fill", "squares": [0], "values": ["B"] },
       { "type": "setMeta", "meta": { "title": "Good neighbors" } }
     ],
-    "then": { "grid": ["BAT", "O#E", "TEN"] } } ]
+    "then": { "grid": ["BAT", "O#E", "TEN"] }
+  }
+]

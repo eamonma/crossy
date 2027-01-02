@@ -149,7 +149,7 @@ function Swatch({
 }) {
   return (
     <label
-      className="focus-host relative size-5 shrink-0 rounded-md border border-border-strong"
+      className="focus-host relative size-5 shrink-0 rounded-md border border-input"
       style={{ background: value }}
     >
       <input
