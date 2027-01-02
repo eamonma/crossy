@@ -11,6 +11,7 @@ import android.view.View
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
 import androidx.activity.ComponentActivity
+import androidx.activity.ComponentDialog
 import androidx.activity.compose.setContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toArgb
@@ -70,6 +71,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
 // A sticker lives by `reactionNow`, which Robolectric gives the phone's own clock only where it is asked to. The test moves it.
@@ -325,8 +327,7 @@ class RoomCallTests {
         step(1_000)
         call()
         assertEquals(0, flaresShown())
-        scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-        step(1_000)
+        closeFacts()
         assertEquals(0, flaresShown())
     }
 
@@ -478,6 +479,12 @@ class RoomCallTests {
     private fun callKey() = button(Copy.room.flare.button)
 
     private fun clue() = compose.onNode(hasStateDescription(Copy.solve.clueList.show))
+
+    private fun closeFacts() {
+        // A sheet is a window of its own, with its own back.
+        compose.runOnIdle { (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed() }
+        step(1_000)
+    }
 
     private fun board() = compose.onNode(hasContentDescription(Copy.solve.grid.name(cols = size, rows = size)))
 
