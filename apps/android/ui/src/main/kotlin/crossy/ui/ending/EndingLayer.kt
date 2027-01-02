@@ -46,6 +46,7 @@ import crossy.ui.toColor
 
 private val SKIP_HEIGHT = 48.dp
 private val AIR = 12.dp
+
 private const val SKIP_FADES_MS = 200
 
 /** Laid over the finished room, whose board is where [frame] says. A phone's finish leaves everything round the board
@@ -64,7 +65,8 @@ internal fun EndingLayer(ending: PuzzleEnding, geometry: GridGeometry, ground: G
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val again = ending.motion?.play?.again == true
         val height = if (again) frame.bayY else maxHeight
-        val skipTop = if (again) frame.bayY + AIR else maxHeight - AIR - SKIP_HEIGHT
+        // In the strip between the board and the page, or at the foot of the empty room.
+        val skipTop = if (again) frame.bayY else maxHeight - AIR - SKIP_HEIGHT
         val home = GridCamera(frame.boardW.value / GridCamera.boardWidth(geometry.cols), frame.boardX.value, frame.boardY.value)
         EndingStage(
             ending, geometry, ground, home, room = Rect(0f, 0f, maxWidth.value, minOf(height, skipTop).value), Modifier.fillMaxWidth().height(height),

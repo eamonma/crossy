@@ -34,8 +34,9 @@ import crossy.ui.toColor
  *  sees it, since the first drawing of anything is slow. */
 private const val UNSEEN = 0.001f
 
-/** How wide a square is where an ending plays, in dp, at the most: a phone's width shared out. */
-internal fun endingSquare(cols: Int): Float = minOf(GridCamera.MAX_CELL_POINTS, 500f / cols)
+/** How wide a square is where an ending plays, in dp, at the most: the [width] of the screen shared out. What is drawn
+ *  once for it is then as sharp as the board beside it. */
+internal fun endingSquare(cols: Int, width: Int): Float = minOf(GridCamera.MAX_CELL_POINTS, width.toFloat() / cols)
 
 /** [home] is where the finished board stands in this frame, and [room] what of the frame the board may step back into,
  *  both in dp. */
@@ -51,7 +52,8 @@ internal fun EndingStage(ending: PuzzleEnding, geometry: GridGeometry, ground: G
     val touches = if (ending.play == null) Modifier else Modifier.pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
     Canvas(
         modifier.then(touches).clearAndSetSemantics {}.graphicsLayer {
-            compositingStrategy = CompositingStrategy.Offscreen
+            // By itself only while it goes corner to corner, since a layer costs a screen of pixels at every frame.
+            compositingStrategy = if (motion?.edge(now) == null) CompositingStrategy.Auto else CompositingStrategy.Offscreen
             clip = true
             alpha = motion?.opacity(now)?.toFloat() ?: UNSEEN
         },

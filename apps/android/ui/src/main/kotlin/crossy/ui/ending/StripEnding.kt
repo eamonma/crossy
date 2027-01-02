@@ -11,6 +11,7 @@ import crossy.boards.Ink
 import crossy.boards.Mark
 import crossy.boards.Strip
 import crossy.boards.Thing
+import crossy.boards.ThingAt
 import crossy.boards.board
 import crossy.boards.isMoving
 import crossy.boards.length
@@ -83,10 +84,29 @@ private class StripScene(
     val ground: GridGround,
 ) {
     private val hold = StripHold(strip, DressedPainter(squares, things), ground)
-    private val painter = DressedPainter(squares, things.flatMap { kept(it, solved.closest) })
+    private val painter: DressedPainter
     private val board = WrittenBoard(
-        squares, solved.letters, moving = strip.boards.flatMap { it.gone?.cells.orEmpty() + it.lit?.cells.orEmpty() }.toSet(), ground,
+        squares, solved.letters, moving = strip.boards.flatMap { it.gone?.cells.orEmpty() + it.lit?.cells.orEmpty() }.toSet(), ground, solved.closest,
     )
+
+    init {
+        val paper = mutableListOf<DressedThing>()
+        val rest = mutableListOf<DressedThing>()
+        for (thing in things) {
+            // What never moves, and is right on the bare squares, is one picture with them.
+            val (under, moving, over) = parted(thing)
+            if (under != null) {
+                val isLowest = under.over == null && rest.none { it.over == null } && !reachOf(under).passes
+                if (isLowest) paper += under else rest += pictured(under, solved.closest)
+            }
+            if (moving != null) rest += moving
+            if (over != null) rest += pictured(over, solved.closest)
+        }
+        val squared = SquareCanvas(squares.bounds, solved.closest)
+        DressedPainter(squares, paper).bare(squared.canvas, strip.moment(0.0, squares.grid), ground)
+        squared.bitmap.prepareToDraw()
+        painter = DressedPainter(squares, rest, squared.bitmap)
+    }
 
     /** All of it, with what passes the grid. */
     private val whole = RectF(squares.bounds).apply { inset(-maxOf(reach.left, reach.right), -maxOf(reach.top, reach.bottom)) }
@@ -98,15 +118,16 @@ private class StripScene(
         val at = if (frame.isStill) strip.length else frame.ms.coerceAtMost(strip.length)
         val moment = strip.moment(at, squares.grid)
         val past = if (reach.passes && !frame.isStill) pastSeen(frame.ms) else 1.0
-        canvas.byItself { painter.under(this, moment, ground, hold.at(at), past) }
+        // The dark and a fainter flower are only where something is, and that is not the paper under all of it.
+        val isApart = reach.passes && (moment.dark > 0 || past < 1)
+        canvas.asOneIf(isApart) { painter.under(this, moment, ground, hold.at(at), past) }
         board.light(canvas, moment)
         board.written(canvas, moment)
-        if (painter.things.any { it.over == Thing.Over.LETTERS }) canvas.byItself { painter.over(this, moment, ground, past) }
+        if (painter.things.any { it.over == Thing.Over.LETTERS }) canvas.asOneIf(isApart) { painter.over(this, moment, ground, past) }
     }
 
-    /** The dark and what is past the grid are only where something is, and that is not the paper under all of it. */
-    private inline fun Canvas.byItself(draw: Canvas.() -> Unit) {
-        if (!reach.passes) return draw()
+    private inline fun Canvas.asOneIf(isApart: Boolean, draw: Canvas.() -> Unit) {
+        if (!isApart) return draw()
         val count = saveLayer(whole, null)
         draw()
         restoreToCount(count)
@@ -120,27 +141,38 @@ private class StripScene(
 
     // MARK: What never moves
 
-    /** The marks a drawing begins with that never move, as a picture, and the rest as they are. Only of a thing that is
-     *  on every board as it is on the first. */
-    private fun kept(thing: DressedThing, closest: Int): List<DressedThing> {
-        val read = (thing.body as? DressedThing.Body.Drawn)?.drawing ?: return listOf(thing)
-        val first = strip.board(0).things.find { it.id == thing.id } ?: return listOf(thing)
+    /** The marks a drawing begins with that never move, those between, and the ones it ends with that never move. Only of
+     *  a thing that is on every board as it is on the first. */
+    private fun parted(thing: DressedThing): Triple<DressedThing?, DressedThing?, DressedThing?> {
+        val whole = Triple(null, thing, null)
+        val read = (thing.body as? DressedThing.Body.Drawn)?.drawing ?: return whole
+        val first = firstOf(thing) ?: return whole
         val later = strip.boards.drop(1).mapNotNull { it.things[thing.id] }
         val stays = later.all { it.shown == null && it.strength == null && it.colors == null && it.frame == null }
+        if (first.strength < 1 || !stays) return whole
         val marks = read.drawing.marks
-        val still = marks.takeWhile(::isStill)
+        val under = marks.takeWhile(::isStill)
+        val over = marks.drop(under.size).takeLastWhile(::isStill)
+        fun with(some: List<Mark>) = if (some.isEmpty()) null else thing.copy(body = DressedThing.Body.Drawn(read.with(some)))
+        return Triple(with(under), with(marks.subList(under.size, marks.size - over.size)), with(over))
+    }
+
+    private fun firstOf(thing: DressedThing): ThingAt? = strip.board(0).things.find { it.id == thing.id }
+    private fun reachOf(thing: DressedThing): BoardReach = BoardReach.of(listOfNotNull(firstOf(thing)?.frame), squares.bounds)
+
+    /** One that never moves, drawn once and cut to its squares. */
+    private fun pictured(thing: DressedThing, closest: Int): DressedThing {
+        val read = (thing.body as? DressedThing.Body.Drawn)?.drawing ?: return thing
+        val first = firstOf(thing) ?: return thing
         val frame = first.frame.rect
         val pixels = frame.width() * frame.height() / (GridModule.UNIT * GridModule.UNIT) * closest * closest
-        if (!stays || first.strength < 1 || still.isEmpty() || pixels > MOST_PIXELS) return listOf(thing)
+        if (pixels > MOST_PIXELS) return thing
         val picture = SquareCanvas(frame, closest).also {
-            // Cut to its squares here, once, and not at every frame.
             thing.on?.let { on -> it.canvas.clipPath(squares.path(on)) }
-            ShapePainter().paint(it.canvas, read.with(still), 0.0, ground.colors(first.colors), frame)
+            ShapePainter().paint(it.canvas, read, 0.0, ground.colors(first.colors), frame)
         }.bitmap
         picture.prepareToDraw()
-        val rest = marks.drop(still.size)
-        return listOf(thing.copy(body = DressedThing.Body.Picture(picture), on = null)) +
-            listOf(thing.copy(body = DressedThing.Body.Drawn(read.with(rest)))).filter { rest.isNotEmpty() }
+        return thing.copy(body = DressedThing.Body.Picture(picture), on = null)
     }
 
     private fun isStill(mark: Mark): Boolean = !mark.isMoving && (mark.ink as? Ink.Group)?.marks?.all(::isStill) != false

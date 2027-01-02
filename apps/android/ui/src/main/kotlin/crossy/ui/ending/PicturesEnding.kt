@@ -74,7 +74,7 @@ internal class PicturesEnding(films: List<Pair<EndingPicture, Film>>, private va
     private fun surround(ground: GridGround) {
         val was = around?.takeIf { it.ground == ground }
         // The room lets go of what was on the board once it is finished.
-        around = Around(ground, solved.art(ground) ?: was?.art, was?.board ?: WrittenBoard(squares, solved.letters, moving = emptySet(), ground))
+        around = Around(ground, solved.art(ground) ?: was?.art, was?.board ?: WrittenBoard(squares, solved.letters, moving = emptySet(), ground, solved.closest, isRimmed = true))
     }
 
     override fun draw(canvas: Canvas, frame: EndingFrame) {
@@ -90,7 +90,6 @@ internal class PicturesEnding(films: List<Pair<EndingPicture, Film>>, private va
         under.forEach { lay(canvas, it, frame) }
         val veil = under.maxOfOrNull { it.veil(frame, around.ground) } ?: 0.0
         if (veil > 0) canvas.drawPath(squares.path(SquaresKept.OPEN), fill.apply { color = paper.cell.solid(veil) })
-        around.board.rims(canvas)
         around.board.written(canvas, PLAIN)
         over.forEach { lay(canvas, it, frame) }
     }
