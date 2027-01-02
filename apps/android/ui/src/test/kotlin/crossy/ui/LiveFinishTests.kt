@@ -28,8 +28,10 @@ import crossy.protocol.CellSetMessage
 import crossy.protocol.ClientPuzzle
 import crossy.protocol.Clue
 import crossy.protocol.Clues
+import crossy.protocol.EndgameKeystroke
 import crossy.protocol.GameCompletedMessage
 import crossy.protocol.GameStatus
+import crossy.protocol.KeystrokesResponse
 import crossy.protocol.Participant
 import crossy.protocol.PicksResponse
 import crossy.protocol.Role
@@ -92,6 +94,7 @@ class LiveFinishTests {
     /** What the room asks for at a finish, answered when the test says so. */
     private val ending = CompletableDeferred<JsonElement?>()
     private val picks = CompletableDeferred<RouteResult<PicksResponse>>()
+    private var played: RouteResult<KeystrokesResponse> = RouteResult.Absent
     private val analysis = CompletableDeferred<RoomAnalysis?>()
 
     /** Where the board stands, in a room being solved and in the one that finished. */
@@ -295,6 +298,58 @@ class LiveFinishTests {
         assertFalse("once in a game", isAwake())
     }
 
+    /** A glance is short, and a finish does not wait for its end. */
+    @Test
+    fun aFinishCutsHisGlanceShort() {
+        open(filled = 0..18)
+        picks.complete(RouteResult.Absent)
+        ending.complete(null)
+        fill(19)
+        step(400)
+        assertTrue("three quarters", isAwake())
+        finish()
+        step(1_500)
+        assertTrue("a glance is over by now", isAwake())
+    }
+
+    @Test
+    fun withLessMotionHeSleeps() {
+        lessMotion()
+        open(filled = 0..10)
+        picks.complete(RouteResult.Absent)
+        ending.complete(null)
+        fill(11)
+        step(400)
+        assertFalse(isAwake())
+        compose.runOnIdle { store.receive(welcome(GameStatus.ONGOING)) }
+        finish()
+        step(1_500)
+        assertFalse(isAwake())
+    }
+
+    /** The replay lands the last letter again, and he wakes again, each time. */
+    @Test
+    @Config(instrumentedPackages = ["crossy.ui.PlayController"])
+    fun heWakesAgainWhereTheReplayLandsTheLastLetter() {
+        played = RouteResult.Ok(
+            KeystrokesResponse(
+                24.0, ((0 until 25).filter { it != BLOCK && it != LAST } + LAST).mapIndexed { i, cell -> EndgameKeystroke(cell, if (i % 2 == 0) "ann" else "bo", "A", i.toDouble(), correct = true, first = true) }, emptyList(),
+            ),
+        )
+        open()
+        picks.complete(RouteResult.Ok(PicksResponse(emptyList(), null)))
+        ending.complete(null)
+        finish()
+        step(14_000)
+        repeat(2) {
+            board = compose.onNode(hasContentDescription("squares in place", substring = true)).fetchSemanticsNode().boundsInRoot
+            assertFalse(isAwake())
+            compose.onNode(hasContentDescription(Copy.endgame.play.start)).performTouchInput { down(center); up() }
+            until { isAwake() }
+            step(12_000)
+        }
+    }
+
     // MARK: Harness
 
     private fun open(again: Boolean = false, filled: IntRange = 0..24, screens: Int = 0) {
@@ -316,7 +371,7 @@ class LiveFinishTests {
                     CrossyTheme(GridGround.STUDIO) {
                         RoomScreen(
                             store, PUZZLE, "Room", onExit = { exits++ }, haptics = hand, gameId = game, me = "ann",
-                            endgame = remember { EndgameHost(keystrokes = { RouteResult.Absent }, picks = { picks.await() }) },
+                            endgame = remember { EndgameHost(keystrokes = { played }, picks = { picks.await() }) },
                             fetchAnalysis = { analysis.await() },
                             dressing = remember { RoomDressing(readPicture = { null }, askEnding = { ending.await() }) },
                             crewFinish = remember { CrewFinishRoom(crews, game, "Tuesday Mini", CrewRoom(), onNext = {}, onCrew = {}) },
