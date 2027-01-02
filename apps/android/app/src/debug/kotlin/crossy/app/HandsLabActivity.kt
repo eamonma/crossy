@@ -2,12 +2,13 @@
 // RoomScreen over a store that was handed a welcome, for stills and for timing the board. Not a product surface.
 //
 //   adb shell am start -n party.crossy.app/crossy.app.HandsLabActivity \
-//       --es state some|full|typed|solved|finish [--ei size 21] [--ez pinch true]
+//       --es state some|full|typed|solved|finish [--ei size 21] [--es board lanterns] [--ez pinch true]
 //
 //   some     typed and written together, guesses among both and some marked wrong (the default)
 //   full     every square written; typed is the same board in print
 //   solved   a room opened after its finish, with a play log
 //   finish   a room of the titles fixtures, written by hand and solved two seconds in: its titles fire the board
+//   board    one of fixtures/boards, which its maker dressed: some, full or typed, and finish plays what it ends with
 //   pinch    two fingers go out and in on the board for six seconds, and the frame times are logged (HandsPerf)
 
 package crossy.app
@@ -36,6 +37,7 @@ import crossy.protocol.GameStatus
 import crossy.protocol.KeystrokesResponse
 import crossy.protocol.Participant
 import crossy.protocol.PicksResponse
+import crossy.protocol.ProtocolJson
 import crossy.protocol.Role
 import crossy.protocol.RouteResult
 import crossy.protocol.ServerMessage
@@ -48,8 +50,11 @@ import crossy.ui.EndgameHost
 import crossy.ui.RoomScreen
 import crossy.ui.copy.CopyRuntime
 import crossy.ui.groundFor
+import crossy.ui.pictures.RoomDressing
 import crossy.ui.toColor
 import kotlinx.coroutines.delay
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 class HandsLabActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -57,11 +62,12 @@ class HandsLabActivity : ComponentActivity() {
         CopyRuntime.install(this)
         enableEdgeToEdge()
         val state = intent.getStringExtra("state") ?: "some"
-        val bench = if (state == "finish") {
-            val rooms = assets.open("titles/rooms.json").bufferedReader().readText()
-            HandsBench.of(TitlesLabRoom.read(rooms, intent.getStringExtra("room") ?: "five-quick")!!)
-        } else {
-            HandsBench.made(intent.getIntExtra("size", 15), state)
+        fun asset(name: String) = assets.open(name).bufferedReader().readText()
+        val dressed = intent.getStringExtra("board")
+        val bench = when {
+            dressed != null -> HandsBench.dressed(asset("boards/$dressed.json"), state)
+            state == "finish" -> HandsBench.of(TitlesLabRoom.read(asset("titles/rooms.json"), intent.getStringExtra("room") ?: "five-quick")!!)
+            else -> HandsBench.made(intent.getIntExtra("size", 15), state)
         }
         setContent {
             val ground = groundFor(rememberThemeSettingsStore().choice)
@@ -73,7 +79,7 @@ class HandsLabActivity : ComponentActivity() {
             }
             CrossyTheme(ground) {
                 Box(Modifier.fillMaxSize().background(ground.tokens.canvas.toColor()).windowInsetsPadding(WindowInsets.safeDrawing)) {
-                    RoomScreen(store, bench.puzzle, "Hands", endgame = remember { bench.endgame() })
+                    RoomScreen(store, bench.puzzle, "Hands", endgame = remember { bench.endgame() }, dressing = bench.dressing)
                 }
             }
         }
@@ -87,7 +93,7 @@ private const val FINISHED = "2027-01-01T10:12:34Z"
 /** A puzzle, who is in its room and what stands in it. */
 private class HandsBench(
     val puzzle: ClientPuzzle, val people: List<Participant>, val cells: List<Cell>, val status: GameStatus = GameStatus.ONGOING,
-    val wrong: List<Int> = emptyList(), val titles: WireTitles? = null,
+    val wrong: List<Int> = emptyList(), val titles: WireTitles? = null, val dressing: RoomDressing = RoomDressing.NONE,
 ) {
     val stats = Stats(solveTimeSeconds = 754, totalEvents = cells.count { it.v != null }, participantCount = people.size, checkCount = 0)
 
@@ -121,12 +127,22 @@ private class HandsBench(
         fun made(size: Int, state: String): HandsBench {
             val blocks = (0 until size * size).filter { it / size % 4 == 3 && it % size % 4 == 3 }.toSet()
             val puzzle = ClientPuzzle(size, size, blocks.toList(), circles = emptyList(), clues = Clues(runs(size, blocks, 1), runs(size, blocks, size)))
-            val open = (0 until size * size).filter { it !in blocks }
-            val cells = List(size * size) { cell ->
-                if (cell in blocks || (state != "solved" && cell == open.last())) return@List Cell(null, null)
-                val letter = WORDS[cell % WORDS.length].toString()
-                val isSome = state == "some"
-                if (isSome && cell % 5 == 4) return@List Cell(null, null)
+            return of(puzzle, (0 until size * size).filter { it !in blocks }.associateWith { WORDS[it % WORDS.length].toString() }, state)
+        }
+
+        fun dressed(told: String, state: String): HandsBench {
+            val sample = ProtocolJson.parseToJsonElement(told).jsonObject
+            val letters = sample.getValue("letters").jsonPrimitive.content.withIndex().filter { it.value != '#' }.associate { it.index to "${it.value}" }
+            val dressing = RoomDressing(readPicture = { null }, askEnding = { sample.getValue("ending") })
+            return of(ProtocolJson.decodeFromJsonElement(ClientPuzzle.serializer(), sample.getValue("puzzle")), letters, state, dressing)
+        }
+
+        private fun of(puzzle: ClientPuzzle, letters: Map<Int, String>, state: String, dressing: RoomDressing = RoomDressing.NONE): HandsBench {
+            val isWhole = state == "solved" || state == "finish"
+            val isSome = state == "some"
+            val cells = List(puzzle.rows * puzzle.cols) { cell ->
+                val letter = letters[cell]
+                if (letter == null || !isWhole && cell == letters.keys.max() || isSome && cell % 5 == 4) return@List Cell(null, null)
                 Cell(
                     letter, PEOPLE[cell / 2 % PEOPLE.size].first, p = isSome && cell % 11 == 6,
                     h = if (state == "typed" || isSome && cell % 3 == 1) null else hand(letter, cell),
@@ -135,7 +151,7 @@ private class HandsBench(
             return HandsBench(
                 puzzle, PEOPLE.mapIndexed { i, (id, name) -> Participant(id, name, COLOURS[i], Role.SOLVER, connected = true) }, cells,
                 status = if (state == "solved") GameStatus.COMPLETED else GameStatus.ONGOING,
-                wrong = if (state == "some") cells.indices.filter { cells[it].v != null && it % 13 == 2 }.take(6) else emptyList(),
+                wrong = if (isSome) cells.indices.filter { cells[it].v != null && it % 13 == 2 }.take(6) else emptyList(), dressing = dressing,
             )
         }
 
