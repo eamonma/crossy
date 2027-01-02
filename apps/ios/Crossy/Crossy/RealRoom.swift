@@ -310,7 +310,7 @@ final class RealRoom {
                 party.route(
                     WebSocketTransport(
                         url: wsURL,
-                        tokenProvider: { try await tokenProvider.currentToken() },
+                        tokenProvider: { try await tokenProvider.tokenIfSignedIn() },
                         resumeFromSeq: store.seq == 0 ? nil : store.seq))
             })
         // Run the driver's loop inline, exactly as DemoRoom awaits its mailbox. The
