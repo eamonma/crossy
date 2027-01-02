@@ -25,13 +25,14 @@
         let puzzle: GridPuzzle
         let clues: ClueBook
         private(set) var said: [String] = []
-        /// What a vote did to the hand and said aloud.
+        /// What a vote or a call did to the hand and said aloud.
         final class Senses {
             var felt: [SolveHaptic] = []
             var heard: [String] = []
         }
         let senses = Senses()
         let vote: RoomVote
+        let flare: RoomFlare
         /// The reader's side of a vote, to answer one as their keys do.
         var voteKeys: VoteKeys { vote.keys }
         /// The welcome the room opened with.
@@ -70,15 +71,16 @@
             let notice = RoomNoticeModel(places: Places(announce: { _ in }), gameId: "rig")
             self.notice = notice
             let asks = asks
-            vote = RoomVote(
-                store: store,
-                senses: VoteSenses(
-                    feel: { [senses] in senses.felt.append($0) }, say: { [senses] in senses.heard.append($0) }))
+            let sensed = RoomSenses(
+                feel: { [senses] in senses.felt.append($0) }, say: { [senses] in senses.heard.append($0) })
+            vote = RoomVote(store: store, senses: sensed)
+            flare = RoomFlare(store: store, selection: selection, notice: notice, senses: sensed)
             let room = SolveScreen(
                 store: store, puzzle: puzzle, clues: clues, roomName: "Tuesday", model: selection, chrome: chrome,
                 notice: notice
             )
             .voting(vote)
+            .calling(flare)
             .environment(\.askRoom, asks)
             .environment(\.crewFinish, finish)
             .environment(\.crewInvite, invite)

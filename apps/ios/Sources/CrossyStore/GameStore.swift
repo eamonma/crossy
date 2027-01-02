@@ -263,7 +263,7 @@ public final class GameStore {
     /// Inbound flares hand off here, the onReaction pattern: the store holds nothing for a
     /// flare (PROTOCOL.md §9: fan-out, then gone, never in a snapshot), so its clock, its
     /// marks and its line belong to the room's view layer (design/solve/FLARE.md). A flare
-    /// moves no cursor, so it never touches `cursors`. Set by the composition root.
+    /// moves no cursor, so it never touches `cursors`. One listener (CrossyUI's RoomFlare).
     @ObservationIgnored public var onFlare: (@MainActor (FlareNotice) -> Void)?
 
     /// Somebody asked this person about a clue (PROTOCOL.md section 12h). The onFlare pattern: no snapshot
