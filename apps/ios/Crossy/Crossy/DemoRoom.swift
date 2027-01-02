@@ -98,6 +98,10 @@
 //                           lines go in (a wide window on an iPad that reads); with
 //                           -demoPenRubs the first is then scribbled out, and with
 //                           -penIsFinger (debug only) a finger is the Pencil
+//    -demoPenAsks <file>    (debug only, on a simulator) you write the letter and the square that
+//                           <file>.ask holds, as "L 93", each time there is one, and <file>.done
+//                           is there as the pen is lifted: for a walk that then presses with a
+//                           plain finger (PenFingerWalk)
 //    Check-vote scripts (Wave 15.10; every beat is a delivered wire event, so the
 //    store's §7 seq gate, the beat callbacks, and the whole card ceremony run the
 //    production path — the loopback swallows the local castCheckVote, so scripted
@@ -276,6 +280,23 @@ final class DemoRoom {
         await mailbox
     }
 
+    #if DEBUG
+        private func writeWhenAsked(at path: String) async {
+            let files = FileManager.default
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(20))
+                guard let words = try? String(contentsOfFile: path + ".ask", encoding: .utf8).split(separator: " "),
+                    words.count == 2, let letter = words[0].first, let cell = Int(words[1])
+                else { continue }
+                try? files.removeItem(atPath: path + ".ask")
+                let before = chrome.penDone
+                chrome.scriptPen([(letter: letter, cell: cell)])
+                while chrome.penDone == before, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(5)) }
+                files.createFile(atPath: path + ".done", contents: nil)
+            }
+        }
+    #endif
+
     private func script() async {
         try? await Task.sleep(for: .milliseconds(400))  // let the welcome land
 
@@ -432,6 +453,12 @@ final class DemoRoom {
             if arguments.contains("-demoPenRubs"), let first = word.first { script.append((nil, first)) }
             chrome.scriptPen(script)
         }
+
+        #if DEBUG
+            if let index = arguments.firstIndex(of: "-demoPenAsks"), arguments.indices.contains(index + 1) {
+                Task { await writeWhenAsked(at: arguments[index + 1]) }
+            }
+        #endif
 
         if let index = arguments.firstIndex(of: "-demoRebus") {
             let mode = arguments.indices.contains(index + 1) ? arguments[index + 1] : "five"

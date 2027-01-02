@@ -3,8 +3,12 @@ import type { Declaration } from "postcss";
 import { SYSTEM_DIR, type MetaEntry, type Report } from "./ds-findings";
 import type { Target } from "./ds-selectors";
 
-const RING_IN_A_COMPONENT =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring";
+/** What to do in place of a ring written by hand, wherever it was written. */
+export const RING_BY_HAND =
+  "Every control has the focus ring already (components/ui/focus-ring.css). Take this out. If a parent cuts the ring, put it inside with the class focus-inset, or outline-offset: -2px in a stylesheet; a card round a hidden input takes the class focus-host.";
+/** What to do in place of `outline: none`. */
+export const RING_TAKEN_AWAY =
+  "With no ring nobody at a keyboard can see where they are. Take this out. What only a script focuses, a panel or a heading with tabIndex={-1}, takes the class outline-none.";
 
 export function focusRing(
   { prop, value }: Declaration,
@@ -13,19 +17,11 @@ export function focusRing(
 ): void {
   const none = /^(none|0)$/.test(value);
   if (prop === "outline" && none)
-    report(
-      "focus-ring",
-      `{ ${prop}: ${value} }`,
-      `${prop}: ${value} takes the focus ring away. Only the element's own classes may, as they put it back: ${RING_IN_A_COMPONENT}.`,
-    );
+    report("focus-ring", `{ ${prop}: ${value} }`, RING_TAKEN_AWAY);
   const ring = /^outline(-color|-width|-style)?$|^box-shadow$/.test(prop);
   const focus = aimedAt.find((target) => target.focus !== null)?.focus;
   if (ring && !none && focus != null)
-    report(
-      "focus-ring",
-      `${focus} { ${prop} }`,
-      `A focus ring written by hand. No stylesheet has one to share yet, so give the element the classes every other control has: ${RING_IN_A_COMPONENT}.`,
-    );
+    report("focus-ring", `${focus} { ${prop} }`, RING_BY_HAND);
 }
 
 /** What a component owns of itself, as `shadcn/no-restyle` sorts it, and its height. Placing it is the

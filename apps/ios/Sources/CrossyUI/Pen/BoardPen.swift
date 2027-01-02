@@ -10,7 +10,7 @@ import SwiftUI
 
 @MainActor
 @Observable
-final class BoardPen {
+final class BoardPen: PenTaking {
     /// What it asks of the room. It changes nothing by these.
     struct Room {
         let value: (Int) -> String?
@@ -90,8 +90,8 @@ final class BoardPen {
     private(set) var covered: Set<Int> = []
     private(set) var shown: Shown?
     private var known: [Int: Known] = [:]
-    /// The pen is in use: a hand may rest on the board, and a fingertip puts the pen away.
-    private(set) var isOut = false
+    /// The tip is on the glass. Until it is up a finger starts nothing on what is written on.
+    private(set) var isDown = false
 
     /// The pen has been up a while, and not in the middle of a word.
     @ObservationIgnored var onRest: () -> Void = {}
@@ -101,9 +101,10 @@ final class BoardPen {
     @ObservationIgnored private var isInSight = true
     @ObservationIgnored private var waiting: Task<Void, Never>?
     @ObservationIgnored private var hiding: Task<Void, Never>?
-    @ObservationIgnored private var isDown = false
-    @ObservationIgnored private var wasOut = false
-    @ObservationIgnored private var lastTouch = -Double.infinity
+    /// Something has been written since the keys were last away for it, or a finger last had the board.
+    @ObservationIgnored private var hasWritten = false
+    /// Where the cursor was as the pen came down.
+    @ObservationIgnored private var stood: GridSelection?
 
     static let fade = 0.22
 
@@ -127,30 +128,21 @@ final class BoardPen {
 
     // MARK: - The pen
 
-    /// A touch of the pen has begun on the board.
-    func comesDown(at time: Double) {
-        (isDown, lastTouch, wasOut) = (true, time, isOut)
+    func comesDown() {
         waiting?.cancel()
-        if !isOut { isOut = true }
+        stood = selection.selection
+        isDown = true
         onDown()
     }
 
-    /// That touch is over. One that stayed where it landed was a press, and leaves the hand's use of the board as it was.
-    func goesUp(at time: Double, wasPress: Bool) {
-        (isDown, lastTouch) = (false, time)
-        if wasPress, !wasOut { isOut = false }
+    func goesUp() { isDown = false }
+
+    /// A finger has the board, and the keys are its own.
+    func fingerHasIt() { hasWritten = false }
+
+    func takesPress(at point: (x: Double, y: Double)) -> Bool {
+        open == nil || open?.square != letters.grid.square(atX: point.x, point.y)
     }
-
-    /// A touch on the board now is the pen's, or is the hand's that holds it.
-    func hasTheBoard(at time: Double = ProcessInfo.processInfo.systemUptime) -> Bool {
-        isOut || isDown || time - lastTouch < 0.2
-    }
-
-    /// What touches the board at this time is a finger, and not the hand coming down or going up beside the pen.
-    func isClear(at time: Double) -> Bool { !isDown && time - lastTouch > 0.7 }
-
-    /// A fingertip has asked for the board back.
-    func putAway() { isOut = false }
 
     /// One line, as it comes, in squares from the board's corner.
     func draw(_ stroke: PenStroke?, _ phase: Phase) {
@@ -163,6 +155,7 @@ final class BoardPen {
             take(letters.draws(stroke))
         case .lifted:
             line = nil
+            hasWritten = true
             if let stroke { take(letters.drew(stroke, on: board)) }
             wait()
         case .cancelled:
@@ -176,6 +169,8 @@ final class BoardPen {
     func pressed(_ stroke: PenStroke) {
         line = nil
         wait()
+        // While it might have been a line the cursor went along with it. A press on the square it is then on would turn it.
+        if let stood, stood != selection.selection { selection.jump(to: stood) }
         guard let point = stroke.points.first, let square = letters.grid.square(atX: point.x, point.y),
             open?.square != square, unread[square] == nil
         else { return }
@@ -231,7 +226,8 @@ final class BoardPen {
             guard !Task.isCancelled else { return }
             self?.finish()
             try? await Task.sleep(for: .seconds(PenLetters.rest - PenLetters.pause))
-            guard !Task.isCancelled, let self, self.isOut else { return }
+            guard !Task.isCancelled, let self, self.hasWritten else { return }
+            self.hasWritten = false
             self.onRest()
         }
     }
@@ -316,7 +312,6 @@ final class BoardPen {
         if let open = letters.drops() { going.append((placed(open.path, in: open.square), isOpenGuess)) }
         going += unread.values.map { (placed($0.path, in: $0.square), $0.isGuess) }
         (line, unread) = (nil, [:])
-        if isOut { isOut = false }
         fadeOut(going)
         settleBoard()
     }

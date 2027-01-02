@@ -24,7 +24,7 @@ export async function makerPage(
     height: number;
     phone?: boolean;
     /** The page, before it goes anywhere. */
-    ready?: (page: Page) => void;
+    ready?: (page: Page) => void | Promise<void>;
   },
 ): Promise<Page> {
   const context = await browser.newContext({
@@ -84,7 +84,7 @@ export async function makerPage(
     return route.fulfill({ status: 503, headers, json: {} });
   });
   const page = await context.newPage();
-  ready?.(page);
+  await ready?.(page);
   await page.goto(`${webUrl}${path}`);
   return page;
 }

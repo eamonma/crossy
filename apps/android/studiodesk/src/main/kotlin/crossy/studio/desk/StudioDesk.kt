@@ -108,11 +108,12 @@ class StudioDesk(
             restSoon()
         }
 
-    private val line = Channel<Errand<*>>(Channel.UNLIMITED)
+    /** Whoever waits for what is never done is let go. */
+    private val line = Channel<Errand<*>>(Channel.UNLIMITED) { it.cancel() }
 
     /** How many things are in the line, the one being done among them. */
     private var inLine = 0
-    private val work = scope.launch { for (errand in line) errand.run() }
+    private val work = scope.launch { for (errand in line) errand.run() }.also { it.invokeOnCompletion { line.cancel() } }
 
     /** The puzzle as it is, for a new process. */
     private var open: Snapshot? = null
@@ -155,6 +156,8 @@ class StudioDesk(
     // MARK: The line
 
     private inner class Errand<T>(private val answer: CompletableDeferred<T>, private val what: suspend () -> T) {
+        fun cancel() = answer.cancel()
+
         /** Until it is done, in as many processes as that takes. */
         suspend fun run() {
             try {
@@ -164,6 +167,7 @@ class StudioDesk(
                 shown.update { it.copy(trouble = e.why) }
                 answer.completeExceptionally(e)
             } catch (e: CancellationException) {
+                answer.cancel(e)
                 throw e
             } catch (e: Exception) {
                 listener.fault(if (e is ScriptFailed) e.text else e.toString())
@@ -269,7 +273,7 @@ class StudioDesk(
 
     /** Nothing is done after this, and what was still in the line is not. */
     fun close() {
-        line.close()
+        line.cancel()
         work.cancel()
         resting?.cancel()
         stepsSoon?.cancel()

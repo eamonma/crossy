@@ -928,7 +928,7 @@ function PaperPage({
     <>
       <div
         ref={page}
-        className="ec-page ec-paper"
+        className="ec-page ec-paper outline-none"
         data-quiet={quiet ? "" : undefined}
         inert={under}
         // It scrolls, and is no stop of its own for the keyboard, whose Down and Up are the log's.

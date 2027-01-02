@@ -203,7 +203,7 @@ function Demo({
         <button
           type="button"
           onClick={onReplay}
-          className="-ml-1 inline-flex items-center gap-1.5 rounded-3 px-2 text-caption font-medium text-text-muted transition-colors hover:bg-sand-3 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="-ml-1 inline-flex items-center gap-1.5 rounded-3 px-2 text-caption font-medium text-text-muted transition-colors hover:bg-sand-3 hover:text-text"
           style={{ height: "1.75rem" }}
         >
           <UpdateIcon aria-hidden className="size-3" />

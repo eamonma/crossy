@@ -103,17 +103,18 @@ export function Settings({
                 stick), and top-6 to match the scroller's scroll-pt-6, so a deep-linked heading
                 lands level with the index. Capped at the scroller's height (100cqh) so a window
                 shorter than the index scrolls the index itself rather than hiding its tail.
-                Stacked above on a phone it scrolls away. */}
+                Stacked above on a phone it scrolls away. Its padding is the room a focus ring needs
+                inside a scroller: 8px over, which its top gives back, and 4px beside and under. */}
             <nav
               aria-label={S.index}
-              className="mt-4 lg:sticky lg:top-6 lg:col-start-1 lg:row-start-2 lg:mt-7 lg:max-h-[calc(100cqh-var(--spacing-6))] lg:self-start lg:overflow-y-auto"
+              className="mt-4 lg:sticky lg:top-5 lg:col-start-1 lg:row-start-2 lg:-mx-1 lg:mt-6 lg:max-h-[calc(100cqh-var(--spacing-5))] lg:self-start lg:overflow-y-auto lg:px-1 lg:pt-2 lg:pb-1"
             >
               <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-ui lg:flex-col lg:gap-y-2">
                 {index.map((item) => (
                   <li key={item.id}>
                     <a
                       href={`#${item.id}`}
-                      className="text-text-muted no-underline transition-colors hover:text-text"
+                      className="rounded-2 text-text-muted no-underline transition-colors hover:text-text"
                     >
                       {item.label}
                     </a>
@@ -122,14 +123,14 @@ export function Settings({
                 <li className="text-text-subtle lg:mt-3">
                   <a
                     href="/privacy"
-                    className="text-text-subtle no-underline transition-colors hover:text-text-muted"
+                    className="rounded-2 text-text-subtle no-underline transition-colors hover:text-text-muted"
                   >
                     {Copy.common.legal.privacy}
                   </a>
                   <span aria-hidden> · </span>
                   <a
                     href="/terms"
-                    className="text-text-subtle no-underline transition-colors hover:text-text-muted"
+                    className="rounded-2 text-text-subtle no-underline transition-colors hover:text-text-muted"
                   >
                     {Copy.common.legal.terms}
                   </a>

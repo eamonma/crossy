@@ -23,7 +23,7 @@ import kotlinx.coroutines.delay
 
 /** Whether TalkBack or another screen reader that is touched is on. */
 @Composable
-internal fun rememberTouchExploration(): Boolean {
+fun rememberTouchExploration(): Boolean {
     val context = LocalContext.current
     val access = context.getSystemService(AccessibilityManager::class.java)
     val spoken by produceState(access?.isTouchExplorationEnabled == true, access) {
