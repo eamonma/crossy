@@ -1,14 +1,15 @@
 // What a maker does to a pattern by hand, and its colors by night.
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
+import { apart } from "@crossy/boards";
 import type { Colors } from "@crossy/protocol/boards";
-import type { Look } from "@crossy/protocol/studio";
+import type { Look, LookPattern } from "@crossy/protocol/studio";
 import { Looks, apply, validate } from "../index";
 import { draw } from "../testing";
 
 const GRID = ["CAT", "O#E", "TEN"];
 const OPEN_BY_NIGHT = "#303640";
-const put = (k = 0): Look => Looks.putPattern(Looks.BARE, k, "p");
+const put = (k = 0): Look => Looks.putPattern(Looks.BARE, k, "p", "Dots");
 const colorsOn = (look: Look, k: number): Colors =>
   Looks.readOf<Colors>(Looks.flatOf(look, k), "p", "colors");
 /** A look with a second part, in colors 2 and 3. */
@@ -88,7 +89,8 @@ describe("a pattern by hand", () => {
   it("names a part, and with no name has none", () => {
     const named = Looks.namePart(put(), "p", "dots", "Peas");
     expect(named.things[0]!.pattern!.parts[0]!.name).toBe("Peas");
-    expect(Looks.namePart(named, "p", "dots", "")).toEqual(put());
+    const nameless = Looks.namePart(named, "p", "dots", "");
+    expect(nameless.things[0]!.pattern!.parts[0]).not.toHaveProperty("name");
   });
 
   it("takes a part off and leaves the others as they were", () => {
@@ -107,6 +109,15 @@ describe("a pattern by hand", () => {
 });
 
 describe("a pattern's colors by night", () => {
+  const block = (color: number, ...n: number[]) => ({
+    shape: "block",
+    color,
+    n,
+  });
+  /** Color 1 on a fifth of each square. */
+  const SPARE: LookPattern = {
+    parts: [{ id: "a", every: [block(1, 0, 0, 12, 0, 12, 2.4, 0, 2.4)] }],
+  };
   const color = fc
     .integer({ min: 0, max: 0xffffff })
     .map((v) => `#${v.toString(16).padStart(6, "0")}`);
@@ -123,7 +134,7 @@ describe("a pattern's colors by night", () => {
   it("keep a black square apart from an open one: darker, or of a color of its own", () => {
     fc.assert(
       fc.property(color, (ground) => {
-        const [night] = Looks.patternByNight([ground], undefined);
+        const [night] = Looks.patternByNight([ground], { parts: [] });
         if (strength(night!) >= 60) return;
         expect(bright(night!)).toBeLessThan(bright(OPEN_BY_NIGHT));
         expect(Looks.contrast(night!, OPEN_BY_NIGHT)).toBeGreaterThanOrEqual(
@@ -135,29 +146,95 @@ describe("a pattern's colors by night", () => {
   });
 
   it("leave red bricks red, and the gaps between them darker than the bricks", () => {
-    const [brick, gap] = Looks.patternByNight(
-      ["#a33628", "#2a1512"],
-      undefined,
-    );
+    const [brick, gap] = Looks.patternByNight(["#a33628", "#2a1512"], SPARE);
     expect(strength(brick!)).toBeGreaterThanOrEqual(60);
     expect(bright(gap!)).toBeLessThan(bright(brick!));
   });
 
   it("lift iron off a ground that has gone too dark for it", () => {
-    const [wall, iron] = Looks.patternByNight(
-      ["#b9c4b5", "#1c2226"],
-      undefined,
-    );
+    const [wall, iron] = Looks.patternByNight(["#b9c4b5", "#1c2226"], SPARE);
     expect(bright(iron!)).toBeGreaterThan(bright(wall!));
+  });
+
+  it("tell a fence from an open square from far away, where its bars are half of what is seen", () => {
+    const bars = [
+      block(1, 1, 0, 4, 0, 4, 12, 1, 12),
+      block(1, 7, 0, 10, 0, 10, 12, 7, 12),
+    ];
+    for (const [wall, iron] of [
+      ["#b9c4b5", "#1c2226"],
+      ["#20303a", "#9fb2bd"],
+    ] as const) {
+      const [under, over] = Looks.patternByNight([wall, iron], {
+        parts: [{ id: "a", every: bars }],
+      });
+      // Half of each, as the eye adds them up from there.
+      const middle = bright(under!) / 2 + bright(over!) / 2;
+      expect(bright(OPEN_BY_NIGHT) / middle).toBeGreaterThan(1.1);
+      expect(Looks.contrast(under!, over!)).toBeGreaterThan(1.15);
+    }
   });
 
   it("show a mark on its ground that could be seen there by day", () => {
     fc.assert(
       fc.property(color, color, (ground, mark) => {
         fc.pre(Looks.contrast(ground, mark) >= 1.4);
-        const [under, over] = Looks.patternByNight([ground, mark], undefined);
+        const [under, over] = Looks.patternByNight([ground, mark], SPARE);
         expect(Looks.contrast(under!, over!)).toBeGreaterThanOrEqual(1.4);
       }),
     );
+  });
+});
+
+describe("a pattern under the letters", () => {
+  const rgb = (hex: string) =>
+    [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16)) as [
+      number,
+      number,
+      number,
+    ];
+  const OPEN = { day: "#fdfdfc", night: OPEN_BY_NIGHT } as const;
+  const overOpen = (day: string[]): { look: Look; shown: Colors } => {
+    const look = Looks.putPattern(Looks.BARE, 1, "p", "Dots");
+    const [thing] = look.things;
+    const on: Look = {
+      ...look,
+      things: [{ ...thing!, pattern: { ...thing!.pattern!, over: "open" } }],
+    };
+    const colors = {
+      day,
+      night: Looks.patternByNight(day, { over: "open", parts: [] }),
+    };
+    const dressed = Looks.setOn(on, 1, { "p/colors": colors });
+    const { boards } = Looks.stripOf(dressed, draw({ grid: GRID }).grid);
+    return { look: dressed, shown: boards[1]!.things!["p"]!.colors! };
+  };
+
+  it("is near the open square in every color, by day and by night, whatever a maker chose", () => {
+    fc.assert(
+      fc.property(
+        fc.array(
+          fc
+            .integer({ min: 0, max: 0xffffff })
+            .map((v) => `#${v.toString(16).padStart(6, "0")}`),
+          { minLength: 2, maxLength: 2 },
+        ),
+        (day) => {
+          const { shown } = overOpen(day);
+          for (const light of ["day", "night"] as const)
+            for (const color of shown[light])
+              expect(apart(rgb(color), rgb(OPEN[light]))).toBeLessThanOrEqual(
+                0.115,
+              );
+        },
+      ),
+      { examples: [[["#5a2d1a", "#d8402f"]]], numRuns: 50 },
+    );
+  });
+  it("keeps the colors as they were chosen, and a pale one is drawn as it is", () => {
+    const { look, shown } = overOpen(["#5a2d1a", "#fff3df"]);
+    expect(colorsOn(look, 1).day).toEqual(["#5a2d1a", "#fff3df"]);
+    expect(shown.day[1]).toBe("#fff3df");
+    expect(shown.day[0]).not.toBe("#5a2d1a");
   });
 });

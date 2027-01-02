@@ -477,7 +477,12 @@ corners and the edge of a group, and a square that stands alone can have marks o
 - **Change.** A mark can turn, move, grow or take another color, or arrive later. `{thing}/state` says how far the change has
   gone on each board, as it does for the river.
 - **Night.** The night colors are worked out from the day colors when one is chosen, and both are kept
-  (`patternNight.ts`). A black square is darker than an open one by night, or has a strong color of its own.
+  (`patternNight.ts`). A black square is darker than an open one by night, or has a strong color of its own. Small
+  marks run together on a small phone, so a square is also judged in patches, a quarter of its side each, and gray
+  marks go darker until enough patches differ from an open square.
+- **Under the letters.** A pattern on the open squares is drawn pale by day, and close to the square by night, whatever
+  colors the maker chose (`patternOpen.ts`). A letter can keep its 4.5 to 1 and still be slow to read when dark marks as
+  wide as its strokes cross it.
 - **A shape from a newer version** is kept and not drawn. A puzzle is published as the shapes that rooms already
   play, so a pattern needs nothing new of a room.
 

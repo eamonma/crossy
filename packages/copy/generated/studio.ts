@@ -4504,6 +4504,11 @@ export const studioLook = {
      */
     label: "Parts",
     /**
+     * Dots
+     * Note: The one part of a pattern that a maker adds by hand: a dot on each black square.
+     */
+    dots: "Dots",
+    /**
      * Part {number}
      * Note: What a part is called until the maker names it. number is its place from the lowest.
      */

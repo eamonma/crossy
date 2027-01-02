@@ -246,7 +246,7 @@ export default function LookStep({
   };
   const addPattern = (): void => {
     const id = newId();
-    edit(Looks.putPattern(look, k, id));
+    edit(Looks.putPattern(look, k, id, words.parts.dots));
     setAt({ board: k });
     pick(id);
   };

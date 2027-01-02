@@ -3,13 +3,14 @@
 import type { Colors, Strip } from "@crossy/protocol/boards";
 import { CURRENT_COLORS, current } from "./current";
 import type { Grid } from "./geometry";
-import { partAt } from "./hit";
+import { partAt, patchesOf } from "./under";
+import type { Patch } from "./under";
 import { SIDE, drawPattern, hasItsNumbers, isChanging } from "./pattern";
 import type { PatternDrawn } from "./pattern";
 import { WINDOW_BOX_COLORS, windowBox } from "./window-box";
 
 export type { Grid } from "./geometry";
-export type { PatternDrawn };
+export type { Patch, PatternDrawn };
 export {
   SIDE,
   current,
@@ -17,6 +18,7 @@ export {
   hasItsNumbers,
   isChanging,
   partAt,
+  patchesOf,
   windowBox,
 };
 

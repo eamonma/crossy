@@ -200,6 +200,9 @@ messages:
   studioLook.parts.label:
     text: "Parts"
     note: "Heading of the parts of a pattern, such as the bars of a fence and its ivy."
+  studioLook.parts.dots:
+    text: "Dots"
+    note: "The one part of a pattern that a maker adds by hand: a dot on each black square."
   studioLook.parts.part:
     text: "Part {number}"
     args: { number: number }

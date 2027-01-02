@@ -39,6 +39,7 @@ import {
   drawOn,
   isTraveler,
 } from "./kit";
+import { underLetters } from "./patternOpen";
 import { spell } from "./spell";
 import {
   changesTo,
@@ -79,6 +80,7 @@ function drawingMade(
   const { id, drawn } = of;
   const made = drawOn(of, grid);
   if (made === null) return [];
+  const isUnderLetters = of.pattern?.over === "open";
   const usual = colorsNamed(drawn, colorNames(drawn)[0] ?? "") ?? NO_COLORS;
   return [
     {
@@ -93,13 +95,14 @@ function drawingMade(
           : made.ms === 0
             ? 0
             : readOf<number>(flat, id, "state");
+        const said = isColors(colors)
+          ? colors
+          : (colors !== null && colorsNamed(drawn, colors)) || usual;
         return {
           shown: isTraveler(drawn) ? 1 : shown,
           state,
           strength: readOf<number>(flat, id, "strength"),
-          colors: isColors(colors)
-            ? colors
-            : (colors !== null && colorsNamed(drawn, colors)) || usual,
+          colors: isUnderLetters ? underLetters(said) : said,
           frame: readOf<Seen["frame"] | null>(flat, id, "frame") ?? made.frame,
           alt: made.alt[state < 0.5 ? 0 : 1],
         };

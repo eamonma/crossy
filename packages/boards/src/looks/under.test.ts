@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LookPattern } from "@crossy/protocol/boards";
-import { partAt } from "./hit";
+import { partAt } from "./under";
 
 const GRID = { cols: 3, rows: 1, blocks: new Set([0, 1]) };
 const PATTERN: LookPattern = {

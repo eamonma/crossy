@@ -15,19 +15,25 @@ import { putOn, setOn } from "./edit";
 import { patternByNight } from "./patternNight";
 
 /** One dot in the middle of each black square. */
-const DOTS: PatternPart = {
+const dots = (name: string): PatternPart => ({
   id: "dots",
+  name,
   every: [{ shape: "dot", color: 1, n: [6, 6, 3] }],
-};
+});
 const PLAIN = [PAINTS.ink, PAINTS.gold];
 
-const colored = (day: readonly string[], { over }: LookPattern): Colors => ({
+const colored = (day: readonly string[], pattern: LookPattern): Colors => ({
   day: [...day],
-  night: patternByNight(day, over),
+  night: patternByNight(day, pattern),
 });
-/** A plain pattern on a board, for a maker to begin with. */
-export const putPattern = (look: Look, k: number, id: string): Look => {
-  const pattern: LookPattern = { parts: [DOTS] };
+/** A plain pattern on a board, for a maker to begin with. `name` is what its dots are called. */
+export const putPattern = (
+  look: Look,
+  k: number,
+  id: string,
+  name: string,
+): Look => {
+  const pattern: LookPattern = { parts: [dots(name)] };
   return putOn(
     look,
     k,

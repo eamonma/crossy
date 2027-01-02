@@ -353,11 +353,11 @@ describe("a pattern by hand", () => {
     await inLook();
     await addPattern();
     const before = colors();
-    await type(field("Part 1 colour"), "#7755aa");
+    await type(field("Dots colour"), "#7755aa");
     expect(colors().day).toEqual([before.day[0], "#7755aa"]);
     await type(field("Background colour"), "#224466");
     expect(colors().day).toEqual(["#224466", "#7755aa"]);
-    await type(field("Name of Part 1"), "Peas");
+    await type(field("Name of Dots"), "Peas");
     expect(pattern()!.pattern!.parts[0]!.name).toBe("Peas");
     await press("button", "Take Peas off");
     expect(pattern()!.pattern!.parts).toEqual([]);
@@ -379,9 +379,9 @@ describe("a pattern by hand", () => {
     expect(picked()).toEqual(["background"]);
   });
   it("is changed by anybody whose puzzle has one", async () => {
-    await inLook({ look: Looks.putPattern(Looks.BARE, 0, "p") });
+    await inLook({ look: Looks.putPattern(Looks.BARE, 0, "p", "Dots") });
     await press("button", /^Pattern/);
-    expect(field("Part 1 colour").value).toBe("#f7c65b");
+    expect(field("Dots colour").value).toBe("#f7c65b");
   });
 });
 
