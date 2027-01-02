@@ -3,7 +3,7 @@ verdict: liked
 date: 2026-12-13
 ---
 
-The signed-out pages (2026-12-13): "scene is best. lets do it sans tilt just eyes". The Scene:
+The signed-out pages (2026-12-13): the Scene, chosen with a body that holds still. In the Scene
 his plate bleeds to the edge, down the left half of a wide window and across a phone's top, the
 page beside it in display type, the header the wordmark alone, the only gold his cell (primary
 buttons in ink). His body never turns; only his eyes move. Shipped first as stills with the eyes

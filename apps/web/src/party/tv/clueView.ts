@@ -1,4 +1,4 @@
-// The open clues as a clue view (owner ruling 2026-12-20: "the clue view sans the board"): each
+// The open clues as a clue view, with no board beside them (owner ruling 2026-12-20): each
 // open clue carries its own row of squares, one per cell of its answer, with the room's fill as it
 // stands. A square says what the TV's board says about its cell where it matters at a glance: the
 // letter, graphite for a pencil letter (D33), the check's wrong mark, and the lit square of a

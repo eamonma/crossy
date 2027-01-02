@@ -63,7 +63,7 @@ describe("the order is the server's (ENDGAME.md 5.9; rule 19, no ranking)", () =
   });
 });
 
-describe("no guessing: the title, the deed, a neutral beat, then the name", () => {
+describe("nobody is asked to guess: the title, the deed, a neutral beat, then the name", () => {
   it("gives every title the same four steps in that order", () => {
     for (const steps of stepsOf(daily()))
       expect(steps).toEqual(["title", "deed", "beat", "name"]);

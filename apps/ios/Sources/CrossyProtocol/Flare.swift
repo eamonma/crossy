@@ -1,7 +1,7 @@
 import Foundation
 
-// The flare (PROTOCOL.md §5, §6, §9): a player saying "I am here, look at me", a call to the
-// room to discuss one clue. The twin of packages/protocol/src/flare.ts's two shapes. The codec
+// The flare (PROTOCOL.md §5, §6, §9): a player calling the room over to the square they are
+// on, to discuss one clue. The twin of packages/protocol/src/flare.ts's two shapes. The codec
 // checks shape only, with moveCursor's rules for `cell` and `direction`; every rule past shape
 // (the square, the role, the status, one per person per 5 seconds) is the session's, which no
 // phone runs. vectors/flare/receive.json pins the notice; FlareWireTests reads it.

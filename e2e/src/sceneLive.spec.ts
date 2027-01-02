@@ -1,4 +1,4 @@
-// The Scene's Crosstopher, live (docs/design/brand.md, 2026-12-13: "sans tilt just eyes"). On a
+// The Scene's Crosstopher, live (docs/design/brand.md, 2026-12-13: his eyes move and his body does not). On a
 // desk his eyes follow the mouse anywhere on the page and his body never moves: the canvas over the
 // plate draws nothing but his eyes, and the plate under it never changes. Under Reduce Motion, and
 // on a phone, nothing follows. Signed in, a room that won't open is the Lost Plinth's page, as

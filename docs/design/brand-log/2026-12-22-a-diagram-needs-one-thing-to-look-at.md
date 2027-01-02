@@ -4,9 +4,8 @@ date: 2026-12-22
 ---
 
 Four animated pictures for the "make room" setting, each a small crossword with letters, a clue, clue
-numbers, three friends and two reactions. The owner: "i think that the make room setting is a good start
-but everything grabs your attention (the letters the clues etc). ironically we dont have the salience in
-the diagram for what we want to show here."
+numbers, three friends and two reactions. A fair beginning, but every part of them competed for the eye,
+so a picture about making one thing stand out had nothing that did.
 
 - **A diagram is not a small screenshot.** Start from an empty drawing and add only what the idea dies
   without.

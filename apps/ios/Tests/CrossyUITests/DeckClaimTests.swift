@@ -284,8 +284,8 @@ final class DeckClaimGuardTests: XCTestCase {
 // apart on purpose.
 //
 // DESIGNED: where a Picture in Picture window should rest. The owner's rulings, both
-// 2026-12-14: "the pip should sit over the clues", and, with its bottom edge on the Q
-// row's top, "the video is too close to the keyboard". So the rest line is the clue
+// 2026-12-14: it covers the clue, and, once its bottom edge sat on the Q row's top, the
+// keys need air above them. So the rest line is the clue
 // slot's bottom edge: the window covers exactly the clue, and the deck keeps the air it
 // already had above it. It is read off the layout and adds no number
 // (SolveLayout.pictureInPictureRestLine).

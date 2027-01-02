@@ -27,7 +27,7 @@ final class EndgameRowsToldTests: XCTestCase {
         return Built(fixture: fixture, log: log, rows: rows)
     }
 
-    // MARK: - The opening is one row (owner ruling 2026-12-13: "the first keystroke is good")
+    // MARK: - The opening is one row (owner ruling 2026-12-13: the first keystroke)
 
     /// The opening pick renders as one row at its own moment, lighting the squares it was sent.
     /// The device makes no first-word row and no moment of its own.
