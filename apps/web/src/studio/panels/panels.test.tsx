@@ -166,6 +166,28 @@ describe("Theme entries", () => {
     expect(panel.looks()[0]).toBe("..T");
   });
 
+  test("places are tried one at a time, and no more of them once the entry is closed", async () => {
+    panel = await openPanel(ThemeEntries, {
+      rows: ["C..", "...", "..."],
+      options: { themeEntries: ["cat"], symmetry: "none" },
+    });
+    const answers: (() => void)[] = [];
+    vi.spyOn(panel.session, "surveyWith").mockImplementation(
+      () =>
+        new Promise((answer) =>
+          answers.push(() => answer({ fillable: "yes" } as never)),
+        ),
+    );
+    await panel.press(/^cat/);
+    expect(
+      panel.host.querySelectorAll("[aria-busy] li").length,
+    ).toBeGreaterThan(1);
+    expect(answers).toHaveLength(1);
+    await panel.press(/^cat/);
+    await panel.act(() => answers[0]!());
+    expect(answers).toHaveLength(1);
+  });
+
   test("a grid is built around them in one step", async () => {
     panel = await openPanel(ThemeEntries, {
       options: { themeEntries: ["cat"], symmetry: "none" },

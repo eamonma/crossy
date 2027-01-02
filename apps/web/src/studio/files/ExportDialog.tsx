@@ -19,7 +19,6 @@ import { ErrorLine } from "../../ui/ErrorLine";
 import type { PuzzleView, StudioDocument } from "../contracts";
 import { LossList, NewsLine } from "./news";
 import { PrintPuzzle } from "./PrintPuzzle";
-import "./files.css";
 
 const words = Copy.studioFiles;
 const KINDS = ["puz", "ipuz", "pdf", "crossy"] as const;
@@ -110,7 +109,7 @@ function Choices({
           {words.export.title({ title: title || Copy.studio.list.untitled })}
         </DialogTitle>
       </DialogHeader>
-      <fieldset className="sf-kinds">
+      <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0 sm:grid-cols-2">
         <legend className="sr-only">{words.export.kind}</legend>
         {KINDS.map((one) => (
           <ChoiceCard
@@ -127,7 +126,11 @@ function Choices({
           </ChoiceCard>
         ))}
       </fieldset>
-      <div className="sf-news" aria-live="polite">
+      <div
+        data-news
+        className="flex flex-col gap-3 empty:hidden"
+        aria-live="polite"
+      >
         <NewsOf kind={kind} news={news} />
         {failed && <ErrorLine role="alert">{words.export.failed}</ErrorLine>}
       </div>

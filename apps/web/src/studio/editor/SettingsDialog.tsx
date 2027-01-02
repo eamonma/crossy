@@ -133,14 +133,13 @@ function Form({
         </div>
       ))}
       {hasFileName(document, typed) && (
-        <div className="flex items-center justify-between gap-3">
-          <Label htmlFor={`${id}-mine`}>{setup.mine}</Label>
+        <Label>
           <Switch
-            id={`${id}-mine`}
             checked={typed.mine}
             onCheckedChange={(mine) => set({ mine })}
           />
-        </div>
+          {setup.mine}
+        </Label>
       )}
       <div className="flex flex-col gap-1">
         <Label htmlFor={`${id}-blurb`}>{setup.solversNote}</Label>

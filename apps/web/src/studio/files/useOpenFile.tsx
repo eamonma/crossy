@@ -17,7 +17,6 @@ import { useFileDrop } from "../../ui/useFileDrop";
 import type { StudioDocument } from "../contracts";
 import { LossList, NewsLine } from "./news";
 import type { FileOutcome } from "./readMakersFile";
-import "./files.css";
 
 const words = Copy.studioFiles.opening;
 const PICKED = ".puz,.ipuz,.crossy,.json,application/json";
@@ -72,8 +71,13 @@ export function useOpenFile({
           }}
         />
         {over && (
-          <div className="sf-drop" aria-hidden>
-            <p>{words.drop}</p>
+          <div
+            className="pointer-events-none fixed inset-3 z-(--z-dropdown) grid place-items-center rounded-5 border-2 border-dashed border-focus-ring bg-panel/90"
+            aria-hidden
+          >
+            <p className="m-0 text-center text-lead font-semibold text-text">
+              {words.drop}
+            </p>
           </div>
         )}
         <OutcomeDialog
@@ -166,7 +170,7 @@ function Losses({
           {linesOf(made)}
         </DialogDescription>
       </DialogHeader>
-      <div className="sf-news">
+      <div data-news className="flex flex-col gap-3">
         {lost.size > 0 && (
           <NewsLine icon={<InfoIcon />}>
             <p>{words.lostTitle}</p>
