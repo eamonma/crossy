@@ -1032,7 +1032,7 @@ A save whose document equals the stored one is answered `200` with the current r
 
 - `words` is one line of 1 to 300 characters after trimming. `title` is at most 200, and may be empty.
 - `grid` is two sizes and a count. A client MUST NOT send a letter of the grid, an answer or a clue.
-- `now` is the described look on the board, or null for none. With a look, the words change that look. With null, the words make a new one.
+- `now` is the described look on the board (`DescribedLook`, `packages/protocol/src/studio/described.ts`), or null for none. With a look, the words change that look. With null, the words make a new one.
 - `at` is the thing the maker points at: `{"part": "p3"}`, a part of `now` by its id; `{"squares": ["0/2"]}`, each `row/col` from 0; or null.
 - `only: "ending"`, optional, asks for the ending alone.
 
