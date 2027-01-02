@@ -1,8 +1,9 @@
 package crossy.studio.ui
 
+import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Canvas as Drawing
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.systemGestureExclusion
@@ -21,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
@@ -46,6 +48,7 @@ internal fun StudioGrid(
     picture: GridPicture,
     paint: StudioPaint,
     hands: GridHands,
+    motion: GridMotion,
     restHeight: Dp,
     name: String,
     at: String,
@@ -77,7 +80,7 @@ internal fun StudioGrid(
         // A hand that is drawing starts at the grid's edge as often as not, where the system listens for Back. It gives way for as
         // much of an edge as it allows.
         val edges = if (hands.isDrawing) Modifier.systemGestureExclusion() else Modifier
-        Canvas(
+        Drawing(
             Modifier.fillMaxSize().then(edges).then(spoken).pointerInput(rows, cols, wide, high, hands) {
                 val place = object : GridPlace {
                     override fun square(at: Offset) = latest.cell(at.x / density, at.y / density, rows, cols)
@@ -93,7 +96,7 @@ internal fun StudioGrid(
                 }
                 gridGestures(place, hands, onHold = { buzz() })
             },
-        ) { drawStudioGrid(picture, paint, camera, letters, hands.stroke) }
+        ) { drawStudioGrid(picture, paint, camera, letters, hands.stroke, motion) }
     }
 }
 
@@ -115,6 +118,7 @@ internal class GridLetters(paint: StudioPaint) {
     val own = pen(paint.ink, paint.ground.glyphWeight)
     val suggested = pen(paint.suggested, SUGGESTED_WEIGHT)
     val ownOnCursor = pen(paint.onCursor, paint.ground.glyphWeight)
+    val warm = pen(paint.attention, SUGGESTED_WEIGHT)
     val inTheWay = pen(paint.trouble, paint.ground.glyphWeight)
     val suggestedOnCursor = pen(paint.onCursor.copy(alpha = 0.6f), SUGGESTED_WEIGHT)
     val number = pen(paint.number, NUMBER_WEIGHT).apply { textAlign = Paint.Align.LEFT }
@@ -126,9 +130,12 @@ internal class GridLetters(paint: StudioPaint) {
     }
 }
 
-private fun DrawScope.drawStudioGrid(picture: GridPicture, paint: StudioPaint, camera: GridCamera, letters: GridLetters, stroke: BlackStroke?) {
+private fun DrawScope.drawStudioGrid(picture: GridPicture, paint: StudioPaint, camera: GridCamera, letters: GridLetters, stroke: BlackStroke?, motion: GridMotion) {
+    // Read here and nowhere else, so that a letter on its way draws the grid and composes nothing.
+    motion.frame
+    val scene = motion.scene?.takeIf { it.count == picture.puzzle.letters.size } ?: return
     // A stroke is drawn as it goes, and is the puzzle's once the finger lifts.
-    val blocks = if (stroke == null) picture.blocks else if (stroke.adding) picture.blocks + stroke.squares else picture.blocks - stroke.squares.toSet()
+    val blocks = if (stroke == null) picture.blocks else if (stroke.adding) picture.blocks + stroke.shown else picture.blocks - stroke.shown
     val puzzle = picture.puzzle
     val cols = picture.cols
     val side = GridModule.UNIT * camera.scale * density
@@ -151,15 +158,25 @@ private fun DrawScope.drawStudioGrid(picture: GridPicture, paint: StudioPaint, c
     coat(puzzle.shaded, paint.shade)
     coat(picture.held.keys - picture.clash, paint.held)
     coat(picture.clash, paint.stuck)
+    for (row in seen.rowStart until seen.rowEnd) for (col in seen.colStart until seen.colEnd) {
+        val (square, light) = (row * cols + col).let { it to scene.light[it] }
+        if (light > 0.02f && square !in blocks) drawRect(paint.light, corner(square), Size(side, side), alpha = light)
+    }
     for (square in puzzle.circled) if (isSeen(square)) {
         drawCircle(paint.quiet, side * 0.45f, corner(square) + Offset(side / 2, side / 2), style = Stroke(maxOf(1f, side * 0.03f)))
     }
-    for (square in blocks - picture.held.keys) if (isSeen(square)) {
-        // One that autofill put in is loose in its square, like a tile nobody has pressed home.
-        val isLoose = square in puzzle.suggestedBlocks
-        val inset = if (isLoose) side * LOOSE else 0f
-        val color = if (isLoose && !paint.ground.isDark) paint.suggested else paint.block
-        drawRect(if (square in puzzle.voids) paint.canvas else color, corner(square) + Offset(inset, inset), Size(side - inset * 2, side - inset * 2))
+    for (row in seen.rowStart until seen.rowEnd) for (col in seen.colStart until seen.colEnd) {
+        val square = row * cols + col
+        if (square in puzzle.voids) drawRect(paint.canvas, corner(square), Size(side, side))
+        if (square in picture.held) continue
+        val isDrawn = stroke != null && square in stroke.shown
+        if (isDrawn && !stroke!!.adding || !isDrawn && scene.black[square] < 0.01f) continue
+        // One that autofill put in is loose in its square, like a tile nobody has pressed home. One on its way in grows from its
+        // middle, and one on its way out shrinks to it.
+        val wide = if (isDrawn) side else side * scene.side(square)
+        val color = if (isDrawn || paint.ground.isDark) paint.block else lerp(paint.block, paint.suggested, scene.loose[square])
+        val inset = (side - wide) / 2
+        drawRect(color, corner(square) + Offset(inset, inset), Size(wide, wide), alpha = if (isDrawn) 1f else (scene.black[square] * 1.6f).coerceAtMost(1f))
     }
     picture.cursor?.takeIf(::isSeen)?.let { cursor ->
         if (cursor !in blocks) drawRect(paint.cursor, corner(cursor), Size(side, side))
@@ -194,17 +211,24 @@ private fun DrawScope.drawStudioGrid(picture: GridPicture, paint: StudioPaint, c
         picture.numbers[square]?.let {
             canvas.drawText(it, at.x + side * 0.07f, at.y + side * 0.04f + small * 0.9f, if (isCursor) letters.numberOnCursor else letters.number)
         }
-        val letter = held ?: puzzle.letters[square]
-        if (letter.isNotEmpty()) {
-            val isSuggested = square in puzzle.suggested
-            val pen = when {
-                held != null -> if (square in picture.clash) letters.inTheWay else letters.ownOnCursor
-                isCursor -> if (isSuggested) letters.suggestedOnCursor else letters.ownOnCursor
-                else -> if (isSuggested) letters.suggested else letters.own
-            }
-            drawFace(canvas, letter, at.x, at.y, side, pen)
+        if (held != null) {
+            val pen = if (square in picture.clash) letters.inTheWay else letters.ownOnCursor
+            canvas.write(held, at, side, pen, 1f)
             // A rebus is open: what is typed goes on in this square.
-            if (held != null && isCursor) drawLine(pen.toComposeColor(), at + Offset(side * 0.2f, side * 0.9f), at + Offset(side * 0.8f, side * 0.9f), side * 0.05f)
+            if (isCursor) drawLine(pen.toComposeColor(), at + Offset(side * 0.2f, side * 0.9f), at + Offset(side * 0.8f, side * 0.9f), side * 0.05f)
+            continue
+        }
+        val ghost = scene.ghostInk[square] * (1 - scene.ink[square])
+        if (ghost > 0.03f) canvas.write(scene.ghost[square], at, side, letters.suggested, ghost * 0.9f)
+        val ink = scene.ink[square]
+        if (ink > 0.02f) {
+            val (letter, own) = scene.letter[square] to scene.own[square]
+            // A letter comes up into its square as it darkens, warm while it is new. The maker's own are never warm.
+            val from = if (motion.hasLessMotion) at else at + Offset(0f, (1 - ink) * side * 0.1f)
+            if (own < 0.98f) canvas.write(letter, from, side, if (isCursor) letters.suggestedOnCursor else letters.suggested, ink * (1 - own))
+            if (own > 0.02f) canvas.write(letter, from, side, if (isCursor) letters.ownOnCursor else letters.own, ink * own)
+            val warm = scene.fresh[square] * (1 - own) * ink
+            if (warm > 0.03f && !isCursor) canvas.write(letter, from, side, letters.warm, warm * 0.85f)
         } else if (square in picture.few && !isCursor) {
             drawCircle(paint.attention, side * 0.065f, at + Offset(side * 0.86f, side * 0.15f))
         }
@@ -222,8 +246,12 @@ private fun DrawScope.drawStudioGrid(picture: GridPicture, paint: StudioPaint, c
 
 private fun Paint.toComposeColor() = Color(color)
 
-/** How far in from its square's edge a suggested black square stands. */
-private const val LOOSE = 0.13f
+private fun Canvas.write(letter: String, at: Offset, side: Float, pen: Paint, ink: Float) {
+    val whole = pen.alpha
+    pen.alpha = (whole * ink).toInt()
+    drawFace(this, letter, at.x, at.y, side, pen)
+    pen.alpha = whole
+}
 
 /** A number's size in its square. */
 private const val NUMBER = 0.28f
