@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { toClientPuzzle } from "@crossy/protocol";
 import { dispatchIngest } from "./dispatch";
-import { readNote } from "./prose";
+import { readNote } from "@crossy/puzzle-files";
 
 interface Case {
   readonly name: string;

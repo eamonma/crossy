@@ -24,7 +24,7 @@
 // never trusted from the document, matching the xwordinfo boundary; an entry's `number` and
 // `humanNumber` influence nothing. The document's own `number` is the crossword's in its series. Clue text is taken verbatim from each entry (a real Guardian
 // continuation carries its own "See 19") and translated through the shared markup seam
-// (clue-runs.ts), so its `{text, runs}` is captured like every other format; only a continuation
+// (clueRuns.ts), so its `{text, runs}` is captured like every other format; only a continuation
 // whose clue PROJECTS TO EMPTY gets the synthesized "See <n>" built from the head's grid number.
 import { asciiUppercase } from "@crossy/protocol";
 import type { ServerPuzzle, Solution } from "@crossy/protocol";
@@ -39,7 +39,7 @@ import {
   reject,
 } from "./ingest";
 import type { IngestResult, PuzzleFeatures, RunClue, WordRun } from "./ingest";
-import { parseClueRuns } from "./clue-runs";
+import { parseClueRuns } from "@crossy/puzzle-files";
 import { printedLondonDay, printedNumber } from "./printed";
 import type { Printed } from "./printed";
 
@@ -307,7 +307,7 @@ export function translateGuardian(body: unknown): IngestResult {
 
   // Clue text: every slot uses the document's own clue text verbatim (extraction fidelity:
   // real Guardian continuations carry their own "See 19" text), translated through the shared
-  // markup seam (clue-runs.ts) so Guardian clues capture <i>/<b>/<sub>/<sup> as runs like every
+  // markup seam (clueRuns.ts) so Guardian clues capture <i>/<b>/<sub>/<sup> as runs like every
   // other format. Only a continuation whose clue PROJECTS TO EMPTY (absent, non-string, blank, or
   // markup-only, so the plain projection is "") gets the synthesized "See <n>", where n is the
   // head slot's grid-derived number, never the document's numbering. Emptiness is judged on the

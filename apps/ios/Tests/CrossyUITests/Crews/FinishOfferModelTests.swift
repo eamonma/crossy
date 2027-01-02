@@ -26,10 +26,10 @@ final class FinishOfferModelTests: XCTestCase {
             userId: id, name: id.prefix(1).uppercased() + id.dropFirst(), avatarUrl: nil, slot: slot, role: role)
     }
 
-    private func room(_ people: [NextGame.Person]) -> FinishedRoom {
+    private func room(_ people: [NextGame.Person], of crew: Crew? = nil) -> FinishedRoom {
         FinishedRoom(
             gameId: "g", completedAt: "2026-12-22T19:58:00.000Z", puzzle: "Tuesday Mini", people: people,
-            room: CrewRoom())
+            room: CrewRoom(crew: crew.map { RoomCrew(brief: $0.brief, canRemovePuzzle: false) }))
     }
 
     private func open(_ list: [Crew]) async -> FinishOfferModel {
@@ -40,6 +40,9 @@ final class FinishOfferModelTests: XCTestCase {
     }
 
     private let duo = Sample.crew("duo", name: "Duo", [Sample.maya, Sample.theo])
+    private let five = Sample.crew(
+        "five", name: "Five",
+        [Sample.maya, Sample.theo] + ["priya", "june", "lena"].map { Sample.person($0, $0.capitalized) })
 
     func test_peopleOfNoCrew_areOfferedOne() async {
         let model = await open([])
@@ -74,16 +77,17 @@ final class FinishOfferModelTests: XCTestCase {
     func test_nearlyACrew_offersToAddWhoeverIsNew_thenTheNextPuzzle() async {
         let model = await open([duo])
         let room = room([seat("maya"), seat("theo"), seat("oskar")])
-        guard case .crew(let crew, let toAdd)? = model.offer(at: room) else { return XCTFail("no crew") }
+        guard case .crew(let crew, let toAdd, let makes)? = model.offer(at: room) else { return XCTFail("no crew") }
         XCTAssertEqual(crew.crewId, "duo")
         XCTAssertEqual(toAdd.map(\.userId), ["oskar"])
-        XCTAssertEqual(model.said(.crew(crew, toAdd: toAdd), at: room).title, "Add Oskar to Duo?")
-        XCTAssertEqual(model.mainTitle(.crew(crew, toAdd: toAdd)), "Add Oskar")
+        let offer = FinishOfferModel.Offer.crew(crew, toAdd: toAdd, makes: makes)
+        XCTAssertEqual(model.said(offer, at: room).title, "Add Oskar to Duo?")
+        XCTAssertEqual(model.mainTitle(offer), "Add Oskar")
 
         server.made = .success(
             Sample.crew("duo", name: "Duo", [Sample.maya, Sample.theo, Sample.person("oskar", "Oskar", asked: true)]))
         await model.add(toAdd, to: crew, at: room)
-        guard let after = model.offer(at: room), case .crew(_, let none) = after else { return XCTFail("no crew") }
+        guard let after = model.offer(at: room), case .crew(_, let none, _) = after else { return XCTFail("no crew") }
         XCTAssertEqual(none, [])
         XCTAssertEqual(
             model.said(after, at: room),
@@ -97,7 +101,7 @@ final class FinishOfferModelTests: XCTestCase {
         server.made = .success(duo)
         await model.add([seat("oskar")], to: duo.brief, at: room)
         XCTAssertEqual(model.problem, Copy.crews.finish.notInvited(names: "Oskar"))
-        guard case .crew(_, let toAdd)? = model.offer(at: room) else { return XCTFail("no crew") }
+        guard case .crew(_, let toAdd, _)? = model.offer(at: room) else { return XCTFail("no crew") }
         XCTAssertEqual(toAdd, [])
     }
 
@@ -105,7 +109,7 @@ final class FinishOfferModelTests: XCTestCase {
         let model = await open([duo])
         let room = room([seat("maya"), seat("theo")])
         let offer = try XCTUnwrap(model.offer(at: room))
-        XCTAssertEqual(offer, .crew(duo.brief, toAdd: []))
+        XCTAssertEqual(offer, .crew(duo.brief, toAdd: [], makes: false))
         XCTAssertEqual(model.next(offer, at: room), NextGame(crewId: "duo", after: nil))
         await waitForUI("add") { !self.server.calls("add").isEmpty }
         XCTAssertEqual(server.calls("add"), ["add duo "])
@@ -161,6 +165,28 @@ final class FinishOfferModelTests: XCTestCase {
         XCTAssertEqual(next.choices, [.init(press: .next, title: "Choose next puzzle")])
         next.act(.next)
         XCTAssertEqual(on.next, [NextGame(crewId: "duo", after: nil)])
+    }
+
+    func test_twoOfACrewOfFive_areOfferedThatCrew_andThenOneOfTheirOwn() async throws {
+        let model = await open([five])
+        let on = Said()
+        let pair = room([seat("maya"), seat("theo")])
+        let next = try XCTUnwrap(next(model, pair, on))
+        XCTAssertEqual(next.title, "Solve another puzzle with Five?")
+        XCTAssertEqual(next.choices.map(\.press), [.next, .make])
+        next.act(.next)
+        XCTAssertEqual(on.next.map(\.crewId), ["five"])
+        XCTAssertEqual(on.next.first?.after?.gameId, "g", "New game has these people to choose as well")
+
+        let form = MakeCrewModel(room: pair, crews: crews)
+        XCTAssertEqual(form.line, Copy.crews.finish.name.same(crew: "Five"))
+        XCTAssertTrue(form.canMake)
+    }
+
+    func test_inTheCrewsOwnRoom_thoseWhoWereThereAreNotOfferedANewCrew() async throws {
+        let model = await open([five])
+        let theirs = room([seat("maya"), seat("theo")], of: five)
+        XCTAssertEqual(try XCTUnwrap(next(model, theirs, Said())).choices.map(\.press), [.next])
     }
 
     func test_peopleOfNoCrewMakeOneOrChooseAPuzzle() async throws {

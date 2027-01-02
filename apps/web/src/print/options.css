@@ -85,6 +85,15 @@
   grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
   gap: var(--spacing-2);
 }
+/* What else there is to choose, over the button. */
+.po-switch {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.75rem;
+  margin: var(--spacing-3) var(--spacing-4) 0;
+}
 .po-style {
   position: relative;
   display: flex;

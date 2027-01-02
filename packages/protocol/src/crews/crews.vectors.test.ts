@@ -199,7 +199,7 @@ each(
   "crews/nearest.json",
   read<{ nearest: Case<NearestInput, NearCrew | null>[] }>("nearest.json")
     .nearest,
-  28,
+  34,
   ({ given, then }) => {
     expect(nearestCrew(given)).toEqual(then);
   },
