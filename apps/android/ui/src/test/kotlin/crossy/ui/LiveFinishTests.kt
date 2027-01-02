@@ -264,6 +264,38 @@ class LiveFinishTests {
         assertEquals(0, confetti())
     }
 
+    // MARK: What is asked (ENDGAME.md section 3)
+
+    /** The bay never shows one form and then another. */
+    @Test
+    fun theReplayIsThereWithBothAnswers_andNotWithOne() {
+        played = RouteResult.Ok(whole())
+        open()
+        ending.complete(null)
+        finish()
+        step(4_000)
+        val play = compose.onNode(hasContentDescription(Copy.endgame.play.start))
+        play.assertDoesNotExist()
+        picks.complete(RouteResult.Ok(PicksResponse(emptyList(), null)))
+        step(600)
+        play.assertExists()
+    }
+
+    /** Two were there, and one of them had every square right first. */
+    @Test
+    fun theTimeSaysWhoSolvedIt_onceThatIsKnown() {
+        open()
+        picks.complete(RouteResult.Absent)
+        ending.complete(null)
+        finish()
+        step(600)
+        fun says(company: String) = compose.onAllNodes(hasContentDescription(Copy.room.clock.solved(company = company, time = "1:00"))).fetchSemanticsNodes().isNotEmpty()
+        assertTrue(says("together"))
+        analysis.complete(RoomAnalysis((0 until 25).filter { it != BLOCK }.associateWith { "bo" }))
+        step(600)
+        assertTrue(says("solo"))
+    }
+
     // MARK: Crosstopher
 
     @Test
@@ -331,11 +363,7 @@ class LiveFinishTests {
     @Test
     @Config(instrumentedPackages = ["crossy.ui.PlayController"])
     fun heWakesAgainWhereTheReplayLandsTheLastLetter() {
-        played = RouteResult.Ok(
-            KeystrokesResponse(
-                24.0, ((0 until 25).filter { it != BLOCK && it != LAST } + LAST).mapIndexed { i, cell -> EndgameKeystroke(cell, if (i % 2 == 0) "ann" else "bo", "A", i.toDouble(), correct = true, first = true) }, emptyList(),
-            ),
-        )
+        played = RouteResult.Ok(whole())
         open()
         picks.complete(RouteResult.Ok(PicksResponse(emptyList(), null)))
         ending.complete(null)
@@ -410,6 +438,11 @@ class LiveFinishTests {
         compose.runOnIdle { store.receive(ServerMessage.GameCompleted(GameCompletedMessage(++seq, now(), Stats(60, 24, 2, 0)))) }
         step(64)
     }
+
+    /** Every letter as it was written, the last one last. */
+    private fun whole() = KeystrokesResponse(
+        24.0, ((0 until 25).filter { it != BLOCK && it != LAST } + LAST).mapIndexed { i, cell -> EndgameKeystroke(cell, if (i % 2 == 0) "ann" else "bo", "A", i.toDouble(), correct = true, first = true) }, emptyList(),
+    )
 
     private fun titled(): RouteResult<PicksResponse> = RouteResult.Ok(
         PicksResponse(
