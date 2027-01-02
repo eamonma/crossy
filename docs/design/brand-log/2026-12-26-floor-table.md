@@ -4,12 +4,11 @@ date: 2026-12-26
 ---
 
 The table in the middle of a crew's floor, as it was first live: it turned the floor back and had a small bell
-lying on its rim. The owner, after trying it on a phone:
+lying on its rim. What the owner found, after trying it on a phone:
 
-- "the animation is incredibly bad for the scroll on the table (the jitter is incredibly bad and unpleasant.
-  difficult to capture with screenshots)"
-- "the bell needs to be more obvious and have an affordance"
-- "the scroll table needs to have an affordance"
+- turning the table shook so badly that nobody would want to, which no still picture shows;
+- the bell was easy to miss, and nothing said that it could be pressed;
+- nothing said that the table could be turned.
 
 What was wrong, and holds for anything a hand turns:
 
@@ -24,11 +23,11 @@ What was wrong, and holds for anything a hand turns:
 - **What is on or off is said by a mark,** cut into the foot, and not by how the bell lies.
 - Brass is the one metal among the porcelain, and matt: the crystal is the only thing there that glints.
 
-After trying the next one the owner said "this feels much better", and three things more:
+The next one was a great improvement in the hand, and brought three things more:
 
-- "i think the initial demo for scrolling lasts for too long, makes it seem like the primary cta". A hint is
+- The hint that the table turns went on until it looked like the main thing to do there. A hint is
   small, comes once, and moves only the thing it is about: the rim rocks and nothing else does.
-- "tapping to opening a crossword could have a brief jiggle on open to show that there is another side". It is
+- A puzzle that is opened lets on, with a small movement, that it has a back. It is
   part of coming to the hand and not a trick after it.
-- "the puzzle cuts through the chair at some point and stops at some point". Things here are solid. What goes or
+- Puzzles ran into a chair on their way and went through it. Things here are solid. What goes or
   comes under something goes down and comes from below.

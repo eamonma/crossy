@@ -4,9 +4,10 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Copy } from "@crossy/copy/studio";
-import { ListBulletIcon } from "@radix-ui/react-icons";
+import { ChevronRightIcon, ListBulletIcon } from "@radix-ui/react-icons";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { ListRow, ListRowText } from "@/components/ui/list-row";
 import {
   Sheet,
   SheetContent,
@@ -18,9 +19,7 @@ import { Switch } from "@/components/ui/switch";
 import { DefinitionDetails } from "../definitions/DefinitionDetails";
 import { DefinitionLine, NoDefinition } from "../definitions/DefinitionStrip";
 import { DefinitionSources } from "../definitions/DefinitionSources";
-import { CapsLabel } from "../../ui/primitives";
 import {
-  useStudio,
   type PanelProps,
   type StudioServices,
   type StudioStore,
@@ -87,7 +86,6 @@ export function ClueEditor({
   board?: ReactNode;
 }) {
   const desk = useClueDeskState(studio, services, clueBook, view);
-  const title = useStudio(studio, (s) => s.document.meta.title);
   const [sheet, setSheet] = useState<SheetName | null>(null);
   const [definition, setDefinition] = useState<OpenDefinition>(null);
   const [ref, columns] = useColumns(form);
@@ -115,7 +113,6 @@ export function ClueEditor({
     view === "review" ? (
       <div className="min-h-0 flex-1 overflow-y-auto">
         <ClueReview
-          title={title}
           filters={cluesShown(studio).filter}
           onEdit={() => onView("write")}
         />
@@ -128,10 +125,15 @@ export function ClueEditor({
             definitionOpen={sheet === "definition"}
             onDefinition={openDefinition}
             context={
-              <ContextCards
-                definition={<DefinitionCard onOpen={openDefinition} />}
-              />
+              form === "phone" ? (
+                <ContextCards
+                  definition={<DefinitionCard onOpen={openDefinition} />}
+                />
+              ) : (
+                <DefinitionCard line onOpen={openDefinition} />
+              )
             }
+            beside={form === "phone" ? undefined : <CrossingEntries />}
           />
         </div>
         <EntrySteps
@@ -157,7 +159,7 @@ export function ClueEditor({
             <EntryPage
               definitionOpen={definition !== null}
               onDefinition={openDefinition}
-              foot={besides ? undefined : <CrossingEntries />}
+              beside={besides ? undefined : <CrossingEntries />}
             />
           </div>
           <EntrySteps />
@@ -269,8 +271,15 @@ function OpenDetails({
   );
 }
 
-/** The phone's first card: the first sense, or what is missing. It opens every definition. */
-function DefinitionCard({ onOpen }: { onOpen: (letters?: string) => void }) {
+/** The first sense, or what is missing. It opens every definition. The phone's first card, or a line of
+ * its own. */
+function DefinitionCard({
+  line = false,
+  onOpen,
+}: {
+  line?: boolean;
+  onOpen: (letters?: string) => void;
+}) {
   const { entries, current, known, preferences, act } = useClueDesk();
   const letters = current === null ? null : entries[current]!.letters;
   if (letters === null) return null;
@@ -286,19 +295,33 @@ function DefinitionCard({ onOpen }: { onOpen: (letters?: string) => void }) {
         onLookUp={onOpen}
       />
     );
+  const says = hidden ? (
+    text.definition.show
+  ) : (
+    <DefinitionLine letters={letters} state={state} card />
+  );
+  if (line)
+    return (
+      <ListRow aria-haspopup="dialog" onClick={() => onOpen()}>
+        <span className="sr-only">{text.definition.title}</span>
+        <ListRowText>{says}</ListRowText>
+        <ChevronRightIcon
+          className="mt-0.5 flex-none self-start text-text-muted"
+          aria-hidden
+        />
+      </ListRow>
+    );
   return (
     <button
       type="button"
       aria-haspopup="dialog"
       onClick={() => onOpen()}
-      className="sc-definition-card focus-inset h-full w-full rounded-3 bg-fill-gold px-3 py-2 text-left"
+      className="sc-definition-card focus-inset flex h-full w-full flex-col gap-0.5 rounded-3 bg-fill-quiet px-3 py-2 text-left text-ui text-text"
     >
-      <CapsLabel>{text.definition.title}</CapsLabel>
-      {hidden ? (
-        <span className="block text-ui text-text">{text.definition.show}</span>
-      ) : (
-        <DefinitionLine letters={letters} state={state} card />
-      )}
+      <span className="text-caption text-text-muted">
+        {text.definition.title}
+      </span>
+      <span>{says}</span>
     </button>
   );
 }
@@ -312,7 +335,7 @@ export function CluesPanel({ studio, services, form }: PanelProps) {
   deviceBook ??= createClueBook();
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="sc-views flex border-b border-border px-4 py-2">
+      <div className="sc-views flex px-4 pt-3">
         <Segmented
           ariaLabel={text.title}
           value={view}

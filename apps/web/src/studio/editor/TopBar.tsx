@@ -27,8 +27,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { SegmentedOption, SegmentedTrack } from "@/components/ui/segmented";
 import {
   Tooltip,
@@ -56,6 +54,7 @@ import {
 } from "../layout/presets";
 import { findingsOf, stepsLeft } from "@crossy/studio-desk";
 import type { StepsLeft } from "@crossy/studio-desk";
+import { FieldWithButton } from "../parts/FieldWithButton";
 import { PublishButton } from "../publishing/PublishButton";
 import { ToolSwitch } from "./ToolSwitch";
 
@@ -490,42 +489,24 @@ function EditingBar({ layouts, layout }: TopBarProps) {
           </Button>
         </PopoverTrigger>
         <PopoverContent align="end">
-          <form
-            className="flex flex-col gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (name.trim() === "") return;
+          <FieldWithButton
+            label={copy.nameLabel}
+            labelled
+            button={copy.save}
+            value={name}
+            ready={name.trim() !== ""}
+            wrong={taken ? copy.nameTaken({ name: name.trim() }) : null}
+            maxLength={40}
+            autoFocus
+            onType={(typed) => {
+              setName(typed);
+              setTaken(false);
+            }}
+            onPress={() => {
               if (layouts.saveAs(name)) setNaming(false);
               else setTaken(true);
             }}
-          >
-            <Label htmlFor="studio-layout-name">{copy.nameLabel}</Label>
-            <Input
-              id="studio-layout-name"
-              autoFocus
-              autoComplete="off"
-              maxLength={40}
-              value={name}
-              aria-invalid={taken}
-              onChange={(e) => {
-                setName(e.target.value);
-                setTaken(false);
-              }}
-            />
-            {taken && (
-              <p role="alert" className="m-0 text-caption text-danger-text">
-                {copy.nameTaken({ name: name.trim() })}
-              </p>
-            )}
-            <Button
-              type="submit"
-              variant="secondary"
-              size="lg"
-              disabled={name.trim() === ""}
-            >
-              {copy.save}
-            </Button>
-          </form>
+          />
         </PopoverContent>
       </Popover>
       <Button size="lg" onClick={() => layouts.edit(false)}>

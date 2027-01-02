@@ -67,7 +67,10 @@ export function AutofillOptionsButton({
   return (
     <>
       <Button
-        variant="quietLink"
+        variant={short ? "ghost" : "secondary"}
+        // Its words end where the panel's do, and the room round them is the row's own.
+        className={short ? "-mr-3 -ml-2" : undefined}
+        size="lg"
         aria-haspopup="dialog"
         aria-label={short ? text.options.title : undefined}
         onClick={() => setOpen(true)}

@@ -100,8 +100,7 @@ and a constant dynamic clue bar, so no chrome covers a cell at rest and the feat
 The constant-built law above survives in a stronger form: the board's frame is a
 function of screen size and safe area only. A board panned past fit may still draw
 under the transparent toolbar until the zoom model lands (queued).
-Amended 2026-12-30 (the owner on a phone: "zooming in, we used to have the grid appear under
-the clue bar (but this seems to have disappeared"): a zoomed board is drawn under the dynamic clue bar
+Amended 2026-12-30 (the owner, on a phone, missed what an earlier build did): a zoomed board is drawn under the dynamic clue bar
 again, to the deck's top and never under a key. The band still sets where the board rests and
 how far it pans, so nothing at rest is covered and nothing moved. A veil under the slot's glass
 keeps the clue readable, and the board fades into the canvas in the gap above the keys
@@ -152,9 +151,9 @@ draws it through the board's camera, so it cannot lag behind a pan or a pinch.
 
 **Board marks: tint by default, outlines on request** (owner ruling 2026-12-05,
 17.3). #366 shipped "cursor by shape" (below) as the only grammar. Seen on a phone,
-and after a workshop of ten alternatives, the owner reverted it: "I think we should
-revert to the original, just with the accessibility mode as an optional setting. These
-board marks all look busy." So the board has two mark styles (BoardMarkStyle), one
+and after a workshop of ten alternatives, the owner reverted it: every set of outlines
+crowded the board, so the tint came back and the outlines stayed as a choice, for
+whoever reads the board better with them. So the board has two mark styles (BoardMarkStyle), one
 draw pass:
 
 - **Tint, the default**, the pre-#366 board exactly: your cursor is your color at
@@ -176,7 +175,7 @@ board); the word coat is 7.7:1 or better and a friend's square 8.0:1 or better. 
 light board every coat is above 10.0:1.
 
 **The outlined style: yours is filled, theirs is outlined** (owner direction
-2026-12-05, "cursor by shape, dark board contrast"; optional since 17.3). Tint alone
+2026-12-05; optional since 17.3). Tint alone
 was faint on the old Observatory board and weakest for gold and slate on bone, and a
 friend's cursor was a tint too, hard to tell from yours at small cell sizes. This
 style carries meaning in shape, so it reads in a greyscale screenshot and for every
@@ -578,8 +577,8 @@ sequence). The seeded withholding frame is offline-judgeable through -seededBirt
 
 Amended 2026-07-12, same day (the one-host arrival; the mid-transition paint
 finding). On device against the live stack the seeded bar stood HOLLOW: capsules
-without glyphs until the welcome's rebuild finally painted them (the owner's "empty
-pills", second sighting; the overnight burst's f_18/f_20 pin it). The mechanism: bar
+without glyphs until the welcome's rebuild finally painted them (the owner's second
+sighting; the overnight burst's f_18/f_20 pin it). The mechanism: bar
 item content hosted or re-hosted while the zoom push is in flight is measured but
 never composited, and a whole-host swap even after the push blanks every item for a
 beat. So the withheld→ready TOOLBAR SWAP above is retired: the live room mounts ONE
@@ -791,7 +790,7 @@ now, ruled the same night). Puzzles is browse-only until then: paper cards, no
 tap targets, no promise the flow can't keep. Welcome stays bar-less; there is
 no shell before there is a person.
 
-**Arrival notes: the join panel** (owner ruling 2026-07-10 late, "code or QR").
+**Arrival notes: the join panel** (owner ruling 2026-07-10 late: a typed code and a scan).
 Join is a small glass capsule top-trailing on Rooms — the corner the account
 puck vacated — and its sheet is camera-first: a dark viewport (a camera is a
 window, not paper) scanning for any invite QR, the typed path always standing
@@ -860,8 +859,8 @@ the squares, one line.
   accepted code. Reduce Motion also stills the mark's breath and the light that passes
   along the squares while a code is on its way.
 
-**The deck is the keyboard, to the system** (owner ask 2026-12-13: "setting the
-keyboard area to be an actual keyboard, but maintaining the animations"). iOS rests a
+**The deck is the keyboard, to the system** (owner ask 2026-12-13: iOS should take the
+deck for a real one, with no motion lost). iOS rests a
 Picture in Picture or FaceTime window above whatever it believes is the keyboard, and
 it believed the deck was content, so the window sat on the keys. The system does not
 care what a keyboard looks like, only where it is: Picture in Picture, the keyboard
@@ -880,8 +879,8 @@ measurement.
 The design is where the floating window rests, and the owner ruled it over two device
 passes on 2026-12-14. The first build published everything under the board, slot
 included, and the window rested a band above the slot that read as arbitrary; the
-ruling was "the pip should sit over the clues". The second build put its bottom edge
-on the Q row's top, and the ruling was "the video is too close to the keyboard". So the rule: the window's bottom edge rests on the clue
+ruling was to cover the clue instead. The second build put its bottom edge
+on the Q row's top, and the ruling was that the keys need air above them. So the rule: the window's bottom edge rests on the clue
 slot's bottom edge. It covers exactly the clue, and the deck keeps the air it always
 had above it, the class's gap between slot and keys. That is
 `SolveLayout.pictureInPictureRestLine`, read off the layout with no number of its own,
@@ -972,7 +971,7 @@ the chassis, Panton is the blood, Observatory is the night.
 **Observatory (dark).** The grid as an illuminated instrument panel: blocks recessed
 darker than the canvas, letters as bone light, teammates as indicator lamps. Cursors
 and pucks carry a faint bloom; motion stays small and glow does the amplification.
-Since 2026-12-15 it wears Moonlight (owner: "ship moonlight"): one cool blue-black
+Since 2026-12-15 it wears Moonlight (owner ruling): one cool blue-black
 family, the gold lamp the only warm thing. The grid line and number keep their old
 steps in the cool hue (1.17:1 on the card, 4.1:1 on the canvas).
 
@@ -984,8 +983,8 @@ steps in the cool hue (1.17:1 on the card, 4.1:1 on the canvas).
 | grid line | #21252D |
 | number    | #70757E |
 
-**The board's own tones** (owner direction 2026-12-05, "cursor by shape, dark board
-contrast"). The solving board paints from `BoardTokens` (Grounds.swift), apart from
+**The board's own tones** (owner direction 2026-12-05, for more contrast on the dark
+board). The solving board paints from `BoardTokens` (Grounds.swift), apart from
 the surface tokens above, which still dress cards, settings groups and sheets. Studio's
 board is its surface set, unchanged (cell, block, grid line, number, check as in the
 Studio table). Observatory's board was at 1.2:1 cell to block and 1.15:1 lattice, so the
@@ -1011,7 +1010,7 @@ Observatory's violet-black family. Moonlight later took the cool family on purpo
 (Observatory, Night paper and Moon tile lost to it). BoardContrastTests holds every
 floor.
 
-**The switch** (owner, 2026-12-06: "why are the switches white in the settings?"). A
+**The switch** (2026-12-06, after the owner questioned the system's white ones). A
 switch is ink, never system green: color is for people. A system Toggle tinted ink keeps
 its white knob, which vanished on Observatory's bone track (1.2:1), and its off track sat
 at 1.3:1 on Studio's white card; neither is reachable through the public API. So every
@@ -1309,7 +1308,7 @@ room's letter keys, its glass, its bands. `CrossyStudioUI` draws it; `StudioLayo
 - **The way in is the system's button for a bar,** with the Studio's name, on the line of the title Puzzles and as
   tall as the back button of the page it opens. Only an account that has the Studio sees it. There is no tab.
 - **Three things in the top bar:** back, the step, and undo, the same in every step. The step is a menu (owner,
-  2026-12-30, of the four in a row: "can the top bar just be a dropdown instead? feels non scalable here"). It
+  2026-12-30, of the four in a row: a row has no room for a fifth). It
   says where the maker is and what is left there, and opens to every step with what is left in each.
 - **The grid never changes size by itself.** Only a pinch does that. What covers the grid slides it. Enlarged,
   it goes on up behind the glass of the bar, to the top of the screen.

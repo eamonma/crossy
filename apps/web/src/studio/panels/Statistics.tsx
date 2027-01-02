@@ -2,11 +2,13 @@
 // how long the entries run, and which letters are in the grid.
 import { useMemo } from "react";
 import { Copy } from "@crossy/copy/studio";
+import { ListRow, ListRowEnd, ListRowTag } from "@/components/ui/list-row";
 import { useSource } from "../../grid/source";
 import { cx } from "../../ui/primitives";
 import { useStudio } from "../contracts";
 import type { PanelProps } from "../contracts";
 import { goToEntry, scoresOf, statisticsOf, tagOf } from "@crossy/studio-desk";
+import { PanelHead, SectionHead } from "../parts/Head";
 import { Figures } from "../Figures";
 
 const words = Copy.studio.stats;
@@ -26,9 +28,7 @@ export function Statistics({ studio, services }: PanelProps) {
     words.ofTotal({ count, total: numbers.wordCount });
   return (
     <div className="st-stats">
-      <h2 className="m-0 text-body font-semibold">
-        {Copy.studio.panels.statistics.title}
-      </h2>
+      <PanelHead>{Copy.studio.panels.statistics.title}</PanelHead>
       <dl className="st-figures">
         <Figure
           name={words.words}
@@ -56,7 +56,7 @@ export function Statistics({ studio, services }: PanelProps) {
 
       {lengths.length > 0 && (
         <section>
-          <h3 className="st-stats-head">{words.lengths}</h3>
+          <SectionHead>{words.lengths}</SectionHead>
           <ul className="st-lengths">
             {lengths.map(({ length, count }) => (
               <li
@@ -83,7 +83,7 @@ export function Statistics({ studio, services }: PanelProps) {
 
       {slices.letters.size > 0 && (
         <section>
-          <h3 className="st-stats-head">{words.letters}</h3>
+          <SectionHead>{words.letters}</SectionHead>
           <ul className="st-letters">
             {letters.map(({ letter, count }) => (
               <li
@@ -115,27 +115,23 @@ function Scores({ studio, services }: Pick<PanelProps, "studio" | "services">) {
   if (lowest.length === 0) return null;
   return (
     <section>
-      <h3 className="st-stats-head">{scoreWords.lowest}</h3>
+      <SectionHead>{scoreWords.lowest}</SectionHead>
       <ul>
         {lowest.map(({ entry, score }) => (
           <li key={`${entry.dir}-${entry.number}`}>
-            <button
-              type="button"
-              className="sw-row"
-              onClick={() => goToEntry(studio, entry)}
-            >
-              <span className="font-medium tabular-nums">{tagOf(entry)}</span>
+            <ListRow onClick={() => goToEntry(studio, entry)}>
+              <ListRowTag>{tagOf(entry)}</ListRowTag>
               <span className="min-w-0 truncate font-mono text-caption">
                 {entry.letters}
               </span>
-              <span className="ml-auto text-caption text-text-muted">
+              <ListRowEnd>
                 {score === null ? (
                   scoreWords.none
                 ) : (
                   <Figures>{String(score)}</Figures>
                 )}
-              </span>
-            </button>
+              </ListRowEnd>
+            </ListRow>
           </li>
         ))}
       </ul>

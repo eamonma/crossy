@@ -44,6 +44,10 @@ const buttonVariants = cva(
         xs: "h-[1.25rem] gap-1 rounded-[min(var(--radius-md),10px)] px-1.5 in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 [&_svg:not([class*='size-'])]:size-3",
         sm: "h-[1.5rem] gap-1 rounded-[min(var(--radius-md),12px)] px-1.5 in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1",
         lg: "h-[2.25rem] gap-1.5 px-3 text-ui has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 [&_svg:not([class*='size-'])]:size-4",
+        // As large, in a narrow panel: its words take another line where the text is so large
+        // that the panel is narrower than they are.
+        "lg-wrap":
+          "min-h-[2.25rem] max-w-full gap-1.5 px-3 py-1 text-ui whitespace-normal [&_svg:not([class*='size-'])]:size-4",
         icon: "size-[1.75rem]",
         "icon-xs":
           "size-[1.25rem] rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",

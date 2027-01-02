@@ -1,4 +1,4 @@
-// The screening as a Page (owner ruling 2026-12-19, "page is good for tv endgame"; brand log
+// The screening as a Page (owner ruling 2026-12-19; brand log
 // 2026-12-19-tv-word-page). The board stands on the left, the room's lamp. The right column is the
 // screening's side (the clock, who moved it, the subtitle) until a member shows a word, when the
 // word lifts in place on the board and the column turns into Story's page for it, the phone's word

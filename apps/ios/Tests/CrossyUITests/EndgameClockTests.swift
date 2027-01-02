@@ -166,8 +166,8 @@ final class EndgameClockTests: XCTestCase {
     }
 
     /// The opening reads under a moving board: a moment due while it is read waits for it, a
-    /// little, and the board keeps pace (device review 2026-12-13: "the start was extremely
-    /// slow").
+    /// little, and the board keeps pace (device review 2026-12-13: it dragged
+    /// at the start).
     func test_opening_aMomentDueWhileItIsReadWaitsForIt_theBoardKeepsPace() {
         let b = Self.synthetic(
             372, spacing: 3, picksAt: [30],
@@ -185,7 +185,7 @@ final class EndgameClockTests: XCTestCase {
         for k in 1..<40 { XCTAssertEqual(lands[k] - lands[k - 1], tl.step, accuracy: 1e-9) }
     }
 
-    // MARK: - The end (device review, 2026-12-13: "the ending was extremely abrupt")
+    // MARK: - The end (device review, 2026-12-13: play cut off)
 
     /// A ritardando: the last RIT_KEYS keystrokes slow, each a little more, until the last lands
     /// RIT_STEP after the one before, so the final squares land with weight.

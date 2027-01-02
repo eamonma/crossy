@@ -5,8 +5,8 @@ verdict: chosen
 
 # The iPad room: two lists, and Both ways for whoever wants it
 
-The owner, with Both lists, Both ways, Open the word and Fold on their iPad: "nah we should just do the two lists and
-optionally swap to the both ways".
+Decided with Both lists, Both ways, Open the word and Fold on the owner's iPad: Both lists is the room, and Both ways is
+there for whoever turns to it.
 
 - **The room opens with the board and both clue lists beside it**, as the web does over its keys.
 - **Both ways is a choice**: the largest board, with only the two clues of your square.

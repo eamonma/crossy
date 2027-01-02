@@ -1,4 +1,4 @@
-// Crosstopher on touch (docs/design/brand.md, 2026-12-14: "the 'all' is good interaction wise"):
+// Crosstopher on touch (docs/design/brand.md, 2026-12-14, all of the ways to play with him):
 // his eyes follow a finger anywhere on the screen and go back to the gold when it lifts; a tap on
 // him gets eyes only, a blink, then a startled widen, then a side-eye on the third in a row; the
 // phone's tilt drifts his gaze, as if he were looking out of a window you hold. A finger beats

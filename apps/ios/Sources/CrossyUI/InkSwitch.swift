@@ -1,5 +1,5 @@
-// The app's switch (apps/ios/DESIGN.md §5, "The switch"; owner, 2026-12-06: "why are
-// the switches white in the settings?"). Chrome is achromatic, so a switch is ink, not
+// The app's switch (apps/ios/DESIGN.md §5, "The switch"; 2026-12-06, after the
+// owner questioned the system's white ones). Chrome is achromatic, so a switch is ink, not
 // system green. A system Toggle can take ink as its tint, but its knob is always white:
 // on Observatory, whose ink is bone, an on switch was a white knob on a white track
 // (1.1:1), and its off track sat at 1.3:1 on Studio's white card. Neither can be tuned

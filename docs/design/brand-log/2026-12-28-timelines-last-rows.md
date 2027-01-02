@@ -15,6 +15,6 @@ were bold words with a chevron.
 - **What comes last is made of what came before.** A square in the margin where a row has its time, the page's
   own type and a word row's height, and the crew pages' buttons. Nothing there has a style of its own.
 
-The rows that took its place are called Roll Call. The owner, after using them: "good". The direction passed over
+The rows that took its place are called Roll Call, and were approved in use. The direction passed over
 was One Breath: the sentence kept whole, set as a moment is, each name with its dot. It read well and its lines
 stood too close together to press.

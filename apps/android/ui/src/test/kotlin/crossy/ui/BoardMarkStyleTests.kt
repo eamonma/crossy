@@ -7,8 +7,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 // Mirrors apps/ios/Tests/CrossyUITests/BoardMarkStyleTests.swift. The board's two mark grammars (owner
-// ruling 2026-12-05, after #366 on device: "revert to the original, just with the accessibility mode
-// as an optional setting"). Tint is the default: your cursor a 0.32 coat, your word 0.14, a friend's
+// ruling 2026-12-05, after #366 on device: the tint comes back, and the outlines are a choice). Tint is the default: your cursor a 0.32 coat, your word 0.14, a friend's
 // square 0.12 in their color, no strokes anywhere. Outlined is #366 unchanged, on when the person asks
 // for it on the Solving page. The draw pass asks the style for its coats and its rims, so these pins
 // cover what lands on screen.

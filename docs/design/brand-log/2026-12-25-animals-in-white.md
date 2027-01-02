@@ -3,10 +3,9 @@ verdict: rejected
 date: 2026-12-25
 ---
 
-The titles' porcelain animals in people's colours. The animals stay; their colour goes. The owner,
-looking at them glazed in teal, in two people's bands and in the whole room's:
-
-> i think we should remove all the colour from the animals, even for todays' ceremony
+The titles' porcelain animals in people's colours. The animals stay; their colour goes, at the finish
+as well as afterwards. The owner decided it looking at them glazed in teal, in two people's bands and in
+the whole room's.
 
 At the name a clear glaze runs down the animal, and matt bisque turns to shining white porcelain with
 its ink-dot eyes. The board's squares and the name keep the person's colour
