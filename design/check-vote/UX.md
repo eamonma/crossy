@@ -131,10 +131,15 @@ many, on the screen, aloud or in what is logged (INV-6).
   (`ASKING.md` A27). On a phone in the clue bar.
 - **How it makes way.** The first letter or move gives the clue and the reactions back. What is left is small:
   beside the reactions on the website, where a press opens the line again, and at the end of the clue bar on a phone.
-- **The button** asks with one press, as Check puzzle does in the command menu: the words have just said why,
-  and the button is there for that alone. With others it asks the room. Somebody alone is asked first, as
-  anywhere (`check.confirm`). The control that is always there is still held (U3).
-- **Who.** Anybody who can solve. Whoever watches is not told, and a TV says nothing.
+- **The button** asks other people, so with others in the room it is held, with the time and the fill of the
+  control that is always there (U3). Hold is small under its name, and a short press does nothing. A screen
+  reader's one press asks. Somebody alone presses, and is asked first, as anywhere (`check.confirm`). Where
+  there is no width for the words and the button, the words are whole and the button is its mark. The small
+  button that is left afterwards opens the words and asks nobody. The command menu asks as it did.
+- **Who.** Anybody who can solve. Whoever watches is not told.
+- **A TV** says the sentence beside the board, where a vote's question stands, with nothing to press. It stands
+  until the words would go for anybody solving, and covers no letter and no clue. Open clues give the
+  place to the board while the board is full.
 - **Aloud** once, politely, as it comes.
 
 **U11 The two keys (the phones).** `apps/ios/Sources/CrossyUI/Vote/` and Android's `crossy/ui/vote/`.

@@ -39,7 +39,8 @@ if the field were not there.
 
 ## When it is said (`says.json`)
 
-The words are for somebody who can solve. Whoever only watches, and a TV, says nothing. What the words are,
+The words are for somebody who can solve, and for a room's TV, which types nothing and so never waits.
+Whoever only watches is not told. What the words are,
 where they stand and how they make way for the clue is each app's (`design/check-vote/UX.md` U12).
 
 A case is one person's room, read again after each thing that happens. `when` is the readings, and
