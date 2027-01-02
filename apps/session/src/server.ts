@@ -93,7 +93,9 @@ import {
   readHello,
   seatTokenHash,
 } from "./handshake";
+import { GameHolds, HeldElsewhereError } from "./holds";
 import {
+  ABANDON_WAIT_MS,
   applyMembershipChange,
   parseMembershipChangedBody,
   parsePresenceBody,
@@ -120,6 +122,7 @@ import { readInvitationPush, sendInvitation } from "./push/invitation";
 import { readAskToTell, tellAsk } from "./push/ask";
 import type { PhoneSenders } from "./push/phones";
 import { ActorRegistry } from "./registry";
+import type { HoldOptions } from "./registry";
 import type { RoomMembers } from "./repo";
 import {
   gameExists,
@@ -127,6 +130,7 @@ import {
   loadSeatById,
   loadSeatByTokenHash,
 } from "./repo";
+import { within } from "./within";
 
 const GAME_PATH = /^\/games\/([^/]+)\/ws$/;
 const INTERNAL_PATH = /^\/internal\/games\/([^/]+)\/membership-changed$/;
@@ -177,6 +181,9 @@ const LIVENESS_TIMEOUT_MS = 45_000;
  * eviction lag small next to the 30-minute idle window. Tunable per server for tests.
  */
 const PASSIVATE_SWEEP_INTERVAL_MS = 60_000;
+
+/** The longest `abandonGames` takes. */
+const ABANDON_GAMES_WAIT_MS = 1_000;
 
 /** At most 10 `moveCursor` relays per second per socket (PROTOCOL.md §9); excess is dropped. */
 const CURSOR_MAX_PER_SECOND = 10;
@@ -281,6 +288,10 @@ export interface SessionServerConfig {
   readonly seatIdleGraceMs?: number;
   /** How often each connected seat's row is re-read; defaults to 30 s. Tests inject a small value. */
   readonly seatRereadIntervalMs?: number;
+  /** How a game that another process has is waited for (registry.ts); tests shorten it. */
+  readonly holdOptions?: HoldOptions;
+  /** The longest an abandon waits for one; defaults to ABANDON_WAIT_MS. Tests inject a small value. */
+  readonly abandonWaitMs?: number;
 }
 
 export interface SessionServer {
@@ -292,6 +303,12 @@ export interface SessionServer {
    * actor and close its sockets with 1001. Resolves once everything is durable.
    */
   drain(): Promise<void>;
+  /**
+   * Leave every game to whichever process wants it, and save nothing: for a process that is ending on a fault,
+   * so that its rooms open again at once. Nothing this process has can be saved after it. It takes a second at
+   * most, since a database that does not answer may be the fault, and the games open again without it (LEASE_MS).
+   */
+  abandonGames(): Promise<void>;
   /** Hard teardown for tests: terminate sockets without a drain. */
   close(): Promise<void>;
   /** Cached actor entries (DESIGN.md §6): tests assert passivation through this. */
@@ -304,6 +321,8 @@ export function createSessionServer(
 ): Promise<SessionServer> {
   const now = config.now ?? (() => new Date());
   const host = config.host ?? "127.0.0.1";
+  const holds = new GameHolds(config.pool);
+  holds.start();
   const registry = new ActorRegistry(
     config.pool,
     now,
@@ -311,6 +330,8 @@ export function createSessionServer(
     config.pushEmitter,
     config.analytics,
     config.passivateAfterMs,
+    holds,
+    config.holdOptions,
   );
   let draining = false;
 
@@ -408,6 +429,7 @@ export function createSessionServer(
           registry,
           pool: config.pool,
           internalBearer: config.internalBearer,
+          abandonWaitMs: config.abandonWaitMs ?? ABANDON_WAIT_MS,
         }).catch(() => sendJson(res, 500, { error: "INTERNAL" }));
         return;
       }
@@ -541,8 +563,14 @@ export function createSessionServer(
     },
   );
 
+  async function abandonGames(): Promise<void> {
+    registry.stopTaking();
+    await within(ABANDON_GAMES_WAIT_MS, holds.end());
+  }
+
   async function drain(): Promise<void> {
     draining = true;
+    registry.stopTaking();
     clearInterval(sweepTimer);
     clearInterval(handTimer);
     clearGraceTimers();
@@ -566,6 +594,7 @@ export function createSessionServer(
       client.close(COME_BACK_CLOSE_CODE, "server shutdown");
     await new Promise<void>((resolve) => wss.close(() => resolve()));
     await Promise.all(stays);
+    await holds.end();
   }
 
   // Bind the private internal listener (if any) before resolving, so a caller that reads
@@ -587,10 +616,12 @@ export function createSessionServer(
           port,
           url: `ws://${host}:${port}`,
           drain,
-          close: () => {
+          abandonGames,
+          close: async () => {
             clearInterval(sweepTimer);
             clearInterval(handTimer);
             clearGraceTimers();
+            await abandonGames();
             return closeServer(httpServer, wss, internalHttpServer);
           },
           liveActorCount: () => registry.liveActorCount(),
@@ -747,8 +778,11 @@ function handleConnection(
           await handleLiveFrame(decodeRaw(raw));
         }
       })
-      .catch(() => {
-        // A handler fault must not take down the socket; drop and keep serving.
+      .catch((error: unknown) => {
+        // A game that another process has kept for too long: they come back and ask again.
+        if (error instanceof HeldElsewhereError)
+          ws.close(COME_BACK_CLOSE_CODE, "room held elsewhere");
+        // Any other handler fault must not take down the socket; drop and keep serving.
       });
   });
 
@@ -1062,6 +1096,10 @@ function handleConnection(
    * frame). Only a seat that passes all of them hydrates the actor and is admitted.
    */
   async function runSeatHandshake(hello: SeatHelloMessage): Promise<void> {
+    const refuse = (error: ErrorMessage): void => {
+      send(error);
+      ws.close(1008, error.code);
+    };
     const nowMs = deps.now().getTime();
     const tokenHash = SEAT_TOKEN_PATTERN.test(hello.seat)
       ? seatTokenHash(hello.seat)
@@ -1083,8 +1121,7 @@ function handleConnection(
       if (outcome.close.code === "UNAUTHORIZED") {
         deps.seatGuard.refusedUnauthorized(deps.ipKey, nowMs);
       }
-      send(outcome.close);
-      ws.close(1008, outcome.close.code);
+      refuse(outcome.close);
       return;
     }
     if (deps.grace.spent(gameId, nowMs)) {
@@ -1104,13 +1141,22 @@ function handleConnection(
     for (let attempt = 0; attempt < 3 && attached === null; attempt++) {
       const resolved = await deps.registry.getOrHydrate(gameId);
       if (resolved === null) {
-        const error = errorFrame("GAME_NOT_FOUND", "no game with that id");
-        send(error);
-        ws.close(1008, error.code);
+        refuse(errorFrame("GAME_NOT_FOUND", "no game with that id"));
+        return;
+      }
+      // The game may have been waited for, so the seat is checked again as it is now.
+      const verdict = seatVerdict(
+        await loadSeatById(deps.pool, outcome.seat.seatId),
+        deps.now().getTime(),
+        outcome.tokenHash,
+      );
+      if ("close" in verdict) {
+        const { code } = verdict.close;
+        refuse(errorFrame(code, closeMessage(code)));
         return;
       }
       if (sentOn()) return;
-      if (resolved.addSeat(socket.conn, outcome.admit.entitled)) {
+      if (resolved.addSeat(socket.conn, verdict.live.entitled)) {
         attached = resolved;
       }
     }
@@ -1473,6 +1519,7 @@ function decodeRaw(raw: unknown): Decoded<ClientMessage> {
 interface InternalRequestDeps {
   readonly registry: ActorRegistry;
   readonly pool: Pool;
+  readonly abandonWaitMs: number;
   /** Explicitly nullable (not optional) so the composition root may pass an unset value. */
   readonly internalBearer: string | undefined;
 }
@@ -1579,6 +1626,7 @@ async function handleInternalRequest(
       registry: deps.registry,
       pool: deps.pool,
       personNow: (id, userId) => personNow(deps.pool, id, userId),
+      abandonWaitMs: deps.abandonWaitMs,
     },
     gameId,
     body,

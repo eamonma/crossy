@@ -7,8 +7,10 @@ verified: 8eced56
 
 The session service (DESIGN.md section 3, section 6): the stateful WebSocket tier. One
 in-memory actor per live game is the single writer for its `game_state`, `cell_events`,
-`check_events`, `check_vote_events`, `reaction_events` and `room_stays`. Handshake, mailbox, write-behind
-flush, reconnect resync, and SIGTERM drain are the core; this file also covers the membership
+`check_events`, `check_vote_events`, `reaction_events` and `room_stays`. Which process has each game
+is in `session_processes` and `game_holders`, the session's too. Handshake, mailbox, write-behind
+flush, reconnect resync, and SIGTERM drain are the core, with the hold a process has on each of its
+games (`holds.ts`, DESIGN.md section 9); this file also covers the membership
 lifecycle, Live Activity push, the session half of the check vote, the reaction log,
 analytics, and the service's logging posture.
 
@@ -159,7 +161,7 @@ Structured lines carry ids, codes, and counts only, never cell values (INV-6):
   distinct line marks a liveness-timer reap (`server.ts`).
 - The inline submit path catches flush rejections: the buffer is retained and the actor and
   socket stay up, because one process hosts many games and a Postgres fault on one must
-  never fault the process. A save refused because another process has saved the game is logged in
+  never fault the process. A save refused because another process has the game is logged in
   the same place as an `AnotherWriterError`, once, and ends the actor: its sockets close with
   `1001` and everybody loads the stored room again (DESIGN.md section 9). Genuinely unknown faults still fail fast:
   `unhandledRejection` and `uncaughtException` handlers log the stack and exit 1

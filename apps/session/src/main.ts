@@ -146,6 +146,7 @@ async function main(): Promise<void> {
     ...(internalPort !== undefined ? { internalPort } : {}),
     ...(passivateAfterMs !== undefined ? { passivateAfterMs } : {}),
   });
+  abandonGames = server.abandonGames;
   console.log(`session service listening on ${server.url}`);
 
   let shuttingDown = false;
@@ -171,25 +172,36 @@ async function main(): Promise<void> {
   process.on("SIGINT", () => shutdown("SIGINT"));
 }
 
+/** What a process that ends on a fault does first, once it has a server: leave its games to the next one. */
+let abandonGames = async (): Promise<void> => {};
+
 /**
  * Fail-fast with evidence (Track D). An unhandled rejection or uncaught exception exits the
  * process (Node's default for the former is already exit-by-default; making both explicit keeps
  * the posture uniform), but first logs the reason with its stack loudly. Railway restarts the
  * service, so fail-fast is preserved; the gain is that the next crash is no longer blind, which
- * is exactly what the disconnect investigation lacked. Registered only when run directly, so an
- * import (tests) never installs process-wide handlers.
+ * is exactly what the disconnect investigation lacked. Its games are left to the next process on the
+ * way out, so that their rooms open at once (holds.ts); nothing else is done. Registered only when run
+ * directly, so an import (tests) never installs process-wide handlers.
  */
 function installFatalHandlers(): void {
+  let ending = false;
+  const end = (): void => {
+    // A second fault on the way out ends it there.
+    if (ending) process.exit(1);
+    ending = true;
+    void abandonGames().finally(() => process.exit(1));
+  };
   process.on("unhandledRejection", (reason: unknown) => {
     console.error(
       "FATAL unhandledRejection:",
       reason instanceof Error ? (reason.stack ?? reason.message) : reason,
     );
-    process.exit(1);
+    end();
   });
   process.on("uncaughtException", (error: Error) => {
     console.error("FATAL uncaughtException:", error.stack ?? error.message);
-    process.exit(1);
+    end();
   });
 }
 

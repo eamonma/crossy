@@ -61,15 +61,16 @@ lockfile.
 Default run counts are bounded so `pnpm test` stays fast and deterministic on a fresh clone.
 `SIM_RUNS` deepens any loop and `SIM_SEED` pins it (see Knobs).
 
-| Property                                                             | Defends                   | Default runs | File                          |
-| -------------------------------------------------------------------- | ------------------------- | ------------ | ----------------------------- |
-| Total order: contiguous `seq`, no gaps or dupes                      | INV-2                     | 60           | `system.property.test.ts`     |
-| Convergence: every client renders the server board                   | INV-10, DESIGN section 11 | 60           | `system.property.test.ts`     |
-| Idempotency: a re-sent `commandId` never double-applies              | PROTOCOL sections 5, 8    | 60           | `system.property.test.ts`     |
-| Exactly one completion under races and in-place correction           | INV-3                     | 60           | `completion.property.test.ts` |
-| Terminal freeze: post-terminal mutations rejected server-side        | INV-4                     | 60           | `completion.property.test.ts` |
-| Bounded-loss: rehydrate is consistent, clients converge via rollback | INV-5                     | 12           | `crash.property.test.ts`      |
-| Two processes with one game: what one saved stays, and both converge | INV-7                     | 12           | `crash.property.test.ts`      |
+| Property                                                              | Defends                   | Default runs | File                          |
+| --------------------------------------------------------------------- | ------------------------- | ------------ | ----------------------------- |
+| Total order: contiguous `seq`, no gaps or dupes                       | INV-2                     | 60           | `system.property.test.ts`     |
+| Convergence: every client renders the server board                    | INV-10, DESIGN section 11 | 60           | `system.property.test.ts`     |
+| Idempotency: a re-sent `commandId` never double-applies               | PROTOCOL sections 5, 8    | 60           | `system.property.test.ts`     |
+| Exactly one completion under races and in-place correction            | INV-3                     | 60           | `completion.property.test.ts` |
+| Terminal freeze: post-terminal mutations rejected server-side         | INV-4                     | 60           | `completion.property.test.ts` |
+| Bounded-loss: rehydrate is consistent, clients converge via rollback  | INV-5                     | 12           | `crash.property.test.ts`      |
+| Two processes with one game: what one saved stays, and both converge  | INV-7                     | 12           | `crash.property.test.ts`      |
+| A game taken first: only a paused process loses it, and only its tail | INV-7                     | 12           | `crash.property.test.ts`      |
 
 The measurement (`flush-measurement.test.ts`) is not a property; it drives the actor at the
 DESIGN.md section 15 default thresholds and prints observed flush batch sizes and cadence.

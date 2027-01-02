@@ -23,6 +23,7 @@ import { connect } from "node:http2";
 import type { ClientHttp2Session } from "node:http2";
 import { createSign, createPrivateKey } from "node:crypto";
 import type { KeyObject } from "node:crypto";
+import { within } from "../within";
 
 /** Which Apple host a token was minted for (matches the registry's apns_environment). */
 export type ApnsEnvironment = "sandbox" | "production";
@@ -302,24 +303,6 @@ export class ApnsAdapter {
     if (status !== 400) return false;
     const reason = parseReason(body);
     return reason !== null && DEAD_REASONS.has(reason);
-  }
-}
-
-/** What a promise comes to within a time, or null for nothing: too late, or a fault. */
-export async function within<T>(
-  ms: number,
-  promise: Promise<T>,
-): Promise<T | null> {
-  let timer: NodeJS.Timeout | undefined;
-  const late = new Promise<null>((resolve) => {
-    timer = setTimeout(() => resolve(null), ms);
-  });
-  try {
-    return await Promise.race([promise, late]);
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
   }
 }
 

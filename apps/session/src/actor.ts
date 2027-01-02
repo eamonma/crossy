@@ -12,7 +12,7 @@
 // consistent (INV-5). The completion event flushes SYNCHRONOUSLY before it is broadcast
 // (INV-3), and participantCount is read authoritatively over cell_events in that same
 // transaction (PROTOCOL.md §4). Every flush and every mutation runs inside the mailbox, so
-// none of them can race the others. A flush that is refused because another process has saved the
+// none of them can race the others. A flush that is refused because another process has the
 // game ends the actor (`save`, INV-7); after any other fault it stays and tries again.
 //
 // Screen seats (PROTOCOL.md §12b): a paired TV's sockets attach here beside the members' and
@@ -390,7 +390,7 @@ export class GameActor {
     options: ActorOptions = {},
     pushEmitter?: ActivityPushEmitter,
     analytics?: Analytics,
-    /** Told once another process has saved the game, when this is no longer its actor (INV-7). */
+    /** Told once another process has the game, when this is no longer its actor (INV-7). */
     private readonly onAnotherWriter: () => void = () => {},
   ) {
     this.state = hydrated.boardState;
@@ -1556,9 +1556,9 @@ export class GameActor {
   }
 
   /**
-   * Wait for a save. One that is refused because another process has saved the game ends this actor
-   * (INV-7): its board is not the stored one and can never be saved, so it must not go on telling people
-   * that their letters are in. Everybody is sent back to load what is stored.
+   * Wait for a save. One that is refused because another process has the game ends this actor (INV-7):
+   * its board can never be saved, so it must not go on telling people that their letters are in. Everybody
+   * is sent back to load what is stored.
    */
   private async save<T>(saving: Promise<T>): Promise<T> {
     try {
@@ -1567,7 +1567,8 @@ export class GameActor {
       if (error instanceof AnotherWriterError) {
         this.clearPending();
         this.onAnotherWriter();
-        this.letGo("room saved elsewhere");
+        this.letGo("room held elsewhere");
+        void this.giveBack();
       }
       throw error;
     }
@@ -1597,14 +1598,21 @@ export class GameActor {
    * save (INV-5). If the flush fails they are let go too: the process is about to end.
    */
   async retire(): Promise<void> {
-    await this.mailbox.post(async () => {
-      try {
-        await this.doFlush();
-      } finally {
-        this.letGo("server shutdown");
-      }
-    });
+    await this.mailbox
+      .post(async () => {
+        try {
+          await this.doFlush();
+        } finally {
+          this.letGo("server shutdown");
+        }
+      })
+      .finally(() => this.giveBack());
     await this.drainReactions();
+  }
+
+  /** Let another process have the game, now that this is no longer its actor and has saved what it could. */
+  async giveBack(): Promise<void> {
+    await this.persistence.giveBack?.(this.gameId);
   }
 
   /** The reaction lane drains after the letters, with every record still open (D34). */

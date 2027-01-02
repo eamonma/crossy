@@ -64,7 +64,9 @@ For a seat, `self` is `{"kind":"screen","seatId":"..."}`: no `userId`, no `role`
 
 The connection is then live: the server pushes events and notices; the client may send commands.
 
-Close codes: `1000` normal, `1008` after any fatal error, `1001` server shutdown (clients reconnect on `1001`), `1013` a screen seat told to try again later, sent away from a room with no member connected or over a handshake limit (section 12b; the TV keeps its token and tries again in 60 s), `4001` a screen seat's socket evicted by a newer one, opened elsewhere (section 12b; the TV does not reconnect).
+**The `welcome` can take up to 20 seconds.** While a server stops, the next one waits for the rooms the first still has. A client MUST keep the socket it has until the `welcome` or a close, and shows what it shows while it connects. Past that the server closes with `1001`.
+
+Close codes: `1000` normal, `1008` after any fatal error, `1001` the server is stopping, or the room must be loaded again (clients reconnect on `1001`, and the next `welcome` has the room as it is stored), `1013` a screen seat told to try again later, sent away from a room with no member connected or over a handshake limit (section 12b; the TV keeps its token and tries again in 60 s), `4001` a screen seat's socket evicted by a newer one, opened elsewhere (section 12b; the TV does not reconnect).
 
 ## 3. Conventions
 

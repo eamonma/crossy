@@ -64,7 +64,7 @@ const letter = (commandId: string, cell: number) => ({
 describe("INV-7: an actor whose save another process has beaten is over", () => {
   it("closes every socket, a screen's too, with the code they connect again after, and tells the registry", async () => {
     const logged = vi.spyOn(console, "error").mockReturnValue(undefined);
-    const refusal = new AnotherWriterError("g1", 1);
+    const refusal = new AnotherWriterError("g1");
     const { actor, onAnotherWriter } = actorFailingWith(refusal);
     const [ana, bo, tv] = [member("ana"), member("bo"), screen()];
     actor.addConnection(ana);
@@ -89,7 +89,7 @@ describe("INV-7: an actor whose save another process has beaten is over", () => 
 
   it("takes nobody and nothing more: a letter that was on its way is told to nobody and never saved", async () => {
     vi.spyOn(console, "error").mockReturnValue(undefined);
-    const { actor, flush } = actorFailingWith(new AnotherWriterError("g1", 1));
+    const { actor, flush } = actorFailingWith(new AnotherWriterError("g1"));
     const ana = member("ana");
     actor.addConnection(ana);
     await actor.submit(ana, letter("c1", 0));

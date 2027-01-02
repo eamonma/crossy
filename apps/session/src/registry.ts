@@ -16,14 +16,18 @@
 // lost, because an evicted actor by construction held zero sockets and an empty buffer at
 // the moment it was dropped.
 //
-// An actor can also find, as it saves, that another process has saved its game (INV-7). It is then over,
-// and dropped at once, so that whoever comes back loads what is stored.
+// A game is taken before it is loaded (holds.ts), and while another process has it, everybody who asks here
+// waits for the same take. An actor can also find, as it saves, that another process has its game (INV-7). It
+// is then over, and dropped at once, so that whoever comes back loads what is stored.
 
+import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import { GameActor } from "./actor";
 import type { ActorOptions } from "./actor";
 import type { Analytics } from "./analytics/analytics";
 import { handSeqsOf, hydrateGame, savedRowOf } from "./hydrate";
+import { HeldElsewhereError, giveBack } from "./holds";
+import type { GameHolds } from "./holds";
 import type { ActivityPushEmitter, BoardFacts } from "./push/emitter";
 import {
   loadGameRow,
@@ -37,10 +41,28 @@ import { createPgPersistence, eraseHands } from "./writer";
 /** DESIGN.md §15: the passivation delay, a guess to tune with real traffic. */
 export const PASSIVATE_AFTER_MS_DEFAULT = 30 * 60_000;
 
+/**
+ * The longest somebody waits for a game that another process has. It covers a deploy, in which the old process
+ * was told to stop up to 17 seconds after the new one listened, and no app gives up on a welcome this soon.
+ */
+export const HOLD_WAIT_MS = 20_000;
+/** How often a process that waits for a game asks for it. */
+export const HOLD_ASK_EVERY_MS = 500;
+
+/** How a game is waited for; tests shorten both. */
+export interface HoldOptions {
+  readonly waitMs?: number;
+  readonly askEveryMs?: number;
+}
+
 export class ActorRegistry {
   private readonly actors = new Map<string, Promise<GameActor | null>>();
   /** Re-entrancy guard: a slow sweep (many drains) must not overlap the next tick's. */
   private sweeping = false;
+  /** The games this process has asked for and does not have yet. Nobody is in any of them here. */
+  private readonly taking = new Set<string>();
+  /** The server is stopping, so no game is waited for. */
+  private stopping = false;
 
   constructor(
     private readonly pool: Pool,
@@ -60,9 +82,15 @@ export class ActorRegistry {
     private readonly analytics?: Analytics,
     /** Idle window before an actor with zero sockets is evicted (DESIGN.md §6, §15). */
     private readonly passivateAfterMs: number = PASSIVATE_AFTER_MS_DEFAULT,
+    /** This process's hold on its games. Null takes none, as the session did before it could. */
+    private readonly holds: GameHolds | null = null,
+    private readonly holdOptions: HoldOptions = {},
   ) {}
 
-  /** Get the actor for `gameId`, hydrating once on first use; `null` if the game is unknown. */
+  /**
+   * Get the actor for `gameId`, hydrating once on first use; `null` if the game is unknown. While another
+   * process has the game this waits for it, and rejects with `HeldElsewhereError` if that takes too long.
+   */
   getOrHydrate(gameId: string): Promise<GameActor | null> {
     const existing = this.actors.get(gameId);
     if (existing !== undefined) return existing;
@@ -79,6 +107,27 @@ export class ActorRegistry {
     return created;
   }
 
+  /** `getOrHydrate`, for somebody who can wait this long and no longer. */
+  async getOrHydrateWithin(
+    gameId: string,
+    ms: number,
+  ): Promise<GameActor | null> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new HeldElsewhereError(gameId)), ms);
+    });
+    try {
+      return await Promise.race([this.getOrHydrate(gameId), late]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /** Wait for no game from now on, those that are waited for included: the server is stopping. */
+  stopTaking(): void {
+    this.stopping = true;
+  }
+
   /** Drop this entry, and never the one that may have taken its place. */
   private forget(gameId: string, entry: Promise<GameActor | null>): void {
     if (this.actors.get(gameId) === entry) this.actors.delete(gameId);
@@ -87,12 +136,13 @@ export class ActorRegistry {
   /**
    * The already-hydrated actor for `gameId`, or `null` if none is live. Never hydrates: a kick
    * or role change on a passivated game needs no actor, since there are no live sockets and the
-   * denylist plus connect-time re-verify enforce it (DESIGN.md §6). Only the abandon path
-   * hydrates on demand, through `getOrHydrate`.
+   * denylist plus connect-time re-verify enforce it (DESIGN.md §6). Nor does it wait for a game that
+   * another process has, for the same reason. Only the abandon path hydrates on demand, through
+   * `getOrHydrateWithin`.
    */
   async getIfLive(gameId: string): Promise<GameActor | null> {
     const existing = this.actors.get(gameId);
-    if (existing === undefined) return null;
+    if (existing === undefined || this.taking.has(gameId)) return null;
     return existing.catch(() => null);
   }
 
@@ -144,7 +194,7 @@ export class ActorRegistry {
   /** Every already-hydrated actor, for the SIGTERM drain (DESIGN.md §6). */
   async liveActors(): Promise<GameActor[]> {
     const settled = await Promise.all(
-      [...this.actors.values()].map((p) => p.catch(() => null)),
+      [...this.actors.keys()].map((gameId) => this.getIfLive(gameId)),
     );
     return settled.filter((a): a is GameActor => a !== null);
   }
@@ -165,7 +215,7 @@ export class ActorRegistry {
     try {
       let evicted = 0;
       for (const [gameId, entry] of [...this.actors]) {
-        const actor = await entry.catch(() => null);
+        const actor = await this.getIfLive(gameId);
         if (actor === null) continue;
         // The entry can change while this sweep awaits (evicted elsewhere, re-hydrated):
         // only ever evict the exact entry that was inspected.
@@ -205,7 +255,30 @@ export class ActorRegistry {
     if (this.actors.get(gameId) !== entry) return false;
     actor.markEvicted();
     this.actors.delete(gameId);
+    await actor.giveBack();
     return true;
+  }
+
+  /**
+   * Take a game for this actor, waiting while another process has it. Says whether the database can hold it to
+   * that (`Writer.holds`).
+   */
+  private async take(gameId: string, actorId: string): Promise<boolean> {
+    if (this.holds === null) return false;
+    const { waitMs = HOLD_WAIT_MS, askEveryMs = HOLD_ASK_EVERY_MS } =
+      this.holdOptions;
+    const until = Date.now() + waitMs;
+    this.taking.add(gameId);
+    try {
+      while (!this.stopping && Date.now() <= until) {
+        const take = await this.holds.take(gameId, actorId);
+        if (take !== "elsewhere") return take === "taken";
+        await new Promise((resolve) => setTimeout(resolve, askEveryMs));
+      }
+      throw new HeldElsewhereError(gameId);
+    } finally {
+      this.taking.delete(gameId);
+    }
   }
 
   private async hydrate(
@@ -214,30 +287,48 @@ export class ActorRegistry {
   ): Promise<GameActor | null> {
     const gameRow = await loadGameRow(this.pool, gameId);
     if (gameRow === null) return null;
-    const state = await loadGameState(this.pool, gameId);
-    // The reaction log's counts, so its caps hold across passivation (D34). A fresh game has none,
-    // and skips the read.
-    const reactions =
-      state === null ? undefined : await loadReactionCounts(this.pool, gameId);
-    const hands = await loadHands(this.pool, gameId, handSeqsOf(state?.board));
-    return new GameActor(
-      gameId,
-      {
-        ...hydrateGame(
-          gameRow.snapshot,
-          state,
-          gameRow.roomName,
-          reactions,
-          hands,
-        ),
-        inviteCode: gameRow.inviteCode,
-      },
-      createPgPersistence(this.pool, savedRowOf(state)),
-      this.now,
-      this.actorOptions,
-      this.pushEmitter,
-      this.analytics,
-      onAnotherWriter,
-    );
+    const actorId = randomUUID();
+    const holds = await this.take(gameId, actorId);
+    // Everything that is saved is read after the take, when nobody else can add to it.
+    try {
+      const state = await loadGameState(this.pool, gameId);
+      // The reaction log's counts, so its caps hold across passivation (D34). A fresh game has none,
+      // and skips the read.
+      const reactions =
+        state === null
+          ? undefined
+          : await loadReactionCounts(this.pool, gameId);
+      const hands = await loadHands(
+        this.pool,
+        gameId,
+        handSeqsOf(state?.board),
+      );
+      return new GameActor(
+        gameId,
+        {
+          ...hydrateGame(
+            gameRow.snapshot,
+            state,
+            gameRow.roomName,
+            reactions,
+            hands,
+          ),
+          inviteCode: gameRow.inviteCode,
+        },
+        createPgPersistence(this.pool, {
+          id: actorId,
+          found: savedRowOf(state),
+          holds,
+        }),
+        this.now,
+        this.actorOptions,
+        this.pushEmitter,
+        this.analytics,
+        onAnotherWriter,
+      );
+    } catch (error) {
+      if (holds) await giveBack(this.pool, gameId, actorId);
+      throw error;
+    }
   }
 }
