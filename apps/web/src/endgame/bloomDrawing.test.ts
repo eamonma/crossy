@@ -1,55 +1,24 @@
-// The mosaic core's contract: the WCAG glyph-color pick reused from the ratified plate-study.html,
-// the owner-map to color resolution the component renders, and the diagonal sweep timing. INV-6
-// corollary: the mosaic draws only letters handed to it as board state, so a cell with no letter
-// stays letterless; there is no path here that could surface a solution.
+// The finish bloom's contract: whose colour each square wears, the diagonal sweep, and the blur it lets go into.
+// INV-6: it has only the letters it is given.
 import { describe, expect, it } from "vitest";
 import {
   bloomDelay,
   BLOOM_SPREAD_MS,
   blurOverscan,
   blurRadius,
-  INK,
   JITTER_MS,
-  luminance,
-  MOSAIC_BLUR_RADIUS_RATIO,
-  mosaicCells,
+  BLUR_RADIUS_RATIO,
+  bloomCells,
   overscanTintRect,
   SETTLED_WASH_ALPHA,
   settleDelay,
   SETTLE_SPREAD_MS,
-  textOn,
   WASH_ALPHA,
-  WHITE,
-} from "./mosaicReveal";
+} from "./bloomDrawing";
 
-// The five roster hues the demo and presence chrome share.
-const INDIGO = "#3e63dd";
-const RED = "#e5484d";
-const TEAL = "#12a594";
 const AMBER = "#ffb224";
-const PURPLE = "#8e4ec6";
 
-describe("textOn (WCAG glyph pick, plate-study.html)", () => {
-  it("puts ink on the light fields (amber, teal, red) where dark letters read better", () => {
-    // The ratified plate-study.html WCAG function computes ink for all three: amber and teal are
-    // plainly light, and this red (#e5484d, red-9) lands ink too (contrast 4.17 ink vs 3.91 white).
-    expect(textOn(AMBER)).toBe(INK);
-    expect(textOn(TEAL)).toBe(INK);
-    expect(textOn(RED)).toBe(INK);
-  });
-
-  it("puts white on the deep fields (indigo, purple)", () => {
-    expect(textOn(INDIGO)).toBe(WHITE);
-    expect(textOn(PURPLE)).toBe(WHITE);
-  });
-
-  it("treats a malformed color as black, so a bad hue never crashes the render", () => {
-    expect(luminance("not-a-color")).toBe(0);
-    expect(textOn("not-a-color")).toBe(WHITE); // white reads on black
-  });
-});
-
-describe("mosaicCells (owner-map to painted cells)", () => {
+describe("bloomCells", () => {
   // A 3x1 strip: one owned cell, one owned-but-unknown-id cell, one block.
   const base = {
     cols: 3,
@@ -59,30 +28,28 @@ describe("mosaicCells (owner-map to painted cells)", () => {
       [0, "A"],
       [1, "B"],
     ]),
-    roster: { "u-1": { color: AMBER } },
+    colors: new Map([["u-1", AMBER]]),
   };
 
-  it("paints a cell its owner's color, resolved id to roster", () => {
-    const cells = mosaicCells({ ...base, ownerMap: { 0: "u-1" } });
+  it("paints a cell its owner's color", () => {
+    const cells = bloomCells({ ...base, owners: new Map([[0, "u-1"]]) });
     const painted = cells.find((c) => c.index === 0);
     expect(painted?.color).toBe(AMBER);
-    expect(painted?.onColor).toBe(INK); // amber takes ink glyphs
   });
 
-  it("leaves a cell uncolored when its owner id is unknown to the roster", () => {
-    const cells = mosaicCells({ ...base, ownerMap: { 1: "u-ghost" } });
+  it("leaves a cell uncolored when its owner id is nobody it has a color for", () => {
+    const cells = bloomCells({ ...base, owners: new Map([[1, "u-ghost"]]) });
     const cell = cells.find((c) => c.index === 1);
     expect(cell?.color).toBeNull();
-    expect(cell?.onColor).toBe(INK);
   });
 
   it("skips block cells entirely: they are never owned and never painted", () => {
-    const cells = mosaicCells({ ...base, ownerMap: { 2: "u-1" } });
+    const cells = bloomCells({ ...base, owners: new Map([[2, "u-1"]]) });
     expect(cells.some((c) => c.index === 2)).toBe(false);
   });
 
   it("carries only letters given as board state, never inventing one (INV-6 corollary)", () => {
-    const cells = mosaicCells({ ...base, ownerMap: {} });
+    const cells = bloomCells({ ...base, owners: new Map() });
     expect(cells.find((c) => c.index === 0)?.letter).toBe("A");
     expect(cells.find((c) => c.index === 1)?.letter).toBe("B");
     // Nothing supplies cell 2 (a block) and no cell without a fill gains a letter.
@@ -92,8 +59,8 @@ describe("mosaicCells (owner-map to painted cells)", () => {
   });
 
   it("is pure: same input yields the same cells", () => {
-    const input = { ...base, ownerMap: { 0: "u-1" } };
-    expect(mosaicCells(input)).toEqual(mosaicCells(input));
+    const input = { ...base, owners: new Map([[0, "u-1"]]) };
+    expect(bloomCells(input)).toEqual(bloomCells(input));
   });
 });
 
@@ -130,9 +97,9 @@ describe("the diagonal sweep timing (plate-study.html arc)", () => {
   });
 });
 
-describe("the blurred settled record (wash-blur-study tokens, owner-ratified 2026-07-17)", () => {
+describe("the blur it lets go into (wash-blur-study tokens, owner-ratified 2026-07-17)", () => {
   it("keeps the exact ratified blur ratio: stdDeviation 20 at the 36-unit cell module", () => {
-    expect(MOSAIC_BLUR_RADIUS_RATIO).toBe(20 / 36);
+    expect(BLUR_RADIUS_RATIO).toBe(20 / 36);
     expect(blurRadius(36)).toBeCloseTo(20, 10);
   });
 
@@ -141,9 +108,9 @@ describe("the blurred settled record (wash-blur-study tokens, owner-ratified 202
     expect(blurRadius(18)).toBeCloseTo(10, 10);
   });
 
-  it("separates the settled weight from the replay wash: 0.5 for the blurred record, WASH_ALPHA stays 0.3", () => {
+  it("is heavier than the finished board's own tint: 0.5 to 0.3, as on iOS and Android", () => {
     expect(SETTLED_WASH_ALPHA).toBe(0.5);
-    expect(WASH_ALPHA).toBe(0.3); // the time-gated replay's crisp tint is untouched
+    expect(WASH_ALPHA).toBe(0.3);
   });
 
   it("overscans board-edge tints by at least 1.5x the blur radius, so the clipped blur stays saturated at the frame", () => {

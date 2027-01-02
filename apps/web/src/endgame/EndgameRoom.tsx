@@ -112,7 +112,7 @@ function useHandover(has: boolean, ready: boolean): Handover {
   return phase;
 }
 
-/** Today's completion bloom on the board (bloom.ts): drawn on a finish seen live, lifted at its
+/** The finish's bloom on the board (bloom.ts): drawn on a finish seen live, lifted at its
  * settle beat or the moment the person starts something on the board. */
 function useBloom(
   solve: SolveHandover | undefined,
@@ -348,7 +348,7 @@ export function EndgameRoom({
                 />
               )}
               {showBloom && (
-                // Today's drawing, in the board's place: the room's own CompletedMosaic, unchanged.
+                // The bloom, in the board's place.
                 <div
                   className="er-bloom"
                   data-lifting={bloom.phase === "lifting" ? "" : undefined}
@@ -573,7 +573,6 @@ function Band({
       <ClueStrip clue={clue} onOpen={onOpen} />
       <ClueBar
         clue={clue}
-        completed
         onOpen={onOpen ?? (() => {})}
         onPrev={onPrev}
         onNext={onNext}

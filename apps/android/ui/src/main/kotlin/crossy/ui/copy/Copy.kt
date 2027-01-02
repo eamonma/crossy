@@ -6669,7 +6669,7 @@ object Copy {
         object card {
             /**
              * Share card
-             * Note: Button that makes an image of the solved game (the share card) and opens the share sheet with it, or on a computer copies or downloads it. In the analysis header on the web, and in the bar under a finished room on Android. Also its spoken label. On iOS, in a finished room showing the endgame, also the first row of the room's share menu.
+             * Note: Button that makes an image of the solved game (the share card) and opens the share sheet with it. In the bar under a finished room on Android. Also its spoken label. On iOS, in a finished room showing the endgame, also the first row of the room's share menu.
              */
             val action: String get() = CopyRuntime.string(R.string.share_card_action)
 
@@ -7553,7 +7553,7 @@ object Copy {
 
             /**
              * Clues
-             * Note: Title of the sheet that lists every clue, on a phone (web), and the spoken name of a finished room's clue list, a page beside the log (web). Also the tab beside Analysis once a game is solved, on every platform, which shows the same list. On iOS, also the spoken name of the bar button that opens the list in a finished room showing the endgame.
+             * Note: Title of the sheet that lists every clue, on a phone (web), and the spoken name of a finished room's clue list, a page beside the log (web). On iOS, also the spoken name of the bar button that opens the list in a finished room showing the endgame.
              */
             val title: String get() = CopyRuntime.string(R.string.solve_clue_list_title)
 

@@ -5,7 +5,7 @@ import Foundation
 public enum Copy {
     public enum analysis {
         /// Analysis
-        /// Note: Names the analysis of a solved game. The tab beside Clues once a game is solved.
+        /// Note: Names the analysis of a solved game.
         public static var title: String { CopyTable.string("analysis.title", "Analysis") }
 
         /// Loading…
@@ -18,7 +18,7 @@ public enum Copy {
 
         public enum stats {
             /// Time
-            /// Note: Label over the time the room spent solving, with long breaks between sittings left out. In the panel's first number cell, which is narrow (about 8 characters on a small phone or beside the web sidebar); one short word. The share card has more room and says Active time (share.card.time). Shown in capitals by styling; write it in sentence case.
+            /// Note: Label over the time the room spent solving, with long breaks between sittings left out. In the panel's first number cell, which is narrow (about 8 characters on a small phone); one short word. The share card has more room and says Active time (share.card.time). Shown in capitals by styling; write it in sentence case.
             public static var time: String { CopyTable.string("analysis.stats.time", "Analysis") }
 
             /// Solvers
@@ -5461,7 +5461,7 @@ public enum Copy {
     public enum share {
         public enum card {
             /// Share card
-            /// Note: Button that makes an image of the solved game (the share card) and opens the share sheet with it, or on a computer copies or downloads it. In the analysis header on the web, and in the bar under a finished room on Android. Also its spoken label. On iOS, in a finished room showing the endgame, also the first row of the room's share menu.
+            /// Note: Button that makes an image of the solved game (the share card) and opens the share sheet with it. In the bar under a finished room on Android. Also its spoken label. On iOS, in a finished room showing the endgame, also the first row of the room's share menu.
             public static var action: String { CopyTable.string("share.card.action", "Share") }
 
             /// Opens the share sheet with an image of this solve.
@@ -6163,7 +6163,7 @@ public enum Copy {
             public static var name: String { CopyTable.string("solve.clueList.name", "Solve") }
 
             /// Clues
-            /// Note: Title of the sheet that lists every clue, on a phone (web), and the spoken name of a finished room's clue list, a page beside the log (web). Also the tab beside Analysis once a game is solved, on every platform, which shows the same list. On iOS, also the spoken name of the bar button that opens the list in a finished room showing the endgame.
+            /// Note: Title of the sheet that lists every clue, on a phone (web), and the spoken name of a finished room's clue list, a page beside the log (web). On iOS, also the spoken name of the bar button that opens the list in a finished room showing the endgame.
             public static var title: String { CopyTable.string("solve.clueList.title", "Solve") }
         }
 

@@ -14,8 +14,10 @@ import { useMemo, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
 import { Copy } from "@crossy/copy/web";
 import type { Grid } from "@crossy/engine";
+import { wireColorForSlot } from "@crossy/protocol";
 import { CrosswordGrid } from "../ui/CrosswordGrid";
 import type { PresenceEntry } from "../ui/CrosswordGrid";
+import { identityColor } from "../ui/identityRoster";
 import { initialInk } from "../ui/initialInk";
 import { Keyboard } from "../ui/Keyboard";
 import { RebusLens } from "../ui/RebusLens";
@@ -27,7 +29,7 @@ import type { Mutation, Selection } from "@crossy/typing";
 import { openRebus, rebusLetter } from "@crossy/typing";
 import { useRebusEntry } from "../input/useRebusEntry";
 import type { RebusEntry } from "@crossy/typing";
-import { MOSAIC_LETTERS, MOSAIC_PUZZLE, SOLVERS } from "./mosaicFixture";
+import { SOLVED_LETTERS, SOLVED_PUZZLE } from "./solvedFixture";
 import type { Clue } from "../domain/types";
 
 type Direction = "lens" | "loupe" | "square" | "slot";
@@ -74,9 +76,9 @@ const CLUE_TEXT = [
 ];
 
 const grid: Grid = {
-  cols: MOSAIC_PUZZLE.cols,
-  rows: MOSAIC_PUZZLE.rows,
-  blocks: MOSAIC_PUZZLE.blocks,
+  cols: SOLVED_PUZZLE.cols,
+  rows: SOLVED_PUZZLE.rows,
+  blocks: SOLVED_PUZZLE.blocks,
 };
 const playable = [...Array(grid.cols * grid.rows).keys()].filter(
   (c) => !grid.blocks.has(c),
@@ -85,7 +87,7 @@ const playable = [...Array(grid.cols * grid.rows).keys()].filter(
 /** A busy board: most squares filled, a few rebus squares of every length on the ladder. */
 function startingFills(): Map<number, string> {
   const fills = new Map<number, string>();
-  for (const [cell, letter] of MOSAIC_LETTERS)
+  for (const [cell, letter] of SOLVED_LETTERS)
     if (cell % 7 !== 0 && cell % 5 !== 1) fills.set(cell, letter);
   fills.set(playable[3]!, "ON");
   fills.set(playable[40]!, "STAR");
@@ -97,20 +99,21 @@ function startingFills(): Map<number, string> {
 
 const PENCIL = new Set([playable[100]!]);
 const WRONG = new Set([playable[40]!]);
+const SENAS = identityColor(wireColorForSlot("u-sena", 2), false);
 const FRIEND: PresenceEntry = {
   userId: "u-sena",
   initial: "S",
   avatarUrl: null,
-  color: SOLVERS[2]!.color,
-  ink: initialInk(SOLVERS[2]!.color, false),
+  color: SENAS,
+  ink: initialInk(SENAS, false),
   direction: "across",
 };
 
 function clueOf(selection: Selection): Clue | undefined {
   const list =
     selection.direction === "across"
-      ? MOSAIC_PUZZLE.acrossClues
-      : MOSAIC_PUZZLE.downClues;
+      ? SOLVED_PUZZLE.acrossClues
+      : SOLVED_PUZZLE.downClues;
   return list.find((c) => c.cells.includes(selection.cell));
 }
 
@@ -134,7 +137,7 @@ export default function RebusLab({ params }: { params: URLSearchParams }) {
     () => new Map([[playable[40]!, [FRIEND] as const]]),
     [],
   );
-  const puzzle = useMemo(() => ({ ...MOSAIC_PUZZLE, wrong: WRONG }), []);
+  const puzzle = useMemo(() => ({ ...SOLVED_PUZZLE, wrong: WRONG }), []);
 
   const apply = (mutations: readonly Mutation[]) => {
     if (mutations.length === 0) return;
