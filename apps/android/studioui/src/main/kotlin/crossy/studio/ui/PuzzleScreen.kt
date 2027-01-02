@@ -1,14 +1,15 @@
 package crossy.studio.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,48 +45,56 @@ internal fun PuzzleScreen(puzzle: StudioPuzzle, paint: StudioPaint, onBack: () -
     // Somebody else has signed in, and the puzzle is not theirs to see.
     LaunchedEffect(kept.isSomeoneElses) { if (kept.isSomeoneElses) onBack() }
 
-    val picture = remember(state.puzzle, state.place, state.autofill?.survey, step) { GridPicture.of(state, step) } ?: return
+    val picture = remember(state.puzzle, state.place, state.hand, state.autofill?.survey, step) { GridPicture.of(state, step) } ?: return
+    val hands = remember(puzzle) { GridHands({ puzzle.state.value }, puzzle::press) }
+    BackHandler(state.hasBegun, puzzle::endWhatIsBegun)
     val said = kept.saving.said { scope.launch { puzzle.saveAgain() } } ?: state.said { puzzle.press(DeskPress.way(it)) }
     BoxWithConstraints(Modifier.fillMaxSize().background(paint.canvas)) {
         val density = LocalDensity.current
         fun inDp(px: Int) = with(density) { px.toDp().value }
-        val bars = WindowInsets.systemBars
-        val layout = StudioLayout.of(
-            maxWidth.value, maxHeight.value, inDp(bars.getTop(density)), inDp(bars.getBottom(density)), density.fontScale,
+        val covered = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+        val way = LocalLayoutDirection.current
+        val insets = ScreenInsets(
+            inDp(covered.getLeft(density, way)), inDp(covered.getTop(density)), inDp(covered.getRight(density, way)), inDp(covered.getBottom(density)),
         )
-        PuzzleBar(step, state, paint, puzzle::go, puzzle::run, onBack, Modifier.layoutFrame(layout.bar))
-        val grid = @Composable {
+        // A keyboard comes up over the foot of the grid and the panel, and both end at it.
+        val foot = maxHeight.value - maxOf(inDp(WindowInsets.ime.getBottom(density)), insets.bottom)
+        val isTyping = foot < maxHeight.value - insets.bottom
+        val layout = StudioLayout.of(maxWidth.value, maxHeight.value, insets, density.fontScale)
+            .run { if (isTyping) overKeyboard(StudioLayout.isLow(maxHeight.value)) else this }
+            .gridAtTheTop(picture.rows, picture.cols)
+        if (layout.bar.height > 0) PuzzleBar(step, state, paint, puzzle::go, puzzle::run, onBack, Modifier.layoutFrame(layout.bar))
+        val grid = @Composable { modifier: Modifier ->
             StudioGrid(
-                picture, paint, layout.grid.height.dp, Copy.studio.list.size(picture.cols, picture.rows), spoken(state),
-                onSquare = { puzzle.press(DeskPress.square(it)) },
+                picture, paint, hands, layout.grid.height.dp, Copy.studio.list.size(picture.cols, picture.rows), spoken(state),
+                gridActions(state, puzzle::press), onHold = haptics::keyTick, modifier,
             )
         }
         if (step == DeskStep.FILL) {
-            Box(Modifier.layoutFrame(layout.grid)) { grid() }
-            FillCard(state, said, layout, paint, puzzle::press)
+            grid(Modifier.layoutFrame(layout.grid))
+            FillCard(state, said, layout, paint, puzzle::commands, puzzle::press)
             FillKeys(
-                state, layout, paint, haptics, puzzle::press,
+                state, layout, paint, haptics, puzzle::press, puzzle::blackKey, puzzle::commands,
                 isRefused = { puzzle.state.value.says.any { it.kind == DeskSaying.Kind.REFUSAL } },
             )
-        } else {
-            val keyboard = inDp(WindowInsets.ime.getBottom(density))
-            val foot = maxOf(keyboard, layout.room.safeArea.bottom)
-            val isTyping = keyboard > layout.room.safeArea.bottom
-            // Back puts the keyboard away and leaves the field as it was, so the field is let go of here.
-            val focus = LocalFocusManager.current
-            LaunchedEffect(isTyping) { if (!isTyping) focus.clearFocus() }
-            GridOverPanel(
-                layout, foot, isShort = isTyping || isWriting,
-                Modifier.offset(0.dp, layout.grid.top.dp).size(maxWidth, maxHeight - layout.grid.top.dp),
-                grid,
-            ) {
-                when (step) {
-                    DeskStep.THEME -> ThemeStep(
-                        state, said, paint, isTyping, puzzle::press, onAdd = { puzzle.pressed(DeskPress.addTheme(it)) == null }, onWritten = puzzle::written,
-                    )
-                    else -> CluesStep(state, said, paint, isWriting, puzzle::write, { scope.launch { puzzle.writeNext() } }, puzzle::press)
-                }
+            return@BoxWithConstraints
+        }
+        // Back puts the keyboard away and leaves the field as it was, so the field is let go of here.
+        val focus = LocalFocusManager.current
+        LaunchedEffect(isTyping) { if (!isTyping) focus.clearFocus() }
+        val panel = @Composable {
+            when (step) {
+                DeskStep.THEME -> ThemeStep(
+                    state, said, paint, isTyping, puzzle::press, onAdd = { puzzle.pressed(DeskPress.addTheme(it)) == null }, onWritten = puzzle::written,
+                )
+                else -> CluesStep(state, said, paint, isWriting, puzzle::write, { scope.launch { puzzle.writeNext() } }, puzzle::press)
             }
+        }
+        if (layout.isBeside) {
+            grid(Modifier.layoutFrame(layout.grid.copy(bottom = minOf(layout.grid.bottom, foot))))
+            Box(Modifier.layoutFrame(layout.panel.copy(bottom = minOf(layout.panel.bottom, foot)))) { panel() }
+        } else {
+            GridOverPanel(layout, foot, isShort = isTyping || isWriting, grid = { grid(Modifier) }, panel)
         }
     }
 }
@@ -93,21 +104,32 @@ internal fun PuzzleScreen(puzzle: StudioPuzzle, paint: StudioPaint, onBack: () -
  * written, stands on the keyboard, and takes what it needs from the grid.
  */
 @Composable
-private fun GridOverPanel(
-    layout: StudioLayout, foot: Float, isShort: Boolean, modifier: Modifier, grid: @Composable () -> Unit, panel: @Composable () -> Unit,
-) {
-    Layout(contents = listOf(grid, panel), modifier) { (grids, panels), room ->
-        val under = room.maxHeight - foot.dp.roundToPx()
+private fun GridOverPanel(layout: StudioLayout, foot: Float, isShort: Boolean, grid: @Composable () -> Unit, panel: @Composable () -> Unit) {
+    Layout(contents = listOf(grid, panel), Modifier.layoutFrame(layout.grid.copy(bottom = foot))) { (grids, panels), room ->
+        val (wide, under) = room.maxWidth to room.maxHeight
         val whole = layout.grid.height.dp.roundToPx()
-        val wide = room.maxWidth
         val rest = (under - whole).coerceAtLeast(0)
-        val lower = panels.single().measure(Constraints(wide, wide, rest, if (isShort) maxOf(under, rest) else rest))
+        val lower = panels.single().measure(Constraints(wide, wide, rest, if (isShort) under else rest))
         val upper = grids.single().measure(Constraints.fixed(wide, (under - lower.height).coerceIn(0, whole)))
-        layout(wide, room.maxHeight) {
+        layout(wide, under) {
             upper.place(0, 0)
             lower.place(0, under - lower.height)
         }
     }
+}
+
+/** What can be done on the grid without a hand that sees it. */
+private fun gridActions(state: DeskState, onPress: (DeskPress) -> Unit): List<CustomAccessibilityAction> {
+    val cursor = state.place?.cursor ?: return emptyList()
+    val isBlack = cursor in state.puzzle?.blocks.orEmpty()
+    fun action(name: String, press: DeskPress) = CustomAccessibilityAction(name) {
+        onPress(press)
+        true
+    }
+    return listOf(
+        action(if (isBlack) Copy.studioControls.removeBlack else Copy.studioControls.addBlack, DeskPress.draw(!isBlack, listOf(cursor))),
+        action(Copy.studioControls.switchEntry, DeskPress.command("select.switch")),
+    )
 }
 
 /** Where the cursor is, for a screen reader: the square, its letter and its entry. */

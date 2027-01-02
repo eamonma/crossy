@@ -130,7 +130,7 @@ internal fun StudioButton(
     } else {
         FilledTonalButton(
             onClick, said, enabled = isEnabled, contentPadding = BUTTON,
-            colors = ButtonDefaults.filledTonalButtonColors(containerColor = paint.crossing, contentColor = paint.ink),
+            colors = ButtonDefaults.filledTonalButtonColors(containerColor = paint.button, contentColor = paint.ink),
         ) { Text(words, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
 }

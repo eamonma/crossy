@@ -203,8 +203,9 @@ run it: `./gradlew :studiodesk:connectedDebugAndroidTest`.
 outlives the screens over it, so turning the phone closes no puzzle; `StudioPuzzle` is the open one, which joins the desk to
 the page that keeps it. A letter is drawn, then written down, and only then is the next press taken, so an app that is killed
 can lose the letter that is being written and no other. `KilledAppTests` kills one twelve times to hold that, on an emulator.
-The keys are `:ui`'s own at the solving room's frames (`StudioLayout` over `SolveLayout`), and the grid is its own, since a
-maker's square says more than a solver's. Until there is a button for it, only a debug build has it: `StudioLabActivity`.
+The keys are `:ui`'s own, at the solving room's frames on a phone that stands; `StudioLayout` has the grid beside the panel on a
+wide screen and lower keys on a small one, and the grid is there in all of them. The grid is its own, since a maker's square
+says more than a solver's, and `GridHands` is what a finger on it does. Until there is a button for it, only a debug build has it: `StudioLabActivity`.
 
 `:ui`'s `crossy.ui.floor` draws the floor in OpenGL ES 3, with no library, on a surface under the page.
 `FloorStage` has the floor and belongs to the page: `:app` keeps it in `Screen.CrewFloor`, so a room opened over
