@@ -256,10 +256,13 @@ export interface FetchOptions {
   readonly signal?: { readonly aborted: boolean };
 }
 
-/** A client can see `completed` over the socket a beat before the session flushes
- * `completed_at`, and both routes answer 404 until it lands. So a 404 is asked again. */
-const TRIES = 3;
-const RETRY_MS = 700;
+/** How long to wait before each time a read is asked for again. */
+const RETRY_WAITS_MS: readonly number[] = [700, 1400, 2800];
+
+/** Whether asking again may be answered differently. A 404 may: a client can see `completed` over
+ * the socket a beat before the session flushes `completed_at`, and both routes answer 404 until it
+ * lands. So may a server error. */
+const mayPass = (status: number): boolean => status === 404 || status >= 500;
 
 const defaultSleep = (ms: number): Promise<void> =>
   new Promise((done) => setTimeout(done, ms));
@@ -274,7 +277,8 @@ async function read<T>(
     options.fetch ??
     ((input: string, init?: RequestInit) => authedFetch(bearer, input, init));
   const sleep = options.sleep ?? defaultSleep;
-  for (let attempt = 0; attempt < TRIES; attempt += 1) {
+  for (let attempt = 0; attempt <= RETRY_WAITS_MS.length; attempt += 1) {
+    if (attempt > 0) await sleep(RETRY_WAITS_MS[attempt - 1]!);
     if (options.signal?.aborted === true) break;
     try {
       const res = await send(url);
@@ -283,13 +287,11 @@ async function read<T>(
         const data = parse(await res.json());
         return data === null ? { status: "absent" } : { status: "ok", data };
       }
-      if (res.status !== 404) return { status: "absent" };
+      if (!mayPass(res.status)) return { status: "absent" };
     } catch {
-      // A transport failure, a signed-out bearer, a body that is not JSON: no notice is shown
-      // for any of them (ENDGAME.md section 3), so they are one answer.
-      return { status: "absent" };
+      // Nobody answered, or only part of the answer came: ask again. When the tries run out no
+      // notice is shown, as for every read that fails (ENDGAME.md section 3).
     }
-    if (attempt < TRIES - 1) await sleep(RETRY_MS);
   }
   return { status: "absent" };
 }

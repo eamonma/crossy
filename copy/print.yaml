@@ -72,3 +72,6 @@ messages:
   print.page.code:
     text: Open the room in Crossy
     note: On the printed page under a square code. A phone's camera on the code opens the room the page was printed from.
+  print.page.answers:
+    text: Answers
+    note: On the printed page beside the puzzle's title, over the filled grid. Only whoever made the puzzle can print the page.

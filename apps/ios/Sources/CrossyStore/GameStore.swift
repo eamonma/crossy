@@ -379,9 +379,6 @@ public final class GameStore {
     public func moveCursor(cell: Int, direction: Direction) {
         if sync == .connecting { return }
         ownCursor = MoveCursorMessage(cell: cell, direction: direction)
-        // While reconnecting there is no socket past its hello; a frame queued now would reach
-        // the next socket ahead of the welcome, and the welcome sends the newest position anyway.
-        if sync == .reconnecting { return }
         emit(.moveCursor(MoveCursorMessage(cell: cell, direction: direction)))
     }
 
@@ -405,7 +402,7 @@ public final class GameStore {
     /// cursor to point at. Not held for a reconnect: a call is for the moment it is made. The
     /// rest between calls is the caller's (FlareCall), longer than the server's 5 s limit.
     public func flare(cell: Int, direction: Direction) {
-        if sync == .connecting || sync == .reconnecting { return }
+        if sync == .connecting { return }
         if status != .ongoing { return }
         if selfRole == .spectator { return }
         emit(.flare(FlareMessage(cell: cell, direction: direction)))
@@ -575,10 +572,10 @@ public final class GameStore {
     /// every mutation intent, but no overlay entry — a proposal is not a cell write, so there
     /// is nothing to paint optimistically and nothing for §8's reconciliation to re-send.
     /// Gated like sendMutation: refused before the first welcome and after a terminal status
-    /// (the server would answer GAME_NOT_ONGOING). The grid-full gate is the UI's proposal
-    /// step plus the server's own check; a `GRID_NOT_FULL` or `VOTE_PENDING` rejection is
-    /// non-fatal and quiet (§11) — `lastRejection` records it, and the error path's overlay
-    /// clear is a no-op because no entry carries this id.
+    /// (the server would answer GAME_NOT_ONGOING), and lost while reconnecting (`emit`). The
+    /// grid-full gate is the UI's proposal step plus the server's own check; a `GRID_NOT_FULL`
+    /// or `VOTE_PENDING` rejection is non-fatal and quiet (§11) — `lastRejection` records it, and
+    /// the error path's overlay clear is a no-op because no entry carries this id.
     public func checkPuzzle(commandId: String? = nil) {
         if sync == .connecting { return }
         if status != .ongoing { return }
@@ -667,9 +664,11 @@ public final class GameStore {
     // MARK: - Connection state machine (PROTOCOL.md §7; AD-6)
 
     /// The transport lost the socket: back off and reconnect (PROTOCOL.md §7). The
-    /// overlay is preserved so the reconnect welcome can re-send it (§8).
+    /// overlay is preserved so the reconnect welcome can re-send it (§8). Frames still queued
+    /// were for the socket that has gone, and go with it.
     public func connectionLost() {
         sync = .reconnecting
+        outbox.removeAll()
     }
 
     /// The next reconnect delay (AD-6): the store decides, the adapter sleeps and
@@ -715,7 +714,7 @@ public final class GameStore {
                 // The connection is about to close (1008). Clear nothing by
                 // commandId: the overlay must survive for the post-reconnect re-send
                 // (PROTOCOL.md §7, §8; the fatal-error vector pins exactly this).
-                sync = .reconnecting
+                connectionLost()
                 parting = .refused(error.code)
                 return
             }
@@ -953,6 +952,8 @@ public final class GameStore {
             cells[index] = cell
         }
 
+        // Live before the re-sends, which are the first a new socket carries.
+        sync = .live
         let recent = Set(board.recentCommandIds)
         let pending = overlay
         overlay = []
@@ -968,7 +969,6 @@ public final class GameStore {
             overlay.append(resent)
             emitMutation(resent)
         }
-        sync = .live
     }
 
     // MARK: - The mailbox (AD-1) and the outbound pump
@@ -1011,7 +1011,12 @@ public final class GameStore {
         }
     }
 
+    /// The one way out. Nothing is queued for a socket that has not been welcomed (PROTOCOL.md
+    /// §8): a mutation waits in the overlay for the welcome to send it, oldest first, so a write
+    /// made while reconnecting never reaches the server ahead of an older one to its square.
+    /// Anything else is lost, but for where the cursor is (`resendCursor`).
     private func emit(_ frame: ClientMessage) {
+        if sync == .reconnecting { return }
         outbox.append(frame)
         outboxWake?.yield()
     }

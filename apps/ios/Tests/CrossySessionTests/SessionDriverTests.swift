@@ -202,6 +202,42 @@ final class SessionDriverTests: XCTestCase {
                 + " the 15 is the heartbeat's one parked tick while live")
     }
 
+    // MARK: - What a redial carries (PROTOCOL.md §8)
+
+    func test_aCorrectionTypedWhileOfflineReachesTheNextSocketAfterTheOlderLetter_PROTOCOL8_INV10()
+        async throws
+    {
+        let first = ScriptedTransport()
+        let second = ScriptedTransport()
+        let (driver, store, clock, _) = makeDriver(transports: [first, second])
+        let task = Task { await driver.run() }
+
+        first.deliver(welcome())
+        try await waitUntil("store goes live") { store.sync == .live }
+        store.placeLetter(cell: 0, value: "A", commandId: "older")
+        try await waitUntil("the older letter is on its way") { await first.sentCount == 1 }
+
+        first.finish()
+        try await waitUntil("store goes reconnecting") { store.sync == .reconnecting }
+        store.placeLetter(cell: 0, value: "B", commandId: "newer")
+        try await waitUntil("driver parks on the backoff walk") { clock.sleeps.last == 0 && clock.waiterCount == 1 }
+        clock.resumeNext()
+        try await waitUntil("the next socket opens") { await second.connectCalls == 1 }
+        second.deliver(welcome())
+        try await waitUntil("both are sent") { await second.sentCount >= 2 }
+
+        let sent = await second.sent
+        XCTAssertEqual(
+            sent,
+            [
+                .placeLetter(PlaceLetterMessage(commandId: "older", cell: 0, value: "A")),
+                .placeLetter(PlaceLetterMessage(commandId: "newer", cell: 0, value: "B")),
+            ])
+
+        task.cancel()
+        await task.value
+    }
+
     // MARK: - Heartbeat (PROTOCOL.md §5, §9: every 15 s while live, the policy's number)
 
     func test_heartbeatsEveryFifteenSecondsThroughTheStoreWhileLive_PROTOCOL9() async throws {

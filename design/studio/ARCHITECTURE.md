@@ -5,7 +5,7 @@ status: proposed
 # The Studio: data model, versioning, API and services
 
 Proposed 2026-12-21. Built: the document, saving to the device and the account, publishing, rooms
-and versions, on the web. Not built: import and export (6.4), the account's copy of the maker's
+and versions, and files out of the Studio, on the web. Not built: opening a file (6.4), the account's copy of the maker's
 own words, clue book, layouts and preferences (6.1 to 6.3), renaming or deleting a named version
 in the web app, and a new puzzle from an old version (4.4).
 
@@ -886,30 +886,48 @@ no place for the grid's yet.
 
 ### 6.4 Import and export
 
-Each format is a pair of pure functions in `packages/studio-formats`, run in the browser:
-`read(bytes) -> { document, losses }` and `write(document) -> { bytes, losses }`. A loss is a
-named record (`{ code, where, count }`) shown before the file is written or after it is read. A
-scrambled .puz is refused by name.
+Three packages and no more know a file:
 
-What each format cannot carry, from the specs:
+- **`packages/puzzle-files`** has each format's bytes: a reader and a writer for .puz and for ipuz, and
+  `PuzzleFile`, what a file says in plain terms. The API reads uploads with the same readers, so a stranger's
+  bytes are checked in one place. It knows no document and no solution.
+- **`packages/studio-formats`** is between a `PuzzleFile` and the document: what goes into a file for other
+  people, what is the maker's alone, and the page that is printed.
+- **The browser** has the files themselves. Nothing of one is sent anywhere.
 
-| Feature                                                      | ipuz | .puz              | .jpz         | .xd (v3)           |
-| ------------------------------------------------------------ | ---- | ----------------- | ------------ | ------------------ |
-| Rebus                                                        | yes  | yes, 100 distinct | yes          | yes                |
-| Circles                                                      | yes  | yes               | yes          | yes                |
-| Shade colour                                                 | yes  | no                | yes          | shaded, no colour  |
-| Circles and shading both                                     | yes  | no                | yes          | no, one per puzzle |
-| Bars                                                         | yes  | no                | yes          | no                 |
-| Void squares                                                 | yes  | no                | yes          | yes                |
-| Given letters                                                | yes  | in part           | yes          | no                 |
-| Clue italics and bold                                        | yes  | no                | yes          | yes                |
-| Answer as written, counts                                    | yes  | no                | yes, as text | letters only       |
-| Several clues per answer                                     | no   | no                | no           | no                 |
-| Clue source, theme marks, locks, autofill settings, versions | no   | no                | no           | no                 |
-| Editor, date                                                 | yes  | no                | yes          | yes                |
+**What a file is without is said before there is one.** Only a .puz file is without something a solver would
+see, because the format has no place for it. Nothing of ours is put in a .puz section: what every program
+does with a section it does not know is written down nowhere. An ipuz file has everything a solver sees.
+Most of it has a field of the format's own. The look has not, so it is in `party.crossy:look`, a field named
+in our domain as the specification asks ("Extensions"), and `volatile` says that it goes when the grid
+changes. A program that does not know the field shows the plain puzzle.
 
-PDF is written only: the puzzle, and the puzzle with its solution. No format carries the
-candidates, the sources or the history; the Studio's own JSON export carries the whole document.
+| Feature                             | ipuz      | .puz                    |
+| ----------------------------------- | --------- | ----------------------- |
+| Rebus                               | yes       | yes, 99 different ones  |
+| Circles                             | yes       | yes                     |
+| Shade and its colour                | yes       | no                      |
+| Bars                                | yes       | no, so there is no file |
+| Void squares                        | yes       | as black squares        |
+| Given letters                       | yes       | yes                     |
+| Clue italics and bold               | yes       | no                      |
+| Lengths of answers                  | yes       | in the clue, as printed |
+| Answer as written, explanation      | yes       | no                      |
+| Editor, date                        | yes       | no                      |
+| The look                            | our field | no                      |
+| Private notes, clues no solver sees | no        | no                      |
+
+**What is the maker's alone is not a loss.** Private notes, and clues that are not the one an entry shows, are
+kept out of files for other people on purpose, and the screen says so in other words than a loss. Crossy's own
+file, `.crossy`, has the whole document.
+
+A .puz file is of version 1.3 with Latin-1 text where that holds every word, which every program reads, and
+of version 2.0 with UTF-8 where it does not.
+
+**On paper** the Studio prints the pages a room prints (`apps/web/src/print`), and a page of answers that no
+room can ask for. A PDF is what the browser's print window saves.
+
+.jpz and .xd are not read or written.
 
 ### 6.5 Seams, not built
 
@@ -1266,7 +1284,8 @@ filler, and only there, an entry's place is called a slot.
 | ------------------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `packages/protocol/src/studio` | the document's types and the Studio wire types                                                     | nothing; it is the contract                                   | nothing in the workspace                                                                      |
 | `packages/studio`              | the document's rules: check, derive, commands, changes, merge, upgrade, publish checks and compile | how entries are found, how a merge decides, every past schema | `protocol`, `engine`                                                                          |
-| `packages/studio-formats`      | reading and writing ipuz, .puz, .jpz, .xd                                                          | each format's bytes                                           | `studio`, `protocol`                                                                          |
+| `packages/puzzle-files`        | reading and writing .puz and ipuz, for the API too                                                 | each format's bytes                                           | `engine`, `protocol`                                                                          |
+| `packages/studio-formats`      | the document as a file says one, and as it is printed                                              | what goes in a file for other people                          | `studio`, `clues`, `puzzle-files`, `protocol`                                                 |
 | `packages/fill`                | search: survey, candidates, autofill, fixes, building around theme entries                         | the algorithm, the word index                                 | nothing; the clock and the seed are passed in                                                 |
 | `packages/clues`               | what can be said of a clue without judging it: warnings, how an answer is written, references      | how each warning is found                                     | `studio`, `protocol`, `definitions`                                                           |
 | `packages/definitions`         | what words mean: reading a definition, and the one file that holds them all                        | how the file is cut, packed and served                        | `studio`, `protocol`                                                                          |
@@ -1293,9 +1312,6 @@ module. The rest go in with the code they guard:
   comment: "packages/fill knows no document types and reads no clock.",
   from: { path: "^packages/fill/src", pathNot: "\\.test\\.ts$" },
   to: { pathNot: "^packages/fill/src" } },
-{ name: "studio-formats-reads-the-document-only", severity: "error",
-  from: { path: "^packages/studio-formats/src", pathNot: "\\.test\\.ts$" },
-  to: { pathNot: "^(packages/(studio-formats|studio|protocol)/src|@crossy/(studio|protocol)$)" } },
 { name: "session-never-sees-the-studio", severity: "error",
   comment: "INV-S10: a maker's letters never reach the service that serves solvers.",
   from: { path: "^apps/session/" },

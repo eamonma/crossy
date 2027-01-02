@@ -23,6 +23,7 @@ final class ClientStoreVectorTests: XCTestCase {
         "hand",
         "local-command",
         "pencil",
+        "reconnecting",
         "sequencing",
         "snapshot-reconciliation",
     ]
@@ -41,15 +42,15 @@ final class ClientStoreVectorTests: XCTestCase {
                 + "vectors.skip.json `clusters`, never skip it silently")
     }
 
-    func test_discoversAllThirtyThreeCases_aVectorAdditionUpdatesThisCountDeliberately_INV10() throws {
+    func test_discoversAllFortyTwoCases_aVectorAdditionUpdatesThisCountDeliberately_INV10() throws {
         // Mirrors the web runner's count guard (client-store.vectors.test.ts): 14
-        // Wave 1.1e cases, 6 first-fill-at cases, 8 pencil cases and 5 hand cases, skipped
-        // clusters aside.
+        // Wave 1.1e cases, 6 first-fill-at cases, 8 pencil cases, 5 hand cases and 9
+        // reconnecting cases, skipped clusters aside.
         let skipped = try ClientStoreVectors.skippedClusters()
         let total = try ClientStoreVectors.discover()
             .filter { skipped[$0.cluster] == nil }
             .reduce(0) { $0 + $1.cases.count }
-        XCTAssertEqual(total, 33)
+        XCTAssertEqual(total, 42)
     }
 
     // MARK: - The `then` shape (vectors/README.md "Pencil encoding")
@@ -142,6 +143,10 @@ final class ClientStoreVectorTests: XCTestCase {
 
     func test_pencil_overlayCarriesPencilEchoClearsItAndAStyleChangeFlashes_INV10_D33() throws {
         try execute("pencil")
+    }
+
+    func test_reconnecting_nothingGoesOutBeforeTheWelcomeWhichSendsOldestFirst_INV10() throws {
+        try execute("reconnecting")
     }
 
     func test_sequencing_contiguousSeqGapToResyncStaleDiscarded_INV2() throws {

@@ -3275,6 +3275,270 @@ export const studioControls = {
   },
 } as const;
 
+export const studioFiles = {
+  export: {
+    /**
+     * Export puzzle
+     * Note: Button at the foot of Errors and warnings, and a command. It opens the dialog below.
+     */
+    show: "Export puzzle",
+    /**
+     * Export
+     * Note: In the menu of a puzzle in the list, after Duplicate.
+     */
+    row: "Export",
+    /**
+     * Export {title}
+     * Note: Heading. title is the puzzle's, or Untitled.
+     */
+    title: (args: { title: string }): string => "Export " + args.title,
+    /**
+     * Kind of file
+     * Note: Spoken name of the choices below.
+     */
+    kind: "Kind of file",
+    puz: {
+      /**
+       * .puz file
+       * Note: A choice. The kind of file most crossword apps read.
+       */
+      name: ".puz file",
+      /**
+       * Opens in most crossword apps.
+       * Note: Under .puz file.
+       */
+      says: "Opens in most crossword apps.",
+      /**
+       * Download .puz file
+       * Note: The button, when .puz file is chosen.
+       */
+      go: "Download .puz file",
+    },
+    ipuz: {
+      /**
+       * .ipuz file
+       * Note: A choice. A kind of file that holds all of a puzzle and that fewer apps read.
+       */
+      name: ".ipuz file",
+      /**
+       * Keeps colours, italics and the look.
+       * Note: Under .ipuz file, what sets it apart. The look is how the puzzle is dressed.
+       */
+      says: "Keeps colours, italics and the look.",
+      /**
+       * Download .ipuz file
+       * Note: The button, when .ipuz file is chosen.
+       */
+      go: "Download .ipuz file",
+    },
+    pdf: {
+      /**
+       * PDF or paper
+       * Note: A choice: the puzzle as printed pages.
+       */
+      name: "PDF or paper",
+      /**
+       * With or without the answers.
+       * Note: Under PDF or paper.
+       */
+      says: "With or without the answers.",
+      /**
+       * Preview pages
+       * Note: The button, when PDF or paper is chosen. It shows the pages, and what to print.
+       */
+      go: "Preview pages",
+    },
+    crossy: {
+      /**
+       * Crossy file
+       * Note: A choice. Crossy's own kind of file, for keeping a copy of the whole puzzle.
+       */
+      name: "Crossy file",
+      /**
+       * Everything, your notes included.
+       * Note: Under Crossy file, what sets it apart.
+       */
+      says: "Everything, your notes included.",
+      /**
+       * Download Crossy file
+       * Note: The button, when Crossy file is chosen.
+       */
+      go: "Download Crossy file",
+    },
+    /**
+     * Couldn't make the file. Try again.
+     * Note: In the dialog, when the file could not be made.
+     */
+    failed: "Couldn’t make the file. Try again.",
+  },
+  lost: {
+    /**
+     * A .puz file has no place for:
+     * Note: Over a list of the things below. Shown only when the puzzle has some of them.
+     */
+    title: "A .puz file has no place for:",
+    /**
+     * The puzzle's look
+     * Note: In that list: how the maker dressed the puzzle.
+     */
+    look: "The puzzle’s look",
+    /**
+     * {count, plural, one {The colour of # square} other {The colours of # squares}}
+     * Note: In that list.
+     */
+    shades: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "The colour of " + integer.format(args.count) + " square";
+        default:
+          return "The colours of " + integer.format(args.count) + " squares";
+      }
+    },
+    /**
+     * {count, plural, one {# gap in the grid, now a black square} other {# gaps in the grid, now black squares}}
+     * Note: In that list: squares that are not part of the grid at all.
+     */
+    gaps: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " gap in the grid, now a black square";
+        default:
+          return integer.format(args.count) + " gaps in the grid, now black squares";
+      }
+    },
+    /**
+     * All but the first letter of {count, plural, one {# rebus} other {# rebuses}}
+     * Note: In that list. A .puz file has room for 99 different rebuses.
+     */
+    rebuses: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "All but the first letter of " + integer.format(args.count) + " rebus";
+        default:
+          return "All but the first letter of " + integer.format(args.count) + " rebuses";
+      }
+    },
+    /**
+     * {count, plural, one {The italics or bold in # clue} other {The italics or bold in # clues}}
+     * Note: In that list.
+     */
+    styles: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "The italics or bold in " + integer.format(args.count) + " clue";
+        default:
+          return "The italics or bold in " + integer.format(args.count) + " clues";
+      }
+    },
+    /**
+     * {count, plural, one {The explanation of # answer} other {The explanations of # answers}}
+     * Note: In that list: what the maker wrote to be read after the puzzle is solved.
+     */
+    explanations: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "The explanation of " + integer.format(args.count) + " answer";
+        default:
+          return "The explanations of " + integer.format(args.count) + " answers";
+      }
+    },
+    /**
+     * The editor's name
+     * Note: In that list.
+     */
+    editor: "The editor’s name",
+    /**
+     * The date
+     * Note: In that list.
+     */
+    date: "The date",
+    /**
+     * The publisher's name
+     * Note: In that list.
+     */
+    publisher: "The publisher’s name",
+    /**
+     * A .puz file can't hold bars between squares. Choose .ipuz file.
+     * Note: In place of that list, when entries of the grid end at bars. There is no .puz file to download.
+     */
+    bars: "A .puz file can’t hold bars between squares. Choose .ipuz file.",
+  },
+  yours: {
+    /**
+     * Only you see your private notes and {count, plural, one {# spare clue} other {# spare clues}}, so the file leaves them out.
+     * Note: Under the choice of a file for other people. A spare clue is one the maker wrote and did not use.
+     */
+    both: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "Only you see your private notes and " + integer.format(args.count) + " spare clue, so the file leaves them out.";
+        default:
+          return "Only you see your private notes and " + integer.format(args.count) + " spare clues, so the file leaves them out.";
+      }
+    },
+    /**
+     * Only you see your private notes, so the file leaves them out.
+     * Note: The same, when there are private notes and no spare clues.
+     */
+    notes: "Only you see your private notes, so the file leaves them out.",
+    /**
+     * {count, plural, one {Only you see # spare clue, so the file leaves the clue out.} other {Only you see # spare clues, so the file leaves them out.}}
+     * Note: The same, when there are spare clues and no private notes.
+     */
+    clues: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "Only you see " + integer.format(args.count) + " spare clue, so the file leaves the clue out.";
+        default:
+          return "Only you see " + integer.format(args.count) + " spare clues, so the file leaves them out.";
+      }
+    },
+  },
+  unfinished: {
+    /**
+     * {count, plural, one {The grid has # empty square.} other {The grid has # empty squares.}} Some apps open only finished puzzles.
+     * Note: Under the choice of a .puz or .ipuz file.
+     */
+    squares: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "The grid has " + integer.format(args.count) + " empty square. Some apps open only finished puzzles.";
+        default:
+          return "The grid has " + integer.format(args.count) + " empty squares. Some apps open only finished puzzles.";
+      }
+    },
+    /**
+     * {count, plural, one {# entry has no clue.} other {# entries have no clue.}} Some apps open only finished puzzles.
+     * Note: The same, when every square has a letter.
+     */
+    clues: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " entry has no clue. Some apps open only finished puzzles.";
+        default:
+          return integer.format(args.count) + " entries have no clue. Some apps open only finished puzzles.";
+      }
+    },
+  },
+  print: {
+    /**
+     * Print {title}
+     * Note: Heading over the preview of the pages.
+     */
+    title: (args: { title: string }): string => "Print " + args.title,
+    /**
+     * Print the answers
+     * Note: Switch. When on, a page with the answers comes after the puzzle.
+     */
+    answers: "Print the answers",
+    /**
+     * To keep a PDF, choose Save as PDF in the print window. Pages fit A4 and US Letter.
+     * Note: Quiet line over the Print button, which opens the browser's print window.
+     */
+    paper: "To keep a PDF, choose Save as PDF in the print window. Pages fit A4 and US Letter.",
+  },
+} as const;
+
 export const studioFill = {
   /**
    * Loading the word list…
@@ -7201,6 +7465,6 @@ export const studioWords = {
 } as const;
 
 /** Every studio string, in English. */
-export const Copy = { common, solve, studio, studioClues, studioControls, studioFill, studioGrid, studioLook, studioMotion, studioPublish, studioVersions, studioWords } as const;
+export const Copy = { common, solve, studio, studioClues, studioControls, studioFiles, studioFill, studioGrid, studioLook, studioMotion, studioPublish, studioVersions, studioWords } as const;
 
 export type CopyTable = typeof Copy;

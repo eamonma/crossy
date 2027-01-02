@@ -31,6 +31,7 @@ class ClientStoreVectorTests {
         "hand",
         "local-command",
         "pencil",
+        "reconnecting",
         "sequencing",
         "snapshot-reconciliation",
     )
@@ -50,11 +51,11 @@ class ClientStoreVectorTests {
     }
 
     @Test
-    fun discoversAllThirtyThreeCases_aVectorAdditionUpdatesThisCountDeliberately_INV10() {
+    fun discoversAllFortyTwoCases_aVectorAdditionUpdatesThisCountDeliberately_INV10() {
         // Mirrors the web and iOS count guards: 14 Wave 1.1e cases, 6 first-fill-at cases, 8 pencil
-        // cases (D33) and 5 hand cases (D54), skipped clusters aside.
+        // cases (D33), 5 hand cases (D54) and 9 reconnecting cases, skipped clusters aside.
         val total = ClientStoreVectors.discover().filter { it.cluster !in skipped }.sumOf { it.cases.size }
-        assertEquals(33, total)
+        assertEquals(42, total)
     }
 
     // --- skipped clusters (vectors.skip.json `clusters`; vectors/README.md) ---

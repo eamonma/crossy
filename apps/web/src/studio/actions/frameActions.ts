@@ -26,6 +26,7 @@ export function frameActions({
   rename,
   allPuzzles,
   settings,
+  exporting,
   autofillOptions,
   shortcuts,
 }: {
@@ -37,6 +38,8 @@ export function frameActions({
   allPuzzles: () => void;
   /** Open the box of puzzle settings, of autofill's options, or the list of keys. */
   settings: () => void;
+  /** Open the ways to take the puzzle out of the Studio. */
+  exporting: () => void;
   autofillOptions: () => void;
   shortcuts: () => void;
 }): StudioAction[] {
@@ -102,6 +105,15 @@ export function frameActions({
       keywords: ["size", "columns", "rows", "byline", "notes", "symmetry"],
       enabled: ({ studio }) => studio.read().editable || words.readOnly,
       run: settings,
+    },
+    {
+      id: "puzzle.export",
+      title: Copy.studioFiles.export.show,
+      group: "puzzle",
+      target: "grid",
+      keywords: ["file", "download", "puz", "ipuz", "pdf", "print", "answers"],
+      enabled: () => true,
+      run: exporting,
     },
     {
       id: "autofill.options",
