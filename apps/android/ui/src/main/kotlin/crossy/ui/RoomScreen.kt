@@ -415,28 +415,20 @@ fun RoomScreen(
     // `ongoing`, so a tap on a sealed terminal pill opens nothing.
     var factsOpen by remember(puzzle) { mutableStateOf(false) }
 
-    // Ephemeral reactions (PROTOCOL.md §9; D24): a transient sticker book held HERE beside the
-    // store, never inside it, so a snapshot or resync is provably unable to touch a sticker. The
-    // store fans inbound reactions out on `reactions`; the fan's local echo places its own sticker
-    // (the server never echoes a react). ReactionBook keeps the book a pure transform on an
-    // immutable list, so Compose observes every placement, coalesce, and sweep.
     val reduceMotion = rememberReduceMotion()
     // The board's haptic grammar (DESIGN.md §7): one pure fold per room derives at most one moment per
     // observed (filled, selection) pair; whose hand moved is derived, never plumbed. Fed below from the
     // same composite the grid draws (the iOS observeHaptics observation point).
     val hapticFold = remember(puzzle) { SolveHapticFold() }
-    var stickers by remember(puzzle) { mutableStateOf(emptyList<ReactionSticker>()) }
-    var reactionSentAt by remember(puzzle) { mutableStateOf(emptyList<Double>()) }
 
     // Whether the clue list stands open over the room (the slot's door). The room owns it so a hardware Escape can
     // close it.
     var clueListOpen by remember(puzzle) { mutableStateOf(false) }
     val clueList = rememberClueListMotion()
-    // The reaction fan in the verb row (design/solve/UX.md): the room owns the model so
-    // a hardware Escape and a tap away can close it. Re-dressed when the personal five change.
-    var fan by remember(reactionEmojis) { mutableStateOf(ReactionFanModel(reactionEmojis)) }
     // The held Backspace's repeat (17.6): any other key, the fan opening and the deck leaving stop it.
     val deckRepeat = remember(puzzle) { DeckRepeat() }
+    // The room's reactions, all of it (RoomReactions.kt).
+    val reactions = rememberRoomReactions(store, geometry, reactionEmojis, haptics, receiveReactionHaptics, cursor = { selection }, onOpen = deckRepeat::cancel)
     // The polite TalkBack announcer (U10; twin of iOS announceVote): what is said is posted through the
     // host view, so a screen-reader solver hears the room's motion without focus theft.
     val hostView = LocalView.current
@@ -487,31 +479,6 @@ fun RoomScreen(
         val waitMs = ((next - reactionNow()) * 1000).toLong()
         if (waitMs > 0) delay(waitMs + 20)
         flashes = flashes.sweep(reactionNow())
-    }
-
-    // The pref read live inside the long-lived collect without restarting it (the subscription must
-    // not drop events on a toggle); selection is read live through its own state.
-    val receiveHapticsState = rememberUpdatedState(receiveReactionHaptics)
-    LaunchedEffect(store) {
-        store.reactions.collect { event ->
-            stickers = ReactionBook.place(stickers, event.userId, event.emoji, event.cell, reactionNow())
-            // The receive tap (Wave 7.5; iOS wireReactionSink): an inbound sticker taps softly only
-            // when the pref is on AND it lands on or beside the active word, so a lively room never
-            // buzzes for a reaction across the board (ReactionProximity, the teammate-letter rule).
-            if (receiveHapticsState.value &&
-                ReactionProximity.landsNearActiveWord(event.cell, selection, geometry)
-            ) {
-                haptics.play(SolveHaptic.REACTION_LANDED)
-            }
-        }
-    }
-    // The sweep (the FlashBook pattern): re-armed on every mutation, it sleeps to the soonest end,
-    // then retires everything past it; the layer's own exit fade already played by then.
-    LaunchedEffect(stickers) {
-        val next = ReactionBook.nextExpiry(stickers) ?: return@LaunchedEffect
-        val waitMs = ((next - reactionNow()) * 1000).toLong()
-        if (waitMs > 0) delay(waitMs + 20)
-        stickers = ReactionBook.sweep(stickers, reactionNow())
     }
 
     // The completion moment (apps/ios/DESIGN.md §8; CompletionMoment): the celebration derives from
@@ -797,21 +764,6 @@ fun RoomScreen(
     val aroundWere = remember(puzzle) { HashSet<String>() }
     var removing by remember(puzzle) { mutableStateOf<RosterMember?>(null) }
     stepping.reduceMotion = reduceMotion
-
-    // Fire a reaction at the current cursor cell: the 5/s sliding-window cap decides, an accepted
-    // send echoes locally at once (the server never echoes, §9) and goes to the wire. A capped
-    // attempt sends nothing and echoes nothing.
-    fun fireReaction(emoji: String, cell: Int = selection.cell) {
-        val self = render.selfUserId ?: return
-        val now = reactionNow()
-        if (!ReactionSendCap.allows(reactionSentAt, now)) return
-        reactionSentAt = ReactionSendCap.record(reactionSentAt, now)
-        stickers = ReactionBook.place(stickers, self, emoji, cell, now)
-        store.react(emoji, cell)
-        // A light confirmation under the fan's fire (iOS fireReaction; Wave 7.5): the send is the only
-        // reaction haptic that never gates, it is your own hand.
-        haptics.play(SolveHaptic.REACTION_SENT)
-    }
 
     // The input env is rebuilt per intent so it reads the latest filled set, freeze, and prefs.
     fun env() = InputEnv(navGeom, filled, selection, frozen, navigationPrefs)
@@ -1109,7 +1061,7 @@ fun RoomScreen(
     }
     fun sendFlare() {
         call(FlareTarget.of(selection) { cell, isAcross -> flareClueAt(cell, isAcross) != null })
-        fan = fan.kept(reactionNow())
+        reactions.keep()
     }
     // F3: the hold completes on the frame clock, exactly once.
     LaunchedEffect(flareButton.isHolding) {
@@ -1137,7 +1089,7 @@ fun RoomScreen(
             now = { flareNow() },
             onDown = {
                 flareButton = flareButton.pressed(flareNow())
-                fan = fan.kept(reactionNow())
+                reactions.keep()
             },
             onUp = {
                 val step = flareButton.released(flareNow())
@@ -1158,8 +1110,8 @@ fun RoomScreen(
         null
     }
     // The key leaving (the game over, the seat changed, the fan folded) cancels a hold in flight (F2).
-    LaunchedEffect(callKey == null, fan.isOpen) {
-        if (callKey == null || !fan.isOpen) flareButton = flareButton.cancelled()
+    LaunchedEffect(callKey == null, reactions.isOpen) {
+        if (callKey == null || !reactions.isOpen) flareButton = flareButton.cancelled()
     }
 
     // MARK: Asking about a clue (design/solve/ASKING.md)
@@ -1172,7 +1124,7 @@ fun RoomScreen(
         val clue = askClues.held(cell, selection.isAcross) ?: return
         val menu = AskMenu.of(clue, askPeople, flareButton.isResting(flareNow()), cell) ?: return
         haptics.play(SolveHaptic.SQUARE_HELD)
-        fan = ReactionFanModel(fan.emojis)
+        reactions.close()
         menu.selection?.let { moveAway { _ -> InputEffect(it) } }
         askMenu = menu
     }
@@ -1263,7 +1215,7 @@ fun RoomScreen(
         )
         val context = HardwareKeyContext(
             rebusOpen = rebus != null,
-            fanOpen = fan.isOpen,
+            fanOpen = reactions.isOpen,
             clueListOpen = clueListOpen,
             canRebus = rebusAllowedState.value,
         )
@@ -1274,7 +1226,7 @@ fun RoomScreen(
         if (clueListOpen && action != HardwareKeyAction.CloseClueList) return false
         heldKeys.add(native.keyCode)
         when (action) {
-            HardwareKeyAction.CloseFan -> fan = ReactionFanModel(fan.emojis)
+            HardwareKeyAction.CloseFan -> reactions.close()
             HardwareKeyAction.CloseClueList -> clueListOpen = false
             else -> {
                 deckRepeat.cancel()
@@ -1440,14 +1392,12 @@ fun RoomScreen(
             .focusRequester(roomFocus)
             .focusable()
             // A tap away from the standing fan closes it, and the touch still lands where it fell.
-            .pointerInput(Unit) {
+            .pointerInput(reactions) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     val row = verbRowFrame ?: return@awaitEachGesture
                     val point = Offset(down.position.x / density, down.position.y / density - solveAreaTop)
-                    if (fan.phase == ReactionFanModel.Phase.TAP_OPEN && !row.inflate(SolveLayout.FAN_HOLD_SLACK).contains(point)) {
-                        fan = fan.tapAway()
-                    }
+                    if (!row.inflate(SolveLayout.FAN_HOLD_SLACK).contains(point)) reactions.tapAway()
                 }
             },
     ) {
@@ -1548,12 +1498,10 @@ fun RoomScreen(
                 onStepTick = { haptics.keyTick() },
                 shareCard = shareCard,
                 reactionEmojis = reactionEmojis,
-                onReact = if (render.selfUserId != null) {
-                    { emoji, cell -> fireReaction(emoji, cell ?: selection.cell) }
-                } else null,
+                onReact = if (render.selfUserId != null) reactions::send else null,
                 boardOverlay = {
                     ReactionStickerLayer(
-                        stickers = stickers,
+                        stickers = reactions.stickers,
                         geometry = geometry,
                         camera = null,
                         reduceMotion = reduceMotion,
@@ -1762,7 +1710,7 @@ fun RoomScreen(
                         // off where it is: reactions render at their cell as native emoji. It never hit-tests, so
                         // grid taps pass through untouched.
                         ReactionStickerLayer(
-                            stickers = stickers,
+                            stickers = reactions.stickers,
                             geometry = geometry,
                             camera = place.camera(gridCamera),
                             reduceMotion = reduceMotion,
@@ -1951,12 +1899,9 @@ fun RoomScreen(
                     VerbRow(
                         layout = solveLayout,
                         ground = ground,
-                        fan = fan,
-                        onFan = { next ->
-                            if (next.isOpen && !fan.isOpen) deckRepeat.cancel()
-                            fan = next
-                        },
-                        onFire = { fireReaction(it) },
+                        fan = reactions.fan,
+                        onFan = reactions::turn,
+                        onFire = { reactions.send(it) },
                         // Before the first welcome there is no cursor to aim at.
                         enabled = render.sync != SyncState.CONNECTING,
                         showsVerbKeys = deckState == DeckState.KEYS,
@@ -1972,7 +1917,7 @@ fun RoomScreen(
                 // A check vote: two keys where the letters are, or a small pair in the clue bar.
                 if (!bare) VoteLayer(
                     checkVote, clueBar, solveLayout, ground, avatars,
-                    isBusy = rebus != null || clueListOpen || fan.isOpen || factsOpen || rosterOpen || askMenu != null,
+                    isBusy = rebus != null || clueListOpen || reactions.isOpen || factsOpen || rosterOpen || askMenu != null,
                     isSomebodyPressed = pickedMember != null, reduceMotion = reduceMotion,
                     // Whoever has voted and gone is still somebody who voted.
                     member = { id ->
