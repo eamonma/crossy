@@ -46,6 +46,7 @@ export function OnBoard({
   onHide,
   onSquares,
   onDrawing,
+  onPattern,
 }: {
   scene: Scene;
   k: number;
@@ -58,6 +59,8 @@ export function OnBoard({
   onHide: (hidden: boolean) => void;
   onSquares: () => void;
   onDrawing: (drawn: string) => void;
+  /** Without it nobody is offered a pattern. */
+  onPattern: (() => void) | undefined;
 }) {
   const { look, board } = scene;
   const flat = Looks.flatOf(look, k);
@@ -225,6 +228,11 @@ export function OnBoard({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="min-w-40">
+            {onPattern !== undefined && (
+              <DropdownMenuItem onSelect={onPattern}>
+                {drawingName(Looks.PATTERN)}
+              </DropdownMenuItem>
+            )}
             {Looks.DRAWINGS.map((drawn) => (
               <DropdownMenuItem key={drawn} onSelect={() => onDrawing(drawn)}>
                 {drawingName(drawn)}
@@ -240,7 +248,7 @@ export function OnBoard({
 
 /** Where something that travels has come to, in squares: the last of the places it goes through. */
 function restsAt(thing: LookThing, grid: Scene["board"]["grid"], frame: View) {
-  const { box, marks } = Looks.drawOn(thing.drawn, grid)!.thing.drawing!;
+  const { box, marks } = Looks.drawOn(thing, grid)!.thing.drawing!;
   const last = (track: unknown): number =>
     Array.isArray(track) ? Number(track.at(-1)) : 0;
   const mark = marks.at(-1);

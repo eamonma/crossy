@@ -453,10 +453,11 @@ Layout, selection, zoom and open panels are never in the document (section 6).
 ### 3.8 The look
 
 A maker can dress a puzzle: how its board looks while people solve it, what it becomes once they have, and the boards
-between (PROTOCOL.md section 12, "A strip of boards"). The document holds what the maker chose, and never shapes:
+between (PROTOCOL.md section 12, "A strip of boards"). The document holds what the maker chose, and never a drawing of the
+whole grid:
 
-- **Things** are what there is to see, the lowest first: one of Crossy's drawings by its name, or squares colored by
-  hand. A drawing is made from the grid each time it is drawn, so it follows a grid that changes.
+- **Things** are what there is to see, the lowest first: one of Crossy's drawings by its name, squares colored by
+  hand, or a pattern. A drawing is made from the grid each time it is drawn, so it follows a grid that changes.
 - **Boards**, two to six. People solve on the first and the puzzle ends on the last. A board says only what is different
   on it, one key for each: `river/colors`, `paint/open/3/4`, `board/dark`. A change holds until a later board changes the
   same key. So two devices that color two squares, or change two things about one drawing, merge.
@@ -464,6 +465,26 @@ between (PROTOCOL.md section 12, "A strip of boards"). The document holds what t
   way. It is written out whole at publishing, so a change of taste never changes a puzzle that is out.
 - **A ready-made look** is the same things, marked as having come with it. Each can be changed, and picking another look
   takes them off and leaves what the maker put on.
+
+**Patterns.** A pattern is a few marks on one square, 12 by 12, that come again on every black square, or on every open
+one. It is kept as those marks (`LookPattern`), and `packages/boards/src/looks/pattern.ts` lays them on the grid. The
+squares are windows on one paper, so nothing breaks where two black squares meet. Marks can also follow the sides, the
+corners and the edge of a group, and a square that stands alone can have marks of its own.
+
+- **Parts.** A maker has one word for a part, such as the bars of a fence. Each color belongs to one part, by number in
+  `{thing}/colors`, so a part can be recolored or taken off and the rest stays the same. By hand a maker starts with dots, for
+  an account with the feature `suggest-looks`, and can name, recolor and take off parts.
+- **Change.** A mark can turn, move, grow or take another color, or arrive later. `{thing}/state` says how far the change has
+  gone on each board, as it does for the river.
+- **Night.** The night colors are worked out from the day colors when one is chosen, and both are kept
+  (`patternNight.ts`). A black square is darker than an open one by night, or has a strong color of its own. Small
+  marks run together on a small phone, so a square is also judged in patches, a quarter of its side each, and gray
+  marks go darker until enough patches differ from an open square.
+- **Under the letters.** A pattern on the open squares is drawn pale by day, and close to the square by night, whatever
+  colors the maker chose (`patternOpen.ts`). A letter can keep its 4.5 to 1 and still be slow to read when dark marks as
+  wide as its strokes cross it.
+- **A shape from a newer version** is kept and not drawn. A puzzle is published as the shapes that rooms already
+  play, so a pattern needs nothing new of a room.
 
 **Squares.** A colored square is known by its row and column and by whether it was open or black. A square that is made
 the other, put outside the grid or cut off by a smaller one takes its color with it, and its place among the letters

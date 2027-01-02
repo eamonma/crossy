@@ -209,8 +209,18 @@
     <string name="settings_account_delete">Delete account…</string>
     <!-- Title of the confirmation dialog. -->
     <string name="settings_account_delete_confirm_title">Delete your account?</string>
-    <!-- Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator. A crew is a group that solves together. The Studio is where a person makes their own crosswords, and Slop makes one from words a person types. It says what the privacy page says under Deleting your account. -->
-    <string name="settings_account_delete_confirm_body">You can\'t undo this. Crossy deletes your name, your photo, your Studio puzzles and the words you gave Slop, and you leave every game and crew. Each game you host passes to the solver who joined first, or ends if no solver is left. Letters you entered and puzzles you published stay, without your name.</string>
+    <!-- The first part of the confirmation dialog's body, always there. The body is whole sentences one after another, and vectors/settings/deleteAccount.json says which parts an account is shown. Together they say what the privacy page says under Deleting your account. -->
+    <string name="settings_account_delete_confirm_identity">You can\'t undo this. Crossy deletes your name and your photo.</string>
+    <!-- Part of the body, for somebody who has the Studio, where a person makes their own crosswords. -->
+    <string name="settings_account_delete_confirm_studio">Your Studio puzzles are deleted, but those you published stay, without your name.</string>
+    <!-- Part of the body, for somebody who has Slop, which makes a crossword from words a person types. -->
+    <string name="settings_account_delete_confirm_slop">The words you gave Slop are deleted.</string>
+    <!-- Part of the body, always there. A solver is a player who fills in the grid, as opposed to a spectator. Puzzles that can be played are those the person added from a file, published or had made, which somebody may be in the middle of. One that is still being written cannot be played. -->
+    <string name="settings_account_delete_confirm_games">You leave every game. Each game you host passes to the solver who joined first, or ends if no solver is left. Letters you entered and puzzles that can be played stay, without your name.</string>
+    <!-- Part of the body, for somebody who has crews. It comes after the part about games. A crew is a group that solves together. -->
+    <string name="settings_account_delete_confirm_crews">You also leave every crew. A crew ends when nobody is left.</string>
+    <!-- The last part of the body, always there. It names nothing, so that somebody who has puzzles or words in a part of Crossy that is turned off for them is told of those as well. -->
+    <string name="settings_account_delete_confirm_rest">Anything else you made or wrote in Crossy is deleted too.</string>
     <!-- Destructive button in the confirmation dialog. -->
     <string name="settings_account_delete_confirm_action">Delete account</string>
     <!-- Button that closes the confirmation dialog without deleting. -->

@@ -18,7 +18,7 @@
         <item quantity="one">Checked once</item>
         <item quantity="other">Checked %1$,d times</item>
     </plurals>
-    <!-- Beside Check puzzle when the room has other people in it, telling the person to press and hold. -->
+    <!-- Beside Check puzzle when the room has other people in it, telling the person to press and hold. Not read by a screen reader. -->
     <string name="check_hold_cue">Hold</string>
     <!-- What activating Check puzzle does for a screen reader, which proposes at once with no hold. TalkBack says it after "Double tap to". -->
     <string name="check_propose">Propose a check</string>

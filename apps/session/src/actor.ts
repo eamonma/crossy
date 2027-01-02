@@ -63,6 +63,7 @@ import {
   checkVoteClosedToWire,
   checkVoteOpenedToWire,
   checkVoteToWire,
+  isFullButWrong,
   puzzleCheckedToWire,
   storedCells,
   toEngineCommand,
@@ -1258,7 +1259,9 @@ export class GameActor {
           this.pending.push(event);
           if (event.hand !== undefined)
             this.handSeqs.set(event.cell, event.seq);
-          this.broadcast(cellSetToWire(event, firstFillDelta));
+          this.broadcast(
+            cellSetToWire(event, firstFillDelta, isFullButWrong(this.state)),
+          );
           break;
         case "puzzleChecked":
           // user_id is the proposer whose vote passed (DESIGN.md §9); the vote path always sets `by`.
