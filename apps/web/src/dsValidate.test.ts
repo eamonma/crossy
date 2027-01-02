@@ -15,6 +15,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
+import type { Finding } from "../scripts/ds-findings";
+import { readSystem } from "../scripts/ds-system";
 import { generate } from "../scripts/ds-theme";
 import {
   applyBaseline,
@@ -22,12 +24,10 @@ import {
   dedupe,
   gitBase,
   loadMetas,
-  readSystem,
   run,
   validateSource,
   type Base,
   type Baseline,
-  type Finding,
   type LintInfo,
   type LintReport,
   type MetaEntry,
