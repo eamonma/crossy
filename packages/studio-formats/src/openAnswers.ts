@@ -18,6 +18,7 @@ import {
   LIMITS,
 } from "@crossy/studio";
 import type { EntryView } from "@crossy/studio";
+import { missedWithout } from "./kept";
 import type { Tell } from "./openLosses";
 
 /** A clue of an entry with an empty square. The Studio keeps a clue by its answer's letters, so this one has no
@@ -63,8 +64,8 @@ export function readAnswers(
             .filter(Boolean)
             .join(" "),
         });
-      if (one.explanation !== undefined || one.kept !== undefined)
-        tell("others");
+      if (one.explanation !== undefined) tell("others");
+      tellOfKept(one, tell);
       return;
     }
     const before = answers[letters];
@@ -72,7 +73,8 @@ export function readAnswers(
       clues: [],
       ...aboutAnswer(one, letters),
     };
-    if (clue !== null && !hasClue(record, clue)) {
+    if (clue === null) tellOfKept(one, tell);
+    else if (!hasClue(record, clue)) {
       // An answer that is in the grid twice has one clue in the Studio. The other waits beside it.
       if (record.clues.length > 0) tell("repeats");
       record.clues = [...record.clues, clue];
@@ -89,6 +91,10 @@ export function readAnswers(
   });
   return { answers, homeless, kept };
 }
+
+/** With no clue to go with, there is nothing to keep these by. */
+const tellOfKept = ({ kept = {} }: FileEntry, tell: Tell): void =>
+  Object.keys(kept).forEach((field) => tell(missedWithout(field)));
 
 const hasClue = ({ clues }: AnswerRecord, { parts }: Clue): boolean =>
   clues.some((one) => JSON.stringify(one.parts) === JSON.stringify(parts));

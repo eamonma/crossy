@@ -8,8 +8,7 @@ import type { PuzzleView } from "@crossy/studio";
 import { writeCrossyFile } from "./crossyFile";
 import { fileOf } from "./toFile";
 
-export const FILE_KINDS = ["puz", "ipuz", "crossy"] as const;
-export type FileKind = (typeof FILE_KINDS)[number];
+export type FileKind = "puz" | "ipuz" | "crossy";
 
 /** What a maker is told before they choose. */
 export interface ExportNews {

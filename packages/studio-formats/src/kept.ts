@@ -25,15 +25,15 @@ import { fingerprint, isShallow, lettersOf, LIMITS } from "@crossy/studio";
 import { nameOfSquare } from "./squares";
 
 /** Fields of the format's own that are true only as long as others are. The rest stay, whatever is edited. */
-const GOES_WITH: Readonly<Record<string, string>> = {
-  checksum: "solution",
-  charset: "solution",
-  saved: "dimensions,puzzle,solution",
-  zones: "dimensions,puzzle",
-  origin: "*",
-  uniqueid: "*",
-  url: "*",
-};
+const GOES_WITH: ReadonlyMap<string, string> = new Map([
+  ["checksum", "solution"],
+  ["charset", "solution"],
+  ["saved", "dimensions,puzzle,solution"],
+  ["zones", "dimensions,puzzle"],
+  ["origin", "*"],
+  ["uniqueid", "*"],
+  ["url", "*"],
+]);
 /** The same of a clue's: where else the clue goes in the grid, by number. */
 const CLUE_GOES_WITH_GRID = new Set([
   "numbers",
@@ -54,13 +54,16 @@ export type NotKept =
   | "difficulty"
   | "afterword"
   | "others";
-const MISSED: Readonly<Record<string, NotKept>> = {
-  zones: "areas",
-  difficulty: "difficulty",
-  explanation: "afterword",
-  image: "pictures",
-  audio: "sounds",
-};
+const MISSED: ReadonlyMap<string, NotKept> = new Map([
+  ["zones", "areas"],
+  ["difficulty", "difficulty"],
+  ["explanation", "afterword"],
+  ["image", "pictures"],
+  ["audio", "sounds"],
+]);
+/** What somebody misses without this field of a file. */
+export const missedWithout = (field: string): NotKept =>
+  MISSED.get(field) ?? "others";
 
 /** One level for each thing that holds a part, from the document down to the part. */
 const DEPTH = LIMITS.keptDepth - 4;
@@ -68,17 +71,21 @@ const DEPTH = LIMITS.keptDepth - 4;
 const ROOM = LIMITS.kept * 0.9;
 const AROUND = 100;
 
-/** The parts that there is room for, the small things first come. Each that there is none for is told. */
+/** Takes parts in turn for as long as there is room, and tells each that there is none for. */
 export class Keeper {
   private room = ROOM;
   constructor(private readonly tell: (what: NotKept) => void) {}
 
-  takes(name: string, value: unknown, missed: NotKept = "others"): boolean {
+  takes(
+    name: string,
+    value: unknown,
+    missed: NotKept = missedWithout(name),
+  ): boolean {
     const size = isShallow(value, DEPTH)
       ? JSON.stringify(value).length + name.length + AROUND
       : Infinity;
     if (size > this.room) {
-      this.tell(MISSED[name] ?? missed);
+      this.tell(missed);
       return false;
     }
     this.room -= size;
@@ -209,7 +216,7 @@ export function withKept(
   );
   const { publisher, ...own } = Object.fromEntries(
     Object.entries(fields).filter(([name]) =>
-      stillHolds(GOES_WITH[name] ?? "", changed),
+      stillHolds(GOES_WITH.get(name) ?? "", changed),
     ),
   );
   const isSameGrid = !changed.has("dimensions") && !changed.has("puzzle");

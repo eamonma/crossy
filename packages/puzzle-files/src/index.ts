@@ -22,7 +22,7 @@ export { readCopyright, readName, readNote, wordsOf } from "./prose";
 export type { Words } from "./prose";
 export { readIpuz } from "./readIpuz";
 export { readPuz } from "./readPuz";
-export { isExtension, LOOK_FIELD } from "./ipuzFormat";
+export { LOOK_FIELD } from "./ipuzFormat";
 export { ipuzFields, writeIpuz } from "./writeIpuz";
 export { fitsPuz, lostInPuz, PUZ_LOSSES, writePuz } from "./writePuz";
 export type { PuzLoss, PuzLosses } from "./writePuz";

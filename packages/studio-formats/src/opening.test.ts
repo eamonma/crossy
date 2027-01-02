@@ -259,6 +259,28 @@ describe("what another program wrote", () => {
     ]);
   });
 
+  it("a field may have any name, one that every object has among them", () => {
+    const names = { constructor: "a", toString: ["b"], hasOwnProperty: {} };
+    const { document } = openIpuz({ ...RICH, ...names });
+    expect(written(document)).toMatchObject({
+      constructor: "a",
+      toString: ["b"],
+    });
+    const big = openIpuz({ ...RICH, constructor: "x".repeat(300_000) });
+    expect([...big.lost]).toEqual([["others", 1]]);
+  });
+
+  it("a clue that is a picture and no words has nothing to hold the picture, and that is told", () => {
+    const { lost } = openIpuz({
+      ...RICH,
+      clues: {
+        Across: [{ number: 1, image: "a.png" }],
+        Down: [[1, "Two"]],
+      },
+    });
+    expect([...lost]).toEqual([["pictures", 1]]);
+  });
+
   it("however deep a part goes, it is not followed", () => {
     const deep = `${"[".repeat(1_000)}${"]".repeat(1_000)}`;
     const text = JSON.stringify({ ...RICH, difficulty: "DEEP" }).replace(
