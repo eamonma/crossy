@@ -175,7 +175,6 @@ private fun TurnedKeys(
 private fun Result(act: CheckVoteAct, isOpen: Boolean, bar: ClueBarState, layout: SolveLayout, ground: GridGround, modifier: Modifier) {
     var said by remember { mutableStateOf<VoteCameTo?>(null) }
     var actsBefore by remember { mutableIntStateOf(0) }
-    var isRead by remember { mutableStateOf(false) }
     fun clear() {
         said = null
         bar.sayResult(false)
@@ -188,13 +187,10 @@ private fun Result(act: CheckVoteAct, isOpen: Boolean, bar: ClueBarState, layout
             return@LaunchedEffect
         }
         said = next
-        isRead = false
         actsBefore = bar.acts
         bar.sayResult(true)
-        delay(LEAST_MS)
-        isRead = true
     }
-    LaunchedEffect(bar.acts, isRead, said) { if (said?.isPassing == false && isRead && bar.acts != actsBefore) clear() }
+    LaunchedEffect(bar.acts, said) { if (said?.isPassing == false && bar.acts != actsBefore) clear() }
     LaunchedEffect(isOpen) { if (isOpen) clear() }
     DisposableEffect(bar) { onDispose { bar.sayResult(false) } }
     AnimatedContent(said.takeUnless { bar.hasMessage }, modifier, transitionSpec = placeTurn(), contentAlignment = Alignment.CenterStart, contentKey = { it?.text }, label = "") { one ->
@@ -212,6 +208,3 @@ private fun Result(act: CheckVoteAct, isOpen: Boolean, bar: ClueBarState, layout
         }
     }
 }
-
-/** Long enough to be read by somebody who was looking. */
-private const val LEAST_MS = 1_600L

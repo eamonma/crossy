@@ -259,10 +259,9 @@ class AskRoomTests {
     }
 
     @Test
-    fun aKeyAfterFiveSecondsMakesTheLineSmall_andTheKeyTypes_andPressingTheSmallOneMovesNoCursor_A25() {
+    fun aKeyMakesTheLineSmall_andTheKeyTypes_andPressingTheSmallOneMovesNoCursor_A25_A27() {
         open()
         receive()
-        step(5_500)
         node("Leon Fischer asked you about 2 Down").assertExists()
         key("Q").performClick()
         step(300)
@@ -284,7 +283,6 @@ class AskRoomTests {
     fun theSmallLineStandsOnTheClueBar_aFingerWide_clearOfTheCluesWords_A25() {
         open()
         receive()
-        step(5_500)
         key("Q").performClick()
         step(300)
         val tile = small().getBoundsInRoot()

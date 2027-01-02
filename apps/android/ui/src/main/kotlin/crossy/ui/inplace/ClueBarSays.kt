@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -70,6 +71,7 @@ import crossy.ui.asks.AskWords
 import crossy.ui.asks.label
 import crossy.ui.copy.Copy
 import crossy.ui.crews.CrewColors
+import crossy.ui.fixedLine
 import crossy.ui.fixedSp
 import crossy.ui.toColor
 import kotlin.math.abs
@@ -157,29 +159,36 @@ internal class ClueBarState {
 
 /** What the clue is set in, and its number, at the slot's own sizes. */
 @Composable
-internal fun clueType(type: SlotTypeScale): TextStyle = TextStyle(fontSize = fixedSp(type.clue), lineHeight = fixedSp(type.clueLine), fontWeight = FontWeight.Medium)
+internal fun clueType(type: SlotTypeScale): TextStyle = TextStyle(fontSize = fixedSp(type.clue), lineHeight = fixedLine(type.clue, type.clueLine), fontWeight = FontWeight.Medium)
 
 @Composable
-internal fun tagType(type: SlotTypeScale): TextStyle = TextStyle(fontSize = fixedSp(type.tag), lineHeight = fixedSp(type.tag * 1.25f), fontWeight = FontWeight.SemiBold)
+internal fun tagType(type: SlotTypeScale): TextStyle = TextStyle(fontSize = fixedSp(type.tag), lineHeight = fixedLine(type.tag, type.tag * 1.25f), fontWeight = FontWeight.SemiBold)
 
-/** Over the clue slot, in its frame. [end]: what else stands at the bar's end. */
+/** Over the clue slot, in its frame. [end]: what else stands at the bar's end. [isAside]: somebody's line stands where this
+ *  does, and whoever cannot see Undo has no time to press it. [onGoOn]: the words were pressed, for the clue under them. */
 @Composable
 internal fun ClueBarSays(
-    places: Places, gameId: String, bar: ClueBarState, type: SlotTypeScale, ground: GridGround, avatars: RosterAvatars, end: Dp, onAsk: (RosterMember, RoomCalled) -> Unit,
-    modifier: Modifier = Modifier,
+    places: Places, gameId: String, bar: ClueBarState, type: SlotTypeScale, ground: GridGround, avatars: RosterAvatars, end: Dp, isAside: Boolean,
+    onAsk: (RosterMember, RoomCalled) -> Unit, onGoOn: () -> Unit, modifier: Modifier = Modifier,
 ) {
     val now = places.heading(gameId)
     LaunchedEffect(now?.second?.id) { bar.stand(now?.second) }
     DisposableEffect(bar) { onDispose { bar.stand(null) } }
+    now?.let { (place, said) ->
+        DisposableEffect(place, said.id, isAside) {
+            places.hold(place, isAside, Places.Hold.ASIDE)
+            onDispose { places.hold(place, false, Places.Hold.ASIDE) }
+        }
+    }
     AnimatedContent(
-        now to (now != null && bar.isSmall(now.second)), modifier, transitionSpec = placeTurn(), contentAlignment = Alignment.CenterEnd,
+        now to (now != null && bar.isSmall(now.second)), if (isAside) modifier.alpha(0f).clearAndSetSemantics {} else modifier, transitionSpec = placeTurn(), contentAlignment = Alignment.CenterEnd,
         contentKey = { (one, isSmall) -> one?.let { "${it.second.id} $isSmall" } }, label = "",
     ) { (one, isSmall) ->
         val (place, said) = one ?: return@AnimatedContent Box(Modifier)
         if (isSmall) {
             Box(Modifier.fillMaxSize().padding(end = 5.dp + end, top = 5.dp, bottom = 5.dp), contentAlignment = Alignment.CenterEnd) { Tile(places, place, said, bar, type, ground) }
         } else {
-            Words(places, place, said, bar, type, ground, avatars, onAsk)
+            Words(places, place, said, bar, type, ground, avatars, onAsk, onGoOn)
         }
     }
 }
@@ -187,9 +196,10 @@ internal fun ClueBarSays(
 @Composable
 private fun Words(
     places: Places, place: Place, said: PlaceMessage, bar: ClueBarState, type: SlotTypeScale, ground: GridGround, avatars: RosterAvatars, onAsk: (RosterMember, RoomCalled) -> Unit,
+    onGoOn: () -> Unit,
 ) {
     val density = LocalDensity.current.density
-    HeldMessage(places, place, said, Modifier.fillMaxSize(), onMoved = { bar.take(said, it / density) }) {
+    HeldMessage(places, place, said, Modifier.fillMaxSize(), onMoved = { bar.take(said, it / density) }, onPress = onGoOn) {
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             val pad = ClueSlotType.HORIZONTAL_PADDING.dp
             Box(Modifier.weight(1f).fillMaxHeight().padding(start = pad, end = if (said.hasButton || said.called != null) 0.dp else pad), contentAlignment = Alignment.CenterStart) {

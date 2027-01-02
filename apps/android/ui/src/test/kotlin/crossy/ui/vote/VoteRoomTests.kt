@@ -309,11 +309,11 @@ class VoteRoomTests {
         text(Copy.check.vote.checking).assertExists()
         step(2_000)
         text(Copy.check.vote.toFix(count = 2)).assertExists()
-        // Long enough to be read by somebody who was looking, though the next key comes at once.
+        step(6_000)
+        text(Copy.check.vote.toFix(count = 2)).assertExists("it stands for whoever looked away")
+        // The clue comes first (design/solve/ASKING.md A27).
         letter("Q").performClick()
-        step(200)
-        text(Copy.check.vote.toFix(count = 2)).assertExists()
-        step(1_600)
+        step(600)
         text(Copy.check.vote.toFix(count = 2)).assertDoesNotExist()
 
         val lost = open()
