@@ -65,7 +65,9 @@ internal fun CluesStep(
                 val words = Copy.studioClues.entry
                 Text(entry?.let { words.notFilled(it.name) } ?: words.none, Modifier.padding(vertical = 14.dp), color = paint.quiet, fontSize = 15.sp)
             } else {
-                ClueField(entry, state.clues?.field, paint, isWriting, onWrite, onNext, onPress)
+                ClueField(entry.name, entry.letters.orEmpty(), state.clues?.field, paint, isWriting, onWrite, onNext, { onPress(DeskPress.leaveClue()) }) {
+                    onPress(DeskPress.writeClue(it))
+                }
                 state.clues?.warnings?.getOrNull(state.place?.entry ?: -1)?.firstOrNull()?.let { ClueWarning(it, paint, onPress) }
             }
         }
@@ -91,17 +93,20 @@ private fun ClueHead(entry: DeskPuzzle.Entry?, count: Int, at: Int?, paint: Stud
 
 /** What is typed goes to the desk at every letter. The keyboard's Next is the next entry with no clue. */
 @Composable
-private fun ClueField(
-    entry: DeskPuzzle.Entry,
+internal fun ClueField(
+    /** The entry's name and its letters: a field for each, with nothing of the last one in it. */
+    entry: String,
+    letters: String,
     field: DeskClues.Field?,
     paint: StudioPaint,
     isWriting: Boolean,
     onWrite: (Boolean) -> Unit,
     onNext: () -> Unit,
-    onPress: (DeskPress) -> Unit,
+    onLeave: () -> Unit,
+    onText: (String) -> Unit,
 ) {
     val asDesk = field?.text.orEmpty()
-    val words = remember(entry.name, entry.letters) { FieldText(asDesk) }
+    val words = remember(entry, letters) { FieldText(asDesk) }
     var shown by remember(words) { mutableStateOf(TextFieldValue(asDesk, TextRange(asDesk.length))) }
     LaunchedEffect(words, asDesk) {
         if (words.heard(asDesk)) shown = TextFieldValue(asDesk, TextRange((field?.caret ?: asDesk.length).coerceIn(0, asDesk.length)))
@@ -118,7 +123,7 @@ private fun ClueField(
             shown = now.copy(text = text)
             if (text != words.text) {
                 words.typed(text)
-                onPress(DeskPress.writeClue(text))
+                onText(text)
             }
         },
         Modifier.fillMaxWidth().focusRequester(focus)
@@ -129,10 +134,10 @@ private fun ClueField(
                 } else if (hasKeyboard) {
                     hasKeyboard = false
                     onWrite(false)
-                    onPress(DeskPress.leaveClue())
+                    onLeave()
                 }
             }
-            .semantics { contentDescription = Copy.studioClues.field.label(entry.letters.orEmpty()) },
+            .semantics { contentDescription = Copy.studioClues.field.label(letters) },
         placeholder = { Text(Copy.studioClues.field.placeholder, color = paint.quiet) },
         maxLines = 3,
         keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
