@@ -14,8 +14,8 @@ interface PuzzleEditor {
     /** A document with another device's changes in it is the puzzle now. The undo steps end here. */
     fun took(document: StudioDocument)
 
-    /** The undo steps for the document last given to `OpenPuzzle.changed`. */
-    val steps: String
+    /** The undo steps for the document last given to `OpenPuzzle.changed`. Null: not known yet, and the saved ones stay. */
+    val steps: String?
 }
 
 sealed interface SaveState {
@@ -133,7 +133,7 @@ class OpenPuzzle internal constructor(stored: StoredPuzzle, document: StudioDocu
     private fun offer(withSteps: Boolean) {
         if (turn > saved) say(SaveState.Saving)
         val steps = if (withSteps) editor?.steps ?: "".takeIf { hasNoSteps } else null
-        writer.offer(PuzzleWriter.Copy(turn, document, withSteps, steps))
+        writer.offer(PuzzleWriter.Copy(turn, document, withSteps && areStepsKnown, steps))
     }
 
     private fun start(withSteps: Boolean): Job {
@@ -168,7 +168,8 @@ class OpenPuzzle internal constructor(stored: StoredPuzzle, document: StudioDocu
         isPutBy = false
     }
 
-    private val isAllWritten: Boolean get() = turn <= saved && turn <= savedSteps
+    private val areStepsKnown: Boolean get() = editor.let { it == null || it.steps != null }
+    private val isAllWritten: Boolean get() = turn <= saved && (turn <= savedSteps || !areStepsKnown)
 
     /** Everything on the phone, with the undo steps. False: it could not be. */
     private suspend fun flush(): Boolean {

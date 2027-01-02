@@ -114,6 +114,28 @@ class OpenPuzzleTests {
         assertEquals("more", steps())
     }
 
+    /** They come after the document, and a letter typed is not kept waiting for them. */
+    @Test
+    fun undoStepsThatAreNotKnownYetAreSavedOnceTheyAre() = inWorld {
+        val phone = phone(nobody)
+        val id = phone.create("...")
+        val page = phone.page(id)
+        val editor = TestEditor(page)
+        fun steps() = phone.database.open(id)?.history
+        page.run(letter(0, "C"))
+        page.save()
+        assertEquals("steps", steps())
+        editor.steps = null
+        page.run(letter(1, "A"))
+        page.save()
+        assertEquals(SaveState.Saved, page.saving)
+        assertEquals("CA.", phone.database.open(id)?.row)
+        assertEquals("steps", steps())
+        editor.steps = "late"
+        phone.puzzles.leaving()
+        assertEquals("late", steps())
+    }
+
     /** The first moments of a screen, before it says who edits. */
     @Test
     fun savesWithoutUndoStepsWhenNobodyHasAny() = inWorld {
