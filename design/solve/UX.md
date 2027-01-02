@@ -437,10 +437,18 @@ whether a keyboard is attached.
 On an iPad with iPadOS 27 the Apple Pencil writes on the board in both layouts (`CrossyUI/Pen/`, over
 `CrossyPen`). Before iPadOS 27, on an iPhone and in a narrow window it does what a finger does.
 
-- **A finger never writes, and the pen never moves the board.** Once the pen has written, a hand may
-  rest on the board, and the board's own gestures are off. A fingertip puts the pen away: it chooses
-  its square and the letters come back. Where the board is stepped back from, a line brings it back and
-  writes nothing.
+- **A finger never writes, and the pen never moves the board.** Each has its own gestures there
+  (`PenSurface`), and there is no state in which the pen is out. Whatever stands in front of the board, a
+  button, a menu, a popover or a sheet, takes the Pencil as it takes a finger.
+- **While the tip is on the glass, a finger starts nothing on the board.** As soon as it is up, a finger does
+  all it does. Buttons are never affected.
+- **What a palm did is taken back.** iPadOS cancels a palm's touch, but only after it has moved something. A
+  pan or a pinch that is cancelled, or is under way as the Pencil lands, puts the camera back where it began
+  (`CameraGrip`). Where the pen writes a pinch waits until it has changed by 0.12, which is 24 points
+  between two fingers 200 apart.
+- **A press of the pen is told from a line as it lifts** (`PenPress`): 80 ms or less and 12 points or less, and
+  no letter under way in that square. The ink is there from the first point either way. Where the board is
+  stepped back from, a line brings it back and writes nothing.
 - **A letter is its writer's alone until it has been read.** Its lines stand in the square over
   whatever is there, and nothing is sent. It is finished when the pen has been up 0.42 s or is writing
   in another square. Then it goes as a key's letter does, with its hand, and the cursor stays with the
