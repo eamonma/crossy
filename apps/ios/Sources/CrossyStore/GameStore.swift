@@ -257,7 +257,7 @@ public final class GameStore {
     /// Inbound reactions hand off to the view layer through this, the onConflictFlash
     /// pattern: the store holds NOTHING for a reaction (never stored, never sequenced,
     /// never in a snapshot; PROTOCOL.md §9, D24), so decay and render belong wholly to
-    /// the sticker layer. Set by the composition root.
+    /// the sticker layer. One listener (CrossyUI's RoomReactions).
     @ObservationIgnored public var onReaction: (@MainActor (ReactionMessage) -> Void)?
 
     /// Inbound flares hand off here, the onReaction pattern: the store holds nothing for a
