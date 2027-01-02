@@ -1,5 +1,6 @@
 // Who wrote the definitions and under what license. The two CC BY licenses ask for this wherever
 // their text is shown: a short line under a definition, and the full credits here.
+import { SectionHead } from "../parts/Head";
 import { Copy } from "@crossy/copy/studio";
 import { DEFINITION_FILES } from "@crossy/definitions";
 import type { DefinitionSourceId } from "@crossy/definitions";
@@ -82,9 +83,9 @@ export function DefinitionSources() {
         const credit = CREDITS[id];
         return (
           <div key={id}>
-            <h3 className="m-0 text-ui font-semibold">
+            <SectionHead>
               <Out href={credit.site}>{credit.name}</Out>
-            </h3>
+            </SectionHead>
             <p className="m-0 mt-1">{credit.about}</p>
             <p className="m-0 mt-1 text-text-muted">
               <Out href={credit.licenseUrl}>

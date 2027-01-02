@@ -9,16 +9,15 @@ import {
   ChevronRightIcon,
   Cross2Icon,
 } from "@radix-ui/react-icons";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ListRow, ListRowText } from "@/components/ui/list-row";
+import { SegmentedOption, SegmentedTrack } from "@/components/ui/segmented";
 import { Switch } from "@/components/ui/switch";
 import { DefinitionStrip } from "../definitions/DefinitionStrip";
-import { Keycap } from "../../reactions/Keycap";
 import { isMacPlatform } from "../../shortcuts/chords";
 import { joinList } from "../../ui/listJoin";
-import { CapsLabel, cx } from "../../ui/primitives";
 import {
   canBeFinal,
   hasText,
@@ -29,12 +28,10 @@ import {
   recordOf,
   runsOf,
   seeClue,
-  wordLengths,
   writtenForm,
 } from "@crossy/clues";
 import type {
   AnswerRecord,
-  Clue,
   EntryView,
   Letters,
   WrittenForm,
@@ -50,8 +47,8 @@ import { useNaming } from "./naming";
 import { SavedClueRow } from "./SavedClues";
 import { useClueDesk } from "./useClueDesk";
 import { Warnings } from "./Warnings";
+import { PanelHead, SectionHead } from "../parts/Head";
 import "./clues.css";
-import { Figures } from "../Figures";
 
 const text = Copy.studioClues;
 const mac = (): boolean =>
@@ -64,15 +61,18 @@ const keepField = (event: MouseEvent): void => {
     event.preventDefault();
 };
 
-/** A key beside the button it presses, on a device with a keyboard. */
+/** The keys that press a button, in the button, on a device with a keyboard. */
 function Keys({ alt = false, name }: { alt?: boolean; name: string }) {
   const onMac = mac();
-  const first = alt ? (onMac ? "⌥" : "Alt") : onMac ? "⌘" : "Ctrl";
+  const first = alt ? (onMac ? "⌥" : "Alt+") : onMac ? "⌘" : "Ctrl+";
   return (
-    <span aria-hidden className="sc-keys">
-      <Keycap>{first}</Keycap>
-      <Keycap>{name}</Keycap>
-    </span>
+    <kbd
+      aria-hidden
+      className="hidden font-sans text-caption font-normal opacity-80 pointer-fine:inline"
+    >
+      {first}
+      {name}
+    </kbd>
   );
 }
 
@@ -80,16 +80,17 @@ export function EntryPage({
   definitionOpen,
   onDefinition,
   context,
-  foot,
+  beside,
 }: {
   /** Whether the full definition is open beside the page. */
   definitionOpen: boolean;
   /** Open or close it, on a word of the maker's choosing or on the answer. */
   onDefinition: (letters?: string) => void;
-  /** What sits under the entry's name in place of the definition: the phone's row of cards. */
+  /** What sits under the entry's name in place of the definition: one line of it, or the phone's row
+   * of cards. */
   context?: ReactNode;
-  /** After everything else on the page. */
-  foot?: ReactNode;
+  /** The crossing entries, where they have no column of their own. */
+  beside?: ReactNode;
 }) {
   const desk = useClueDesk();
   const { entries, answers, current, act, groups, known, preferences } = desk;
@@ -153,30 +154,12 @@ export function EntryPage({
       className="sc-page"
       onKeyDown={onKeyDown}
     >
-      <header className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2 className="m-0 font-sans text-lead font-semibold text-text">
-            {entryName(entry)}
-          </h2>
-          <span className="text-ui text-text-muted">
-            {wordLengths(written)?.join(", ") ??
-              text.entry.letters({ count: entry.squares.length })}
-          </span>
-          {entry.revealer ? (
-            <Badge variant="gold">{text.entry.revealer}</Badge>
-          ) : (
-            entry.themeEntry && (
-              <Badge variant="gold">{text.entry.themeEntry}</Badge>
-            )
-          )}
-          <span className="ml-auto text-ui text-text-muted">
-            <Figures>
-              {text.entry.position({ index: position, total: entries.length })}
-            </Figures>
-          </span>
-        </div>
-        <Answer pattern={entry.pattern} written={written} />
-      </header>
+      <PanelHead
+        letters={written?.words.join(" ") ?? entry.pattern}
+        fact={text.entry.position({ index: position, total: entries.length })}
+      >
+        {entryName(entry)}
+      </PanelHead>
 
       {letters === null ? (
         <p className="m-0 text-ui text-text">
@@ -205,6 +188,7 @@ export function EntryPage({
           />
           <Drafts record={record} onUse={() => field.current?.focus()} />
           <Saved letters={letters} record={record} />
+          {beside}
           <About
             key={letters}
             index={current}
@@ -215,33 +199,7 @@ export function EntryPage({
           />
         </>
       )}
-      {foot}
     </article>
-  );
-}
-
-/** The answer in squares, with a gap where its spaces are. */
-function Answer({
-  pattern,
-  written,
-}: {
-  pattern: string;
-  written: WrittenForm | null;
-}) {
-  const gaps = new Set<number>();
-  let at = 0;
-  for (const word of written?.words.slice(0, -1) ?? []) {
-    at += word.length;
-    gaps.add(at);
-  }
-  return (
-    <div className="sc-answer" role="img" aria-label={pattern}>
-      {[...pattern].map((letter, i) => (
-        <span key={i} data-gap={gaps.has(i) || undefined}>
-          {letter === "?" ? "" : letter}
-        </span>
-      ))}
-    </div>
   );
 }
 
@@ -281,7 +239,7 @@ function Write({
   record: AnswerRecord | undefined;
 }) {
   const desk = useClueDesk();
-  const { clue, act, numbers, editable, startingDraft } = desk;
+  const { clue, act, numbers, editable } = desk;
   const notesId = useId();
   const naming = useNaming({
     ask: desk.ask,
@@ -291,19 +249,13 @@ function Write({
   });
   const warnings =
     clue === null ? [] : (desk.warnings[desk.current ?? -1] ?? []);
-  const total = (record?.clues.length ?? 0) + (startingDraft ? 1 : 0);
-  const index = startingDraft
-    ? total
-    : (record?.clues.findIndex((c) => c.id === clue?.id) ?? 0) + 1;
   const final = clue !== null && isFinal(record, clue);
   const suggested = clue !== null && !clue.accepted;
-  const aside = [
-    total > 1 ? text.field.draftOf({ index, total }) : null,
-    final ? text.state.final : null,
-    suggested ? text.state.suggested : null,
-  ]
-    .filter((part) => part !== null)
-    .join(" · ");
+  const aside = final
+    ? text.state.final
+    : suggested
+      ? text.state.suggested
+      : null;
 
   return (
     <>
@@ -355,7 +307,7 @@ function Write({
         </div>
       </div>
       <div
-        className="flex flex-wrap items-center gap-x-4 gap-y-3"
+        className="flex flex-wrap items-center gap-2"
         onMouseDown={keepField}
       >
         {suggested ? (
@@ -365,6 +317,7 @@ function Write({
             onClick={act.accept}
           >
             {text.field.accept}
+            <Keys name="↵" />
           </Button>
         ) : final ? (
           <Button
@@ -382,9 +335,9 @@ function Write({
             onClick={act.markFinal}
           >
             {text.field.markFinal}
+            <Keys name="↵" />
           </Button>
         )}
-        {!final && <Keys name="↵" />}
         <Button
           variant="ghost"
           size="lg"
@@ -393,7 +346,6 @@ function Write({
         >
           {text.field.addDraft}
         </Button>
-        <DifficultyChoice clue={clue} />
       </div>
     </>
   );
@@ -435,34 +387,30 @@ function RestOfAnswer({ entry }: { entry: EntryView }) {
   );
 }
 
-function DifficultyChoice({ clue }: { clue: Clue | null }) {
-  const { act, editable } = useClueDesk();
+function DifficultyChoice() {
+  const { act, clue, editable } = useClueDesk();
+  const label = useId();
   return (
-    <div
-      role="group"
-      aria-label={text.difficulty.label}
-      className="sc-difficulty flex rounded-4 bg-sand-4 p-0.5"
-    >
-      {([1, 2, 3] as const).map((level) => {
-        const on = clue?.difficulty === level;
-        return (
-          <button
-            key={level}
-            type="button"
-            aria-pressed={on}
-            disabled={!editable || clue === null}
-            onClick={() => act.setDifficulty(on ? null : level)}
-            className={cx(
-              "sc-segment rounded-3 px-3 text-ui outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50",
-              on
-                ? "bg-panel font-medium text-text shadow-sm"
-                : "text-text-muted hover:text-text",
-            )}
-          >
-            {difficultyText(level)}
-          </button>
-        );
-      })}
+    <div className="flex items-center justify-between gap-2">
+      <span id={label} className="text-ui font-medium">
+        {text.difficulty.label}
+      </span>
+      <SegmentedTrack role="group" aria-labelledby={label}>
+        {([1, 2, 3] as const).map((level) => {
+          const on = clue?.difficulty === level;
+          return (
+            <SegmentedOption
+              key={level}
+              chosen={on}
+              aria-pressed={on}
+              disabled={!editable || clue === null}
+              onClick={() => act.setDifficulty(on ? null : level)}
+            >
+              {difficultyText(level)}
+            </SegmentedOption>
+          );
+        })}
+      </SegmentedTrack>
     </div>
   );
 }
@@ -479,26 +427,22 @@ function Drafts({
   if (all.length + (startingDraft ? 1 : 0) < 2) return null;
   return (
     <section>
-      <h3 className="m-0">
-        <CapsLabel>{text.drafts.title}</CapsLabel>
-      </h3>
+      <SectionHead count={all.length + (startingDraft ? 1 : 0)}>
+        {text.drafts.title}
+      </SectionHead>
       <ul className="m-0 mt-1 flex list-none flex-col p-0">
         {all.map((draft, i) => {
           const here = draft.id === clue?.id;
           const words = plainText(draft.parts, numbers) || text.drafts.empty;
           return (
-            <li key={draft.id} className="flex items-center gap-2">
-              <button
-                type="button"
+            <li key={draft.id} className="flex items-center gap-1">
+              <ListRow
                 aria-current={here || undefined}
                 onClick={() => {
                   act.useDraft(draft.id);
                   onUse();
                 }}
-                className={cx(
-                  "sc-row flex min-w-0 flex-1 items-center gap-2 rounded-3 px-2 py-2 text-left text-ui outline-none hover:bg-fill-quiet focus-visible:ring-2 focus-visible:ring-focus-ring",
-                  here && "bg-fill-gold",
-                )}
+                className="mr-0 w-auto flex-1"
               >
                 <StateMark
                   state={
@@ -509,18 +453,18 @@ function Drafts({
                         : "draft"
                   }
                 />
-                <span className="min-w-0 truncate text-text">
+                <ListRowText className="wrap-anywhere">
                   {hasText(draft) ? (
                     <ClueLine clue={draft} numbers={numbers} />
                   ) : (
                     text.drafts.empty
                   )}
-                </span>
-              </button>
+                </ListRowText>
+              </ListRow>
               {i > 0 && (
                 <Button
                   variant="ghost"
-                  size="icon-lg"
+                  size="icon"
                   aria-label={text.drafts.moveUp({ clue: words })}
                   disabled={!editable}
                   onClick={() => act.moveDraft(draft.id, -1)}
@@ -530,7 +474,7 @@ function Drafts({
               )}
               <Button
                 variant="ghost"
-                size="icon-lg"
+                size="icon"
                 aria-label={text.drafts.delete({ clue: words })}
                 disabled={!editable}
                 onClick={() => act.removeDraft(draft.id)}
@@ -541,9 +485,15 @@ function Drafts({
           );
         })}
         {startingDraft && (
-          <li className="flex items-center gap-2 rounded-3 bg-fill-gold px-2 py-2 text-ui text-text-muted">
-            <StateMark state="noClue" spoken={false} />
-            {text.drafts.empty}
+          <li>
+            <ListRow asChild aria-current>
+              <div>
+                <StateMark state="noClue" spoken={false} />
+                <ListRowText>
+                  <span className="text-text-muted">{text.drafts.empty}</span>
+                </ListRowText>
+              </div>
+            </ListRow>
           </li>
         )}
       </ul>
@@ -563,9 +513,7 @@ function Saved({
   if (offers.length === 0) return null;
   return (
     <section>
-      <h3 className="m-0">
-        <CapsLabel>{text.saved.forThis}</CapsLabel>
-      </h3>
+      <SectionHead>{text.saved.forThis}</SectionHead>
       <ul className="m-0 mt-1 flex list-none flex-col p-0">
         {offers.map((saved, i) => (
           <SavedClueRow key={i} saved={saved}>
@@ -622,6 +570,7 @@ function About({
 
   return (
     <section className="sc-about">
+      <DifficultyChoice />
       <div className="flex flex-col gap-1">
         <Label htmlFor={ids.form}>{text.written.label}</Label>
         <Input

@@ -150,9 +150,9 @@ describe("writing a clue", () => {
 describe("a final clue", () => {
   it("is saved for next time and can go back to a draft", async () => {
     await open();
-    expect(button("Mark as final")?.disabled).toBe(true);
+    expect(button(/^Mark as final/)?.disabled).toBe(true);
     await type("Lead in the cast");
-    await press("Mark as final");
+    await press(/^Mark as final/);
     const clue = answer("STAR")!.clues[0]!;
     expect(answer("STAR")?.final).toBe(clue.id);
     expect(book.read().clues["STAR"]?.[0]?.parts).toEqual(clue.parts);
@@ -172,7 +172,7 @@ describe("a final clue", () => {
       source: "clueBook",
       accepted: false,
     });
-    expect(button("Mark as final")).toBeUndefined();
+    expect(button(/^Mark as final/)).toBeUndefined();
     // Changing the words does not accept it.
     await type("A big name");
     expect(answer("STAR")?.clues[0]).toMatchObject({
@@ -182,7 +182,7 @@ describe("a final clue", () => {
     await key({ key: "Enter", ctrlKey: true });
     expect(answer("STAR")?.clues[0]?.accepted).toBe(true);
     expect(answer("STAR")?.final).toBeUndefined();
-    await press("Mark as final");
+    await press(/^Mark as final/);
     expect(answer("STAR")?.final).toBeDefined();
   });
 });
@@ -213,7 +213,7 @@ describe("drafts", () => {
     expect(field().textContent).toBe("");
     await type("Sun, for one");
     expect(answer("STAR")?.clues).toHaveLength(2);
-    expect(text()).toContain("Draft 2 of 2");
+    expect(text()).toContain("Drafts2");
     await press("Delete draft: Lead");
     expect(answer("STAR")?.clues).toMatchObject([
       { parts: [{ t: "Sun, for one" }] },

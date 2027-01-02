@@ -16,7 +16,7 @@ import { Copy } from "@crossy/copy/studio";
 import { FontItalicIcon } from "@radix-ui/react-icons";
 import { Button } from "@/components/ui/button";
 import { isMacPlatform } from "../../shortcuts/chords";
-import { CapsLabel, cx } from "../../ui/primitives";
+import { cx } from "../../ui/primitives";
 import { hasStyle, insertedRange, replaceRange, setStyle } from "@crossy/clues";
 import type { TextPart } from "@crossy/clues";
 import {
@@ -279,26 +279,10 @@ export function ClueField({
 
   const empty = runs.length === 0;
   return (
-    <div className="sc-write">
-      <div className="flex min-h-6 items-center gap-2">
-        <span id={labelId} className="min-w-0 truncate" onClick={() => focus()}>
-          <CapsLabel>{label}</CapsLabel>
-        </span>
-        <span className="ml-auto text-caption text-text-muted">{aside}</span>
-        {tool}
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={Copy.studioClues.field.italic}
-          aria-pressed={italic}
-          disabled={readOnly}
-          // Keep the selection it acts on.
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={toggleItalic}
-        >
-          <FontItalicIcon />
-        </Button>
-      </div>
+    <div className="sc-write min-w-0 rounded-4 border border-border-strong bg-panel has-[.sc-field:focus-visible]:ring-2 has-[.sc-field:focus-visible]:ring-focus-ring">
+      <span id={labelId} className="sr-only">
+        {label}
+      </span>
       <div
         ref={field}
         role="textbox"
@@ -315,8 +299,7 @@ export function ClueField({
         data-placeholder={Copy.studioClues.field.placeholder}
         data-empty={empty || undefined}
         className={cx(
-          "sc-field rounded-4 border border-border-strong bg-panel px-4 py-3 text-lead text-text outline-none",
-          "focus-visible:ring-2 focus-visible:ring-focus-ring",
+          "sc-field px-3 py-2 text-lead text-text outline-none",
           readOnly && "opacity-60",
         )}
         onInput={edited}
@@ -344,6 +327,26 @@ export function ClueField({
           put(replaceRange(readRuns(element), from, to, pasted), caret, caret);
         }}
       />
+      <div className="sc-field-tools flex items-center px-1 pb-1">
+        {tool}
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={Copy.studioClues.field.italic}
+          aria-pressed={italic}
+          disabled={readOnly}
+          // Keep the selection it acts on.
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={toggleItalic}
+        >
+          <FontItalicIcon />
+        </Button>
+        {aside !== null && (
+          <span className="ml-auto px-2 text-caption text-text-muted">
+            {aside}
+          </span>
+        )}
+      </div>
     </div>
   );
 }
