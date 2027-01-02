@@ -131,7 +131,7 @@ function Foot({
     <PanelFoot says={says()}>
       <Button
         variant={fresh ? "default" : "secondary"}
-        size="lg"
+        size="lg-wrap"
         disabled={!editable || !ready || busy || why !== null}
         onClick={autofill.build}
       >
