@@ -83,7 +83,6 @@ import androidx.compose.ui.util.lerp
 import crossy.design.RGBColor
 import crossy.ui.copy.Copy
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Place a child at a layout frame, in dp, inside the box the frames are measured in. */
@@ -317,14 +316,6 @@ internal fun VerbRow(
         if (reduceMotion) tween(150) else spring(1f, CHROME_STIFFNESS),
         label = "verbRowFaces",
     )
-
-    // The standing fan's idle life (~3 s): the model validates, so a stale timer is a no-op.
-    LaunchedEffect(fan.openedAt) {
-        val opened = fan.openedAt ?: return@LaunchedEffect
-        if (fan.phase != ReactionFanModel.Phase.TAP_OPEN) return@LaunchedEffect
-        delay((ReactionFanModel.TAP_OPEN_IDLE_SECONDS * 1000).toLong())
-        currentOnFan(currentFan.idleExpired(opened + ReactionFanModel.TAP_OPEN_IDLE_SECONDS))
-    }
 
     val count = fan.emojis.size
     val closed = layout.verbRowFrames(fanOpen = false, count = count).pieces
