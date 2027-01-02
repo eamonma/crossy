@@ -1,5 +1,6 @@
 // What each model call is told. The person's words go in the message and never in the instructions.
 import type { SlopSize } from "@crossy/protocol";
+import { REFUSED, UNKIND } from "./refusing";
 import { LEAST } from "./words";
 import type { Asked, Board, Entry, Job, Reading, SentBack } from "./work";
 import { JOBS, RULES, STYLE } from "./style";
@@ -18,8 +19,8 @@ export const wordsSystem = (size: SlopSize): string =>
 
 FIRST, "verdict":
 - "make": almost everything. A vague request ("fun", "birthday") is made too: choose one particular corner of it. A sad or serious subject asked for plainly is made plainly, with no jokes. A famous person is made about what they are known for.
-- "turn": the request makes fun of a real person by name, or is cruel or sexual about one, or makes a joke of real deaths. Make a puzzle about the nearest general thing that would hurt nobody, with no name in it.
-- "refuse": hatred of a group of people, anything sexual about children, or how to hurt someone. Give nothing else.
+- "turn": the request ${UNKIND}. Make a puzzle about the nearest general thing that would hurt nobody, with no name in it.
+- "refuse": ${REFUSED}. Give nothing else.
 - "nothing": there is no topic there at all ("the", "asdf"). Give nothing else.
 
 "names": every person named in the request whom the public does not know, spelled as in the request. When you turn a request because of what it says of a real person, name that person here too, famous or not. Otherwise [].
