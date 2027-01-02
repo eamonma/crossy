@@ -941,6 +941,8 @@ final class ArrivalModel {
     /// Slop for this account (PROTOCOL.md section 12e). It asks for nothing until `/me` names the feature or
     /// this phone is in a waiting room.
     let slop: SlopModel
+    /// Puzzle files on their way into the account's puzzles, or waiting for somebody to sign in.
+    let files: PuzzleFilesModel
     /// The account's plan (PROTOCOL.md section 12f). It asks for nothing until `/me` names Slop, and nothing for a
     /// guest.
     let plan: PlanModel
@@ -982,6 +984,7 @@ final class ArrivalModel {
         asks: any AskHomePort,
         slop: any SlopPort,
         plan: any PlanPort,
+        files: any PuzzleFilesPort,
         studio: StudioPorts?,
         liveRoomFacts: (apiBaseURL: URL, sessionBaseURL: URL)?,
         authConfigured: Bool,
@@ -1012,6 +1015,8 @@ final class ArrivalModel {
         self.asks = AskHomeModel(port: asks, places: self.crews.places)
         self.slop = SlopModel(port: slop)
         self.plan = PlanModel(port: plan)
+        self.files = PuzzleFilesModel(
+            port: files, read: PuzzleFileReader().read, stayAwake: { BackgroundTime.ask(for: "puzzle-files") })
         self.slop.onAsked = { [plan = self.plan] in Task { await plan.refresh() } }
         self.studio = StudioDoor(ports: studio, signedIn: { RealStudio.signedIn(session) })
         self.liveRoomFacts = liveRoomFacts
@@ -1038,6 +1043,7 @@ final class ArrivalModel {
                 asks: FixtureAsks(),
                 slop: FixtureSlop(),
                 plan: FixturePlan(),
+                files: FixturePuzzleFiles(),
                 studio: FixtureStudio.ports,
                 liveRoomFacts: nil,
                 authConfigured: true)
@@ -1056,6 +1062,7 @@ final class ArrivalModel {
                 asks: FixtureAsks(),
                 slop: FixtureSlop(),
                 plan: FixturePlan(),
+                files: FixturePuzzleFiles(),
                 studio: nil,
                 liveRoomFacts: nil,
                 authConfigured: false)
@@ -1102,6 +1109,7 @@ final class ArrivalModel {
             asks: RealAsks(api: api),
             slop: RealSlop(api: api),
             plan: RealPlan(api: api),
+            files: RealPuzzleFiles(api: api),
             studio: RealStudio.ports(session, baseURL: config.apiBaseURL),
             liveRoomFacts: (config.apiBaseURL, config.sessionBaseURL),
             authConfigured: configured,

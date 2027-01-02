@@ -19,9 +19,12 @@ internal object WrittenOutlines {
     const val NUMBER_RIM = 2.5f
 
     /** What a square holds, set as the board sets it, about the square's corner. [weight] is CSS's. */
-    fun letter(value: String, weight: Int): Path {
-        val paint = Paint().apply {
-            typeface = Typeface.create(Typeface.DEFAULT, weight, false)
+    fun letter(value: String, weight: Int): Path = letter(value, Typeface.create(Typeface.DEFAULT, weight, false))
+
+    /** The same in another [face]. */
+    fun letter(value: String, face: Typeface): Path {
+        val paint = type().apply {
+            typeface = face
             textAlign = Paint.Align.CENTER
         }
         val all = Path()
@@ -33,7 +36,7 @@ internal object WrittenOutlines {
 
     /** Every number of a board, where it stands but for its height: each has its foot on the top of its square. */
     fun numbers(geometry: GridGeometry): Path {
-        val paint = Paint().apply { textSize = GridModule.NUMBER_FONT_SIZE }
+        val paint = type().apply { textSize = GridModule.NUMBER_FONT_SIZE }
         val all = Path()
         for ((cell, number) in geometry.numbers) {
             if (cell in geometry.blocks) continue
@@ -43,6 +46,9 @@ internal object WrittenOutlines {
         }
         return all
     }
+
+    /** For type that becomes a shape: a module unit is no point of the screen, so nothing is rounded to one. */
+    fun type(): Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.LINEAR_TEXT_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
 }
 
 /** The outlines of a board's letters, row by row. Only a row whose letters change is found again, so a letter costs its

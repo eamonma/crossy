@@ -5,7 +5,7 @@
 	<!--
 	  A partial Info.plist: GENERATE_INFOPLIST_FILE stays on and merges the synthesized keys
 	  (bundle id, version, scene manifest, the INFOPLIST_KEY_* settings) on top of this file.
-	  The one key the generator cannot express is CFBundleURLTypes, so it lives here alone.
+	  The keys here are the ones the generator cannot express.
 
 	  Registering crossy:// publicly lets the web invite gate's "Open in the Crossy app" button
 	  hand a signed-out invitee into the app when a Universal Link cannot fire (a same-domain
@@ -20,6 +20,71 @@
 	-->
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<!--
+	  Puzzle files: Share and Open in Crossy in other apps, for .puz and .ipuz alone. A .json file can be
+	  anybody's, so it is opened from Puzzles and never claimed here. Neither kind has a name of Apple's, so
+	  both are named here, as imported: the formats are other people's. Opened in place, a file in iCloud or
+	  Drive stays where it is, and the app reads it there (PuzzleFileReader).
+	-->
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Crossword</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Default</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.litsoft.puz</string>
+				<string>org.ipuz.ipuz</string>
+			</array>
+		</dict>
+	</array>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
+	<key>UTImportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.litsoft.puz</string>
+			<key>UTTypeDescription</key>
+			<string>Crossword</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>puz</string>
+				</array>
+				<key>public.mime-type</key>
+				<array>
+					<string>application/x-crossword</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>org.ipuz.ipuz</string>
+			<key>UTTypeDescription</key>
+			<string>Crossword</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>ipuz</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

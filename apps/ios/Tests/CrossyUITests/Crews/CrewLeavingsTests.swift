@@ -76,7 +76,7 @@ final class CrewLeavingsTests: XCTestCase {
         let model = await model()
         model.leave(sun, link: link)
         await clock.pass(.seconds(5))
-        model.places.pressUndo(.crew("sun"))
+        model.places.press(.crew("sun"))
         XCTAssertEqual(model.known.map(\.crewId), ["sun", "duo"])
         XCTAssertEqual(model.left, [])
         XCTAssertEqual(heard.last, Copy.crews.said.stayed(crew: "Sunday crew"))
@@ -115,7 +115,7 @@ final class CrewLeavingsTests: XCTestCase {
         model.places.finish(.crew("sun"))
         await settle()
         XCTAssertEqual(told, ["leave sun"])
-        model.places.pressUndo(.crew("sun"))
+        model.places.press(.crew("sun"))
         XCTAssertEqual(model.known.map(\.crewId), ["duo"])
         XCTAssertTrue(model.places.said.isEmpty)
     }
@@ -324,7 +324,7 @@ final class CrewLeavingsTests: XCTestCase {
         XCTAssertEqual(drawn(), ["d"])
         XCTAssertEqual(model.waiting, 1)
         XCTAssertEqual(model.notices, [])
-        model.places.pressUndo(.crew("sun"))
+        model.places.press(.crew("sun"))
         await settle()
         XCTAssertEqual(drawn(), ["p", "d"])
         // Once the server knows, a list that failed to be read again cannot bring them back.

@@ -13,7 +13,6 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
-import crossy.finishsound.FinishGrid
 import crossy.finishsound.FinishNotes
 import crossy.finishsound.FinishPiece
 import crossy.ui.SettingsGround
@@ -40,16 +39,7 @@ class FinishSoundSectionTests {
     @get:Rule val compose = createEmptyComposeRule()
     private val context: Context = ApplicationProvider.getApplicationContext()
     private var scenario: ActivityScenario<ComponentActivity>? = null
-    private val told = mutableListOf<String>()
-    private val speaker = object : FinishPlaying {
-        override fun ready() = Unit
-        override fun play(puzzle: FinishGrid, loud: Float, withinMs: Long) {
-            told += "play $loud"
-        }
-        override fun stop() {
-            told += "stop"
-        }
-    }
+    private val speaker = ToldPlayer()
 
     @Before
     fun setUp() {
@@ -75,10 +65,11 @@ class FinishSoundSectionTests {
         switch.performClick()
         switch.assertIsOff()
         assertFalse(isKeptOn())
-        assertEquals(listOf("stop"), told)
+        assertEquals(listOf("stop"), speaker.told)
         switch.performClick()
         switch.assertIsOn()
-        assertEquals(listOf("stop", "play 0.4"), told)
+        assertEquals(listOf("stop", "play"), speaker.told)
+        assertEquals(0.4f, speaker.loud)
     }
 
     @Test

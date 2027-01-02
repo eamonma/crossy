@@ -1,10 +1,11 @@
-// Puzzles, the library tab (iOS PuzzlesScreen): the caller's uploaded puzzles from GET /puzzles,
+// Puzzles, the library tab (iOS PuzzlesScreen): the caller's puzzles from GET /puzzles,
 // newest first, cursor-paginated, the RoomsListScreen grammar exactly (a big title in the scroll,
 // paper cards, pull to refresh, quiet state lines). Each card's one action starts a fresh game from
 // that upload (POST /games, the replay-without-reupload path the web gallery mirrors): on success
 // the composition root pushes the created room, the same navigation an opened room card takes; a
-// failure reads inline on the card and the card recovers. Android keeps a manual New game entry too
-// (the named-create + id-paste screen, a deliberate extra), reached from the header here.
+// failure reads inline on the card and the card recovers. Open a file, at the top, adds another puzzle
+// (files/). Android keeps a manual New game entry too (the named-create screen, a deliberate extra),
+// reached from the header here.
 //
 // A pure function of the loaded list plus its loading/refreshing state and the per-card start
 // progress; the composition root owns the fetch, the paging, the start call, and the navigation.
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,6 +49,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,6 +64,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.protocol.PuzzleSummary
 import crossy.ui.copy.Copy
+import crossy.ui.files.FileNewsCard
+import crossy.ui.files.FilesOnPage
+import crossy.ui.files.OpenFileRow
 import crossy.ui.inplace.PageHeading
 import crossy.ui.inplace.PageMoves
 import crossy.ui.inplace.Places
@@ -91,9 +97,9 @@ fun PuzzlesScreen(
     // How many puzzles the library held when it last loaded, or null when nothing is remembered: the
     // first load draws that many loading cards (LoadingPlan.puzzles). The composition root reads it.
     rememberedCount: Int? = null,
-    // The upload a crossy://play link named, once the host holds it in the list (iOS playIntent): the
-    // list scrolls to its card and rings it briefly so the solver sees which one to start. The start
-    // stays a manual tap; a play link never creates a game (D22).
+    // The puzzle somebody is brought to, a crossy://play link's or an opened file's, once the host holds it
+    // in the list (iOS toShow): the list scrolls to its card and rings it briefly so the solver sees which
+    // one to start. The start stays a manual tap; adding a puzzle never creates a game (D22).
     focusId: String? = null,
     // The account has crews: a card draws its puzzle's black squares, as the New game sheet does.
     showsBlocks: Boolean = false,
@@ -101,15 +107,20 @@ fun PuzzlesScreen(
     slop: SlopOnPuzzles? = null,
     // Where what a press came to is said, for the page's heading.
     places: Places? = null,
+    // Adding puzzles from files.
+    files: FilesOnPage? = null,
 ) {
     val hasSlop = slop != null && slop.slop.hasRow
     val lastId = puzzles.lastOrNull()?.puzzleId
     val listState = rememberLazyListState()
     var ringed by remember { mutableStateOf<String?>(null) }
+    // What is said at the top of a file that was not added is read before its neighbours are looked at.
+    val hasRefusals = files?.files?.news?.hasRefusals == true
+    LaunchedEffect(hasRefusals) { if (hasRefusals) listState.animateScrollToItem(0) }
     LaunchedEffect(focusId) {
         val id = focusId ?: return@LaunchedEffect
-        val item = playFocusItem(puzzles, id, hasSlop) ?: return@LaunchedEffect
-        listState.animateScrollToItem(item)
+        val item = playFocusItem(puzzles, id, above = listOf(true, files != null, hasSlop).count { it }) ?: return@LaunchedEffect
+        if (!hasRefusals) listState.bringIntoSight(item)
         ringed = id
         delay(PLAY_RING_MS)
         if (ringed == id) ringed = null
@@ -141,8 +152,7 @@ fun PuzzlesScreen(
                                 color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.weight(1f).pageTitle(places),
                             )
-                            // Android's deliberate extra: the named-create + id-paste screen, reachable
-                            // here so a room can be created by hand even when the upload list is empty.
+                            // Android's deliberate extra: the screen where a new room is given a name.
                             TextButton(onClick = onCreate) { Text(Copy.shell.nav.newGame) }
                         }
                         if (error != null && puzzles.isEmpty()) {
@@ -153,6 +163,13 @@ fun PuzzlesScreen(
                                 modifier = Modifier.padding(bottom = 8.dp),
                             )
                         }
+                    }
+                }
+
+                if (files != null) item(key = "files") {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OpenFileRow(files)
+                        files.files.news?.let { FileNewsCard(it, files.files) }
                     }
                 }
 
@@ -191,14 +208,28 @@ fun PuzzlesScreen(
     } }
 }
 
-/** How long a play link's ring stands on its card (iOS honorIntent's 1.8 s beat). */
+/** How long the ring stands on the card of the puzzle somebody is brought to (iOS's 1.8 s). */
 private const val PLAY_RING_MS = 1_800L
 
-/** The list item a play link's upload sits at (the header is item 0, and Slop's row comes next where there
- *  is one), or null when the library does not hold it (foreign, deleted, stale): then nothing scrolls and
- *  nothing rings. */
-internal fun playFocusItem(puzzles: List<PuzzleSummary>, puzzleId: String, hasSlop: Boolean = false): Int? =
-    puzzles.indexOfFirst { it.puzzleId == puzzleId }.takeIf { it >= 0 }?.plus(if (hasSlop) 2 else 1)
+/** The list item a puzzle's card is, with so many [above] the first (the header, Open a file, Slop's row), or
+ *  null when the library does not hold it (foreign, deleted, stale): then nothing scrolls and nothing
+ *  rings. */
+internal fun playFocusItem(puzzles: List<PuzzleSummary>, puzzleId: String, above: Int): Int? =
+    puzzles.indexOfFirst { it.puzzleId == puzzleId }.takeIf { it >= 0 }?.plus(above)
+
+/** Scroll to an item that is not wholly in sight, and no further than it takes, so that what stands over the first
+ *  cards (Open a file, and what is said of the files) stays in sight with them. */
+internal suspend fun LazyListState.bringIntoSight(item: Int) {
+    // The list may have been given its items in this same moment.
+    withFrameNanos {}
+    val info = layoutInfo
+    val at = info.visibleItemsInfo.firstOrNull { it.index == item }
+    if (at != null && at.offset >= info.viewportStartOffset && at.offset + at.size <= info.viewportEndOffset) return
+    if (item <= firstVisibleItemIndex) return animateScrollToItem(item)
+    val size = at?.size ?: info.visibleItemsInfo.lastOrNull()?.size ?: 0
+    // Half a card more, so that it does not stand on the very edge.
+    animateScrollToItem(item, scrollOffset = size * 3 / 2 - info.viewportSize.height)
+}
 
 /** The library's first load: [count] loading cards, the first carrying the region's one label. A
  *  remembered zero draws no card, only the label, since the empty state is what will land. */

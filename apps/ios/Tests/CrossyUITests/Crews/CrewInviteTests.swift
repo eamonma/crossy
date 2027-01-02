@@ -151,7 +151,7 @@ final class CrewInviteTests: XCTestCase {
     func test_undo_inTheClueBarOrInTheMenu_sendsNothingEver_andTheRowIsBack() async {
         let before = model.menu(in: room())
         press()
-        notice.places.pressUndo(.inviting("g"))
+        notice.places.press(.inviting("g"))
         XCTAssertNil(line)
         XCTAssertEqual(model.menu(in: room()), before)
         press()
@@ -237,7 +237,7 @@ final class CrewInviteTests: XCTestCase {
         XCTAssertEqual(shown?.isTooLate, true)
         XCTAssertEqual(
             model.menu(in: room()), CrewInviteMenu(rows: [.init(title: Words.inviting(crew: "Sunday crew"), act: nil)]))
-        notice.places.pressUndo(.inviting("g"))
+        notice.places.press(.inviting("g"))
         press()
         answer()
         await settle()

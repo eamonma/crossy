@@ -5,6 +5,7 @@ package crossy.ui.ending
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.RectF
+import android.graphics.Typeface
 import crossy.design.RGBColor
 import crossy.ui.GridGeometry
 import crossy.ui.GridGround
@@ -42,7 +43,7 @@ class PicturesEndingTests {
 
     private fun open(vararg layers: String, files: Map<String, ByteArray>): EndingPiece? = runBlocking {
         val answer = EndingAnswer.of(Json.parseToJsonElement("""{"art":[${layers.joinToString()}]}"""))
-        answer.open(board, EndingSource(ask = { null }, read = { files[it.take(1)] }))
+        answer.open(board, EndingSource(ask = { null }, read = { files[it.take(1)] }, readFace = { Typeface.DEFAULT }))
     }
 
     private fun EndingPiece.colorAt(ms: Double, cell: Int = 4, isStill: Boolean = false): RGBColor {
@@ -131,7 +132,7 @@ class PicturesEndingTests {
         for (ground in listOf(GridGround.STUDIO, GridGround.OBSERVATORY)) {
             val art = artOf(sample.geometry, sample.layers, ground, DressedSample::picture)!!
             val solved = SolvedBoard(sample.geometry, sample.letters, closest = 72) { art }
-            val piece = EndingAnswer.of(sample.ending).open(solved, EndingSource(ask = { null }, read = DressedSample::picture))!!
+            val piece = EndingAnswer.of(sample.ending).open(solved, EndingSource(ask = { null }, read = DressedSample::picture, readFace = { Typeface.DEFAULT }))!!
             assertEquals(2_400.0, piece.length, 0.0)
             assertEquals(listOf("The moon comes up over the hills"), piece.words)
             piece.readyStill(ground)
