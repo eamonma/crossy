@@ -37,6 +37,7 @@
 //
 // The panel flips the two switches the way a member's phone would, by the room's notice. Reduced
 // motion follows the app's setting. No networking happens here.
+import { Select } from "@/components/ui/select";
 import { useEffect, useMemo, useState } from "react";
 import { useReducedMotion } from "../ui/settings/useReducedMotion";
 import type { ScreenOptions, ServerMessage } from "@crossy/protocol";
@@ -185,13 +186,13 @@ function SolveLab({ params }: { params: URLSearchParams }) {
         >
           <label>
             Open clues to start
-            <select value={open} onChange={(e) => setOpen(e.target.value)}>
+            <Select value={open} onChange={(e) => setOpen(e.target.value)}>
               {OPEN_PRESETS.map((p) => (
                 <option key={p} value={p}>
                   {p === "" ? "mid-solve" : p}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label>
             <input

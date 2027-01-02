@@ -1,15 +1,16 @@
-// Who has the clue bar's words (ClueBarSays.kt), the twin of iOS ClueBarStateTests by name.
+// Who has the clue bar's words (ClueBarSays.kt), the twin of iOS DynamicClueBarTests by name.
 
 package crossy.ui.inplace
 
 import androidx.compose.ui.unit.dp
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-class ClueBarStateTests {
-    private val bar = ClueBarState()
+class DynamicClueBarTests {
+    private val bar = DynamicClueBar()
 
     private fun said(id: Int = 1, undo: Boolean = false, fails: Boolean = false, way: String? = null) = PlaceMessage(id, "Said", hasUndo = undo, isFailure = fails, way = way)
 
@@ -89,6 +90,20 @@ class ClueBarStateTests {
         assertFalse(bar.hasMessage)
         bar.sayResult(false)
         assertFalse(bar.isSaying)
+    }
+
+    /** Whoever wants the words, one of them has them: a person pressed round the board, a message, what a vote came to. */
+    @Test
+    fun aPersonGoesBeforeAMessage_andBothBeforeWhatAVoteCameTo() {
+        assertNull(bar.guest(isSomebodyPressed = false))
+        bar.sayResult(true)
+        assertEquals(DynamicClueBar.Guest.RESULT, bar.guest(isSomebodyPressed = false))
+        assertEquals(DynamicClueBar.Guest.PERSON, bar.guest(isSomebodyPressed = true))
+        bar.stand(said(undo = true))
+        assertEquals(DynamicClueBar.Guest.MESSAGE, bar.guest(isSomebodyPressed = false))
+        assertEquals(DynamicClueBar.Guest.PERSON, bar.guest(isSomebodyPressed = true))
+        bar.goOn(said(undo = true))
+        assertEquals(DynamicClueBar.Guest.RESULT, bar.guest(isSomebodyPressed = false), "an Undo is small beside it")
     }
 
     @Test

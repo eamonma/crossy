@@ -34,11 +34,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -49,39 +46,40 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.dp
-import crossy.store.VoteView
 import crossy.ui.ClueSlotType
 import crossy.ui.GridGround
 import crossy.ui.RosterAvatars
 import crossy.ui.RosterList
 import crossy.ui.RosterMember
 import crossy.ui.SolveLayout
-import crossy.ui.copy.Copy
 import crossy.ui.crews.CrewColors
 import crossy.ui.crews.isLargeText
 import crossy.ui.fittedStyle
-import crossy.ui.inplace.ClueBarState
+import crossy.ui.inplace.DynamicClueBar
 import crossy.ui.inplace.clueType
 import crossy.ui.inplace.placeTurn
 import crossy.ui.layoutFrame
 import crossy.ui.rememberTouchExploration
 import crossy.ui.toColor
 import crossy.ui.withTabularNumerals
-import kotlinx.coroutines.delay
 
 /** What the vote was, drawn until the keyboard is back. */
 private class Drawn(val people: List<Voter>, val question: String)
 
 /** Over the deck and the clue slot, in the layout's own frames. [isBusy]: half a rebus, the clue list, the fan or the
- *  facts are what the hands are on. [member]: with no name for somebody who has left. [announce]: what a screen reader is told. [onTurn]: the letters are about to go. */
+ *  facts are what the hands are on. [isSomebodyPressed]: a person round the board has the clue's place. [member]: with no
+ *  name for somebody who has left. [onTurn]: the letters are about to go. */
 @Composable
 internal fun VoteLayer(
-    keys: VoteKeys, turn: KeyTurn, bar: ClueBarState, layout: SolveLayout, ground: GridGround, avatars: RosterAvatars, vote: VoteView?, act: CheckVoteAct, me: String?, isBusy: Boolean,
-    reduceMotion: Boolean, member: (String) -> RosterMember, announce: (String) -> Unit, onTurn: () -> Unit,
+    vote: RoomVote, bar: DynamicClueBar, layout: SolveLayout, ground: GridGround, avatars: RosterAvatars, isBusy: Boolean, isSomebodyPressed: Boolean, reduceMotion: Boolean,
+    member: (String) -> RosterMember, onTurn: () -> Unit,
 ) {
+    val keys = vote.keys
+    val turn = vote.turn
+    val me = vote.me
     val hasReader = rememberTouchExploration()
     val answer = keys.answer
-    val model = if (vote == null || !keys.isOpen) null else CheckVoteModel.of(vote, me) { id -> member(id).displayName }
+    val model = vote.open?.let { CheckVoteModel.of(it, me) { id -> member(id).displayName } }
     val people = model?.electors.orEmpty().map { one ->
         val isMe = one.userId == me
         val own = if (isMe && answer != null) (if (answer) ElectorBallot.APPROVED else ElectorBallot.REJECTED) else one.ballot
@@ -105,16 +103,6 @@ internal fun VoteLayer(
     LaunchedEffect(showsPair) { bar.standPair(if (showsPair) VotePairSize.ROOM else 0.dp) }
     DisposableEffect(bar) { onDispose { bar.standPair(0.dp) } }
 
-    val said by rememberUpdatedState(announce)
-    LaunchedEffect(keys.word) { keys.word?.let { said(VoteWords.said(it)) } }
-    // Whoever does not see a face fall is told.
-    LaunchedEffect(keys.vote?.id, keys.vote?.end) {
-        val wait = (keys.vote?.end ?: return@LaunchedEffect) - keys.face.time() - 10
-        if (wait <= 0) return@LaunchedEffect
-        delay((wait * 1000).toLong())
-        if (keys.hasAnswerToGive) said(Copy.check.vote.announce.tenSeconds)
-    }
-
     if (turn.isAway) {
         val now = if (model != null) Drawn(people, question) else last[0]
         TurnedKeys(
@@ -136,7 +124,7 @@ internal fun VoteLayer(
             drawn, ground, avatars, keys.showsSides, reduceMotion, model?.question.orEmpty(), keys::open, if (keys.hasAnswerToGive) keys::give else null, Modifier.fillMaxSize(),
         )
     }
-    Result(act, keys.isOpen, bar, layout, ground, Modifier.layoutFrame(slot))
+    Result(vote.result.takeIf { bar.guest(isSomebodyPressed) == DynamicClueBar.Guest.RESULT }, bar, layout, ground, Modifier.layoutFrame(slot))
 }
 
 /** The keyboard at whatever point of the turn it is. */
@@ -169,35 +157,10 @@ private fun TurnedKeys(
     }
 }
 
-/** What the vote came to, said by the clue bar on its own paper, and there until the person does something in the room,
- *  so that whoever looked away reads it when they look back. */
+/** What the vote came to, said by the clue bar on its own paper. */
 @Composable
-private fun Result(act: CheckVoteAct, isOpen: Boolean, bar: ClueBarState, layout: SolveLayout, ground: GridGround, modifier: Modifier) {
-    var said by remember { mutableStateOf<VoteCameTo?>(null) }
-    var actsBefore by remember { mutableIntStateOf(0) }
-    var isRead by remember { mutableStateOf(false) }
-    fun clear() {
-        said = null
-        bar.sayResult(false)
-    }
-    LaunchedEffect(act) {
-        val next = VoteWords.said(act)
-        if (next == null) {
-            // What it came to stands on. A check that never came back does not.
-            if (said?.isPassing == true) clear()
-            return@LaunchedEffect
-        }
-        said = next
-        isRead = false
-        actsBefore = bar.acts
-        bar.sayResult(true)
-        delay(LEAST_MS)
-        isRead = true
-    }
-    LaunchedEffect(bar.acts, isRead, said) { if (said?.isPassing == false && isRead && bar.acts != actsBefore) clear() }
-    LaunchedEffect(isOpen) { if (isOpen) clear() }
-    DisposableEffect(bar) { onDispose { bar.sayResult(false) } }
-    AnimatedContent(said.takeUnless { bar.hasMessage }, modifier, transitionSpec = placeTurn(), contentAlignment = Alignment.CenterStart, contentKey = { it?.text }, label = "") { one ->
+private fun Result(said: VoteCameTo?, bar: DynamicClueBar, layout: SolveLayout, ground: GridGround, modifier: Modifier) {
+    AnimatedContent(said, modifier, transitionSpec = placeTurn(), contentAlignment = Alignment.CenterStart, contentKey = { it?.text }, label = "") { one ->
         // Clear of an Undo that is small at the end.
         val clear = bar.tile + bar.pair
         Row(
@@ -212,6 +175,3 @@ private fun Result(act: CheckVoteAct, isOpen: Boolean, bar: ClueBarState, layout
         }
     }
 }
-
-/** Long enough to be read by somebody who was looking. */
-private const val LEAST_MS = 1_600L

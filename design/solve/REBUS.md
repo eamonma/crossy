@@ -84,7 +84,7 @@ is ringed in the same colour as the ring its square wears, so the eye ties the t
 letters exactly as they will rest (R20), in the mode they will be written in (ink or pencil), and
 wears a ring. An emptied entry shows an empty square.
 
-**R8 Nothing else moves.** The board, the clue slot and the keys keep their frames. The clue stays
+**R8 Nothing else moves.** The board, the dynamic clue bar and the keys keep their frames. The clue stays
 in its slot: the clue being answered never leaves while you answer it. The lens's letters are a
 fixed size for the board (about 0.62 of a square, never under 20 pt or over 30) and the lens grows
 in width as they are typed, to ten letters.
@@ -178,7 +178,7 @@ key echo. The cap speaks `solve.rebus.full`. A rebus square on the board reads i
 (`solve.grid.cursor`).
 
 **R27 Actions.** The Rebus key carries `solve.rebus.start` or `solve.rebus.commit` with the
-keyboard-key trait. VoiceOver and TalkBack offer Rebus as an action on the clue slot and on the
+keyboard-key trait. VoiceOver and TalkBack offer Rebus as an action on the dynamic clue bar and on the
 board. The lens is an element in the reading order after the board, labelled `solve.rebus.start`,
 valued with the entry's speech, with Done as its action. Large Content Viewer covers the Rebus key
 at accessibility sizes, as it does today (ACCESSIBILITY.md A4).
@@ -219,7 +219,7 @@ the real board, keys and entry state, with today's phones' behaviour for compari
 - **In the square (lost).** No chrome; the square takes the letters, ringed. From five letters on a
   15 by 15 phone board the entry is about 8 px type typed blind, and an accidental start is easy to
   miss.
-- **Clue slot (today on the phones, lost).** The clue being answered leaves exactly when it is
+- **Dynamic clue bar (today on the phones, lost).** The clue being answered leaves exactly when it is
   needed, and the letters sit a board's height from their square.
 
 Prior art, from a research pass on 2026-12-20: NYT's help centre (Escape enters rebus mode) and

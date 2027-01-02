@@ -7,20 +7,15 @@ import CrossyDesign
 import CrossyProtocol
 import SwiftUI
 
-/// Who has the clue bar's words, and what stands small at its end.
+/// The dynamic clue bar: the clue is its content, and everything else is a guest (design/solve/ASKING.md A27). This is
+/// the message in it: whether it has the words (ClueBarWords), or stands small at the end.
 @MainActor
 @Observable
-final class ClueBarState {
-    /// A message has the words.
-    private(set) var hasMessage = false
-    /// What a check vote came to has them.
-    private(set) var hasResult = false
-    var isSaying: Bool { hasMessage || hasResult }
-    /// How much of the bar's end a small message takes, and the vote's small pair of keys, which is outermost.
+final class DynamicClueBar {
+    /// The message has the words.
+    private(set) var isSaying = false
+    /// How much of the bar's end a small message takes.
     private(set) var tile: CGFloat = 0
-    private(set) var pair: CGFloat = 0
-    /// Everything the person has done in the room, counted. What a vote came to stands until the next.
-    private(set) var acts = 0
     /// The message the person went on from, which stands small.
     private var wentOnFrom: PlaceMessage.ID?
     /// The clue is under a message that a finger is taking away, and is back before it has gone.
@@ -58,17 +53,11 @@ final class ClueBarState {
         tell(said)
     }
 
-    func act() { acts += 1 }
-
-    func sayResult(_ says: Bool) { if hasResult != says { hasResult = says } }
-
-    func standPair(_ width: CGFloat) { if pair != width { pair = width } }
-
     private func tell(_ said: PlaceMessage?) {
         let isSmall = said.map(isSmall) ?? false
         let says = said != nil && !isSmall && !isLeaving
         let end = isSmall ? Self.small + 6 : 0
-        if hasMessage != says { hasMessage = says }
+        if isSaying != says { isSaying = says }
         if tile != end { tile = end }
     }
 }
@@ -76,12 +65,16 @@ final class ClueBarState {
 struct ClueBarSays: View {
     let places: Places
     let gameId: String
-    let bar: ClueBarState
+    let bar: DynamicClueBar
     let slot: CGRect
     let slotType: SlotTypeScale
     /// What else stands at the bar's end.
     var end: CGFloat = 0
+    /// Somebody's line, or the clue list, stands where this does. Whoever cannot see Undo has no time to press it.
+    let isAside: Bool
     let onAsk: (RosterMember, ClueName) -> Void
+    /// The words were pressed, for the clue under them.
+    let onGoOn: () -> Void
     @State private var glide = FingerGlide()
     @Environment(\.gridGround) private var ground
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -91,7 +84,7 @@ struct ClueBarSays: View {
     var body: some View {
         let now = places.heading(inRoom: gameId)
         let small = CGRect(
-            x: slot.maxX - 5 - end - ClueBarState.small, y: slot.minY + 5, width: ClueBarState.small,
+            x: slot.maxX - 5 - end - DynamicClueBar.small, y: slot.minY + 5, width: DynamicClueBar.small,
             height: slot.height - 10)
         let isSmall = now.map { bar.isSmall($0.said) } ?? false
         let frame = isSmall ? small : slot
@@ -113,7 +106,23 @@ struct ClueBarSays: View {
             glide.put(.zero, presence: 1)
             bar.stand(now?.said)
         }
-        .onDisappear { bar.stand(nil) }
+        .onChange(of: Stands(id: now?.said.id, place: now?.place, isAside: isAside), initial: true) { was, now in
+            if let place = was.place { places.hold(place, false, by: .aside) }
+            if let place = now.place { places.hold(place, now.isAside, by: .aside) }
+        }
+        .onDisappear {
+            if let now { places.hold(now.place, false, by: .aside) }
+            bar.stand(nil)
+        }
+        .opacity(isAside ? 0 : 1)
+        .allowsHitTesting(!isAside)
+        .accessibilityHidden(isAside)
+    }
+
+    private struct Stands: Equatable {
+        let id: PlaceMessage.ID?
+        let place: Place?
+        let isAside: Bool
     }
 
     private func words(_ said: PlaceMessage, _ place: Place) -> some View {
@@ -122,7 +131,9 @@ struct ClueBarSays: View {
                 .font(PlaceType.clue(slotType)).foregroundStyle(ink)
                 // A sentence with a whole name in it is never cut.
                 .lineLimit(6).minimumScaleFactor(0.5)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .onTapGesture(perform: onGoOn)
             if said.hasButton {
                 PlaceButton(places: places, place: place, said: said, font: PlaceType.clue(slotType)) {
                     glide.travelled < 8
@@ -140,6 +151,8 @@ struct ClueBarSays: View {
         .padding(.trailing, said.hasButton ? 2 : said.away != nil ? 6 : ClueSlotContent.horizontalPadding)
         .accessibilityElement(children: .contain)
         .modifier(BarHeld(grab: { grab(place) }, drag: { drag($0, said) }, release: { release($0, said, place) }))
+        // The words can go from under the finger, as somebody types with another.
+        .onDisappear { places.hold(place, false, by: .finger) }
     }
 
     private func tile(_ said: PlaceMessage, _ place: Place) -> some View {

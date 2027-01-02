@@ -25,9 +25,15 @@
         let puzzle: GridPuzzle
         let clues: ClueBook
         private(set) var said: [String] = []
-        /// Seconds the asks' clock is ahead, for a test that will not wait.
-        final class Ahead { var seconds: TimeInterval = 0 }
-        let ahead = Ahead()
+        /// What a vote did to the hand and said aloud.
+        final class Senses {
+            var felt: [SolveHaptic] = []
+            var heard: [String] = []
+        }
+        let senses = Senses()
+        let vote: RoomVote
+        /// The reader's side of a vote, to answer one as their keys do.
+        var voteKeys: VoteKeys { vote.keys }
         /// The welcome the room opened with.
         private(set) var last: WelcomeMessage!
         private let window: NSWindow
@@ -57,19 +63,22 @@
                 arrangement?.layout(in: opens)
                 ?? .make(screen: phone.size, safeArea: phone.safe, textSize: SlotTextSize(type))
             selection = SelectionModel(store: store, puzzle: puzzle)
-            asks = AskRoomModel(port: port) { [ahead] in
-                Date().timeIntervalSinceReferenceDate + ahead.seconds
-            }
+            asks = AskRoomModel(port: port)
             asks.crews = crews
             port.waits = RoomAsks(muted: false, asks: waits)
             if let landing { asks.land(on: landing) }
             let notice = RoomNoticeModel(places: Places(announce: { _ in }), gameId: "rig")
             self.notice = notice
             let asks = asks
+            vote = RoomVote(
+                store: store,
+                senses: VoteSenses(
+                    feel: { [senses] in senses.felt.append($0) }, say: { [senses] in senses.heard.append($0) }))
             let room = SolveScreen(
                 store: store, puzzle: puzzle, clues: clues, roomName: "Tuesday", model: selection, chrome: chrome,
                 notice: notice
             )
+            .voting(vote)
             .environment(\.askRoom, asks)
             .environment(\.crewFinish, finish)
             .environment(\.crewInvite, invite)

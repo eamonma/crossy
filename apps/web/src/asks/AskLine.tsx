@@ -5,6 +5,7 @@ import { Copy } from "@crossy/copy/web";
 import { identityColor } from "../ui/identityRoster";
 import { useTheme } from "../ui/useTheme";
 import { RoomLine } from "../flare/RoomLine";
+import { SaidOfClue } from "../flare/SaidOfClue";
 import type { LineAct } from "../flare/RoomLine";
 import { AskFaces } from "./AskFaces";
 import type { AskShown } from "./useAskLine";
@@ -64,22 +65,16 @@ export function AskLine({
       onFocusLost={onFocusLost}
     >
       <AskFaces people={people} px={22} />
-      {/* On a phone the clue's tag stands beside the shorter words, so a long name never hides which
-          clue it is. */}
-      <span className="hidden min-w-0 truncate font-semibold text-text md:block">
-        {askedLine(names, clue)}
-      </span>
-      <span className="min-w-0 truncate font-semibold text-text md:hidden">
-        {Copy.asking.tag({ names })}
-      </span>
-      <span className="shrink-0 text-caption font-bold tabular-nums text-text-subtle md:hidden">
-        {wordTag(clue)}
-      </span>
-      {went === null && (
-        <span className="min-w-0 flex-1 basis-0 truncate text-text-muted">
-          {clue.text ?? ""}
-        </span>
-      )}
+      <SaidOfClue
+        name={names}
+        ways={[
+          (args) => askedLine(args.name, clue),
+          (args) => Copy.asking.tag({ names: args.name }),
+        ]}
+        namesClue
+        tag={wordTag(clue)}
+        clue={went === null ? (clue.text ?? "") : null}
+      />
     </RoomLine>
   );
 }

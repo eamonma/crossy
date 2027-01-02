@@ -240,18 +240,19 @@ public final class GameStore {
     /// seq gate — snapshot healing (welcome/sync carrying standing marks) is history
     /// arriving, not a moment, and stays silent. The marks and count themselves are
     /// state (`checkedWrong`/`checkCount`); this only surfaces the beat for the
-    /// view's haptic. Set by the composition root.
+    /// view's haptic. One listener, the vote (CrossyUI's RoomVote): a second would silence it.
     @ObservationIgnored public var onPuzzleChecked: (@MainActor (PuzzleCheckedMessage) -> Void)?
 
     /// A check vote opened, cast, or closed (PROTOCOL.md §6, §10; D32): the onPuzzleChecked
     /// pattern for the three vote beats. Fired only under the §7 seq gate, so snapshot healing
     /// (a reconnect welcome carrying an open vote) stays silent and the view presents the vote
     /// card's beats only on a live transition, never on history arriving. The vote state
-    /// itself is `checkVote`; these only surface the beats for haptics and motion. Set by the
-    /// composition root.
+    /// itself is `checkVote`; these only surface the beats for haptics and motion. One listener,
+    /// as for onPuzzleChecked.
     @ObservationIgnored public var onCheckVoteOpened: (@MainActor (CheckVoteOpenedMessage) -> Void)?
     @ObservationIgnored public var onCheckVoteCast: (@MainActor (CheckVoteCastMessage) -> Void)?
-    @ObservationIgnored public var onCheckVoteClosed: (@MainActor (CheckVoteClosedMessage) -> Void)?
+    /// With the vote as it stood, every answer in it: `checkVote` is nil by then. Nil for a close with no vote open.
+    @ObservationIgnored public var onCheckVoteClosed: (@MainActor (CheckVoteClosedMessage, CheckVoteState?) -> Void)?
 
     /// Inbound reactions hand off to the view layer through this, the onConflictFlash
     /// pattern: the store holds NOTHING for a reaction (never stored, never sequenced,
@@ -825,8 +826,9 @@ public final class GameStore {
             // outcome. A `passed` close is followed by one puzzleChecked at the next seq (the
             // marks and count land there); a `failed` or `cancelled` close changes neither.
             applySequenced(event.seq) {
+                let vote = checkVote
                 checkVote = nil
-                onCheckVoteClosed?(event)
+                onCheckVoteClosed?(event, vote)
             }
         case .kicked(let notice):
             // Followed by close 1008; the transport surfaces the closure. Nothing to

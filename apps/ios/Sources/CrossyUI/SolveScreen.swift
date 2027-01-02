@@ -171,21 +171,8 @@ public struct SolveScreen: View {
     /// replacing the inflate-from-the-pill morph). A mid-solve surface only, so
     /// openFacts gates it to `ongoing` and a terminal transition dismisses it.
     @State private var factsPresented = false
-    // The check vote (PROTOCOL.md §10, D32; Vote/). `voteMirror` mirrors `store.checkVote` so a close callback can
-    // read the pre-close vote (the store has already cleared it when the close beat fires); `voteAct` is what plays
-    // after a close, token-guarded against a newer vote superseding a scheduled withdrawal.
-    @State private var voteMirror: CheckVoteState?
-    @State private var voteAct: CheckVoteAct = .none
-    @State private var voteActToken = 0
-    /// The reader's side of the vote, and the keyboard's way to its two keys and back.
-    @State private var voteKeys = VoteKeys()
-    @State private var keyTurn = KeyTurn()
-    /// The mark wash (U6): the reference-date instant a passing check's coats begin revealing
-    /// in ascending cell order. Set on a live attributed check (never on snapshot healing, never
-    /// under Reduce Motion), a breath after the marks apply, and retired once the wash finishes;
-    /// the token guards the retirement against a newer wash.
-    @State private var checkWashStartedAt: TimeInterval?
-    @State private var checkWashToken = 0
+    /// The vote to check the puzzle (Vote/).
+    @State private var vote: RoomVote
     @State private var relay = CursorRelayThrottle()
     @State private var relayTrailing: Task<Void, Never>?
     /// The reaction sticker book (Wave 7.5; PROTOCOL.md §9): beside the store, never
@@ -242,7 +229,7 @@ public struct SolveScreen: View {
     @Environment(\.roomEnding) private var roomEnding
     @Environment(\.displayScale) private var displayScale
     /// Who has the clue bar's words (InPlace/ClueBarSays.swift).
-    @State private var clueBar = ClueBarState()
+    @State private var clueBar = DynamicClueBar()
     /// A clue's menu asked for by name (A5).
     @State private var askByName: AskMenuRequest?
     /// Asks that have come in and not been read yet, as `arrivedFlares` are.
@@ -356,6 +343,7 @@ public struct SolveScreen: View {
         _model = State(initialValue: selection)
         _pen = State(
             initialValue: BoardPen(room: .init(store), selection: selection, reader: { PencilReading.reader() }))
+        _vote = State(initialValue: RoomVote(store: store))
         _chrome = State(initialValue: chrome ?? RoomChromeModel())
         // A composition root that also drives the island snapshot passes the SAME cache it
         // hands `.solveActivity`, so the island writer reads the very images the room already
@@ -367,6 +355,13 @@ public struct SolveScreen: View {
     func around(_ model: AroundModel) -> SolveScreen {
         var room = self
         room._around = State(initialValue: model)
+        return room
+    }
+
+    /// The same room with a vote the caller holds, to answer one from outside.
+    func voting(_ vote: RoomVote) -> SolveScreen {
+        var room = self
+        room._vote = State(initialValue: vote)
         return room
     }
 
@@ -667,7 +662,7 @@ public struct SolveScreen: View {
         .task(id: flareClockKey) { await runFlareClock() }
     }
 
-    /// The scripted intents (evidence only), the vote mirror, and the room's appearing and
+    /// The scripted intents (evidence only), the vote, and the room's appearing and
     /// leaving.
     private func roomLifecycle(_ content: some View) -> some View {
         content
@@ -684,6 +679,8 @@ public struct SolveScreen: View {
             case .share?: shareInvite()
             case .flareGo?, .flareBack?: performFlareLine()
             case .flareDismiss?: dismissFlare()
+            case .verb(let verb)?: pressVerb(verb)
+            case .square(let cell)?: placeCursor(cell)
             case nil: break
             }
         }
@@ -692,27 +689,10 @@ public struct SolveScreen: View {
             guard let action = chrome.endgameScriptAction else { return }
             endgameCommand = EndgameCommand(id: (endgameCommand?.id ?? 0) + 1, action: action)
         }
-        .onChange(of: store.checkVote) { _, vote in
-            standAtVote()
-            // The last vote is kept: its close is read against it.
-            if let vote { voteMirror = vote }
-        }
-        .onChange(of: store.welcomes) {
-            standAtVote()
-            voteKeys.reconnected()
-        }
-        .onChange(of: store.lastRejection) { _, no in
-            if let no { voteKeys.refused(no.code, commandId: no.commandId) }
-        }
+        .modifier(VoteListens(vote: vote))
         .onAppear {
             finishOffer?.hasLeft = false
             observeRoomState()
-            // Seed the close-state mirror: a rejoin mid-vote heals `checkVote` from the
-            // snapshot before this view observes any change, and without the seed the
-            // eventual close would find no pre-close vote to resolve against.
-            voteMirror = store.checkVote
-            voteKeys.cast = { [store] in store.castCheckVote(voteSeq: $0, approve: $1, commandId: $2) }
-            standAtVote()
             // Seed the haptic fold (the first observation never buzzes) and
             // keep the generators warm (the KeyHaptics discipline).
             observeHaptics()
@@ -721,9 +701,6 @@ public struct SolveScreen: View {
             flareQuiet = reduceMotion
             sceneAway = scenePhase == .background
             wireFlareSink()
-            // The room's check landing and the three vote beats (PROTOCOL.md §6, §10; D32):
-            // the card, the haptics, and the reveal. Fired only for live sequenced events.
-            wireCheckVoteBeats()
             wireMilestones()
         }
         // The sink closes over the grid it validates against, so the live room's
@@ -819,7 +796,7 @@ public struct SolveScreen: View {
             if !opening && keepsTheSlot {
                 instrument(layout: layout, status: status, spectating: spectating)
                     .accessibilitySortPriority(layout.places == nil ? 0 : BesideReading.keys)
-                    .modifier(LettersAway(turn: keyTurn))
+                    .modifier(LettersAway(turn: vote.turn))
                     .modifier(instrumentUnderList(layout: layout))
                     .transition(
                         reduceMotion
@@ -856,7 +833,7 @@ public struct SolveScreen: View {
                     .accessibilitySortPriority(1)
             }
 
-            if !opening, let person = aroundPicked, flareLine == nil, !isBarSaying {
+            if !opening, let person = aroundPicked, flareWhole == nil, !isBarSaying {
                 aroundLine(person, layout: layout)
                     .accessibilitySortPriority(0.5)
             }
@@ -864,7 +841,7 @@ public struct SolveScreen: View {
             // Someone called the room (FLARE.md F11): the line in the slot's frame, outside
             // the board and the keys, moving nothing. VoiceOver reaches it right after the
             // slot (F18).
-            if !opening && keepsTheSlot, let line = flareLine, !isBarSaying {
+            if !opening && keepsTheSlot, let line = flareWhole, !isBarSaying {
                 flareLineView(line, layout: layout)
                     .accessibilitySortPriority(0.5)
             }
@@ -881,7 +858,7 @@ public struct SolveScreen: View {
 
             // The check vote (PROTOCOL.md §10, D32): two keys where the letters are, or a small pair in the clue bar.
             // Nothing for a solo electorate.
-            if !opening && keepsTheSlot { checkVoteLayer(layout: layout) }
+            if !opening && keepsTheSlot { voteLayer(layout: layout) }
 
             #if DEBUG
                 // The rest line (evidence only): where a floating video's bottom edge
@@ -999,7 +976,6 @@ public struct SolveScreen: View {
         content
             .onAppear {
                 pen.onDown = {
-                    goOnFromMessage()
                     dismissTransients()
                     around.close()
                     actInRoom()
@@ -1026,7 +1002,7 @@ public struct SolveScreen: View {
 
     /// Somebody's line, or the room's, has the clue's place.
     private var isClueCovered: Bool {
-        flareLine != nil || aroundPicked != nil || askLineShowing != nil || isBarSaying
+        flareWhole != nil || aroundPicked != nil || askLineShowing != nil || isBarSaying
     }
 
     private func clueChrome(layout: SolveLayout, status: RoomStatus) -> some View {
@@ -1048,6 +1024,7 @@ public struct SolveScreen: View {
             // first empty cell, its first cell when full.
             onJump: {
                 around.close()
+                actInRoom()
                 model.jump(to: ClueBrowserList.rowTapTarget($0, filled: filledCells))
             },
             deviceClass: layout.deviceClass,
@@ -1061,18 +1038,24 @@ public struct SolveScreen: View {
             askReserve: barEnd(layout: layout))
     }
 
-    private func askReserve(layout: SolveLayout) -> CGFloat { askTile(layout: layout)?.reserve ?? 0 }
+    private func tileReserve(layout: SolveLayout) -> CGFloat { barTile(layout: layout)?.reserve ?? 0 }
 
     /// Everything small at the clue's end, which its words keep clear of.
-    private func barEnd(layout: SolveLayout) -> CGFloat { askReserve(layout: layout) + clueBar.tile + clueBar.pair }
+    private func barEnd(layout: SolveLayout) -> CGFloat {
+        tileReserve(layout: layout) + clueBar.tile + vote.footprint.barEnd
+    }
 
     /// The clue bar has a message in it and not the clue. As the heading of the clue list it has the clue.
-    private var isBarSaying: Bool { clueBar.isSaying && !isClueListOpen }
+    private var isBarSaying: Bool { barWords != .clue }
+
+    private var barWords: ClueBarWords {
+        .holder(isListOpen: isClueListOpen, hasMessage: clueBar.isSaying, hasVoteResult: vote.footprint.hasWords)
+    }
 
     /// The clue bar, short of a vote's small pair of keys at its end.
     private func lineSlot(_ layout: SolveLayout) -> CGRect {
         var slot = layout.clueSlot
-        slot.size.width -= clueBar.pair
+        slot.size.width -= vote.footprint.barEnd
         return slot
     }
 
@@ -1081,17 +1064,14 @@ public struct SolveScreen: View {
     /// What the room has to say, in the bar (InPlace/ClueBarSays.swift). Somebody's line that arrives there, and one
     /// the person asks for, has the words before it.
     private func clueBarSays(layout: SolveLayout) -> some View {
-        let isOther = flareLine != nil || aroundPicked != nil
-        let isAside = isClueListOpen || clueBar.tile > 0 && isOther
+        let isOther = flareWhole != nil || aroundPicked != nil
         return ClueBarSays(
             places: notice.places, gameId: notice.gameId, bar: clueBar, slot: lineSlot(layout),
-            slotType: layout.slotType, end: askTile(layout: layout).map { $0.width + AskLineTile.gap } ?? 0
-        ) { person, clue in
-            if let askRoom { Task { await askRoom.ask(person, about: clue) } }
-        }
-        .opacity(isAside ? 0 : 1)
-        .allowsHitTesting(!isAside)
-        .accessibilityHidden(isAside)
+            slotType: layout.slotType, end: barTile(layout: layout).map { $0.width + BarTile.gap } ?? 0,
+            isAside: isClueListOpen || clueBar.tile > 0 && isOther,
+            onAsk: { person, clue in if let askRoom { Task { await askRoom.ask(person, about: clue) } } },
+            onGoOn: goOnFromMessage
+        )
         // Read right after the clue.
         .accessibilitySortPriority(0.5)
         .onChange(of: isOther) { _, isOther in if isOther { goOnFromMessage() } }
@@ -1201,7 +1181,7 @@ public struct SolveScreen: View {
             // The check mark wash (Wave 15.5, U6): a passing check reveals its coats
             // in ascending cell order from this instant. Nil except during the reveal
             // (and always nil under Reduce Motion), where the coats draw instantly.
-            checkWashStartedAt: checkWashStartedAt,
+            checkWashStartedAt: vote.footprint.washStartedAt,
             // Built from the layout alone (DESIGN.md §2, the constant-built inset):
             // never a reported frame, never the clue.
             occlusion: occlusion,
@@ -1234,14 +1214,7 @@ public struct SolveScreen: View {
                 actInRoom()
                 act(intent)
             },
-            onPlaceCursor: { cell in
-                dismissTransients()
-                actInRoom()
-                model.tap(cell: cell)
-                pen.ask(cell)
-                pen.fingerHasIt()
-                if isWide { tellKeys(.fingerOnBoard) }
-            }
+            onPlaceCursor: placeCursor
         )
         .holding(boardHold)
         .written(by: penOnBoard)
@@ -1716,24 +1689,11 @@ public struct SolveScreen: View {
     private var rosterMembers: [RosterMember] {
         store.participants.map {
             RosterMember(
-                userId: $0.userId,
-                displayName: $0.displayName,
-                wireColor: $0.color,
-                avatarUrl: $0.avatarUrl,
-                isHost: $0.role == .host,
-                isSpectator: $0.role == .spectator,
-                connected: $0.connected,
+                $0,
                 cursor: store.cursors[$0.userId].map {
                     RosterCursor(cell: $0.cell, isAcross: $0.direction == .across)
                 })
         }
-    }
-
-    /// Solo = the only connected host/solver (the electorate would be one), so the vote
-    /// auto-passes and the Check control keeps the plain confirm (PROTOCOL.md §10, D32; Wave
-    /// 15.5). Spectators never vote, so they never count toward multiplayer.
-    private var isSoloRoom: Bool {
-        store.participants.filter { $0.connected && $0.role != .spectator }.count <= 1
     }
 
     /// Cells rendering non-null (the INV-10 composite), for the browser's
@@ -1801,26 +1761,16 @@ public struct SolveScreen: View {
             solveTimeSeconds: store.stats?.headlineSolveSeconds,
             firstFillAt: store.firstFillAt,
             completedAt: store.completedAt ?? store.abandonedAt,
-            // The confirm-time race resolves in layers (design R2): fullness re-derives from
-            // SEQUENCED state at the propose tap — a teammate emptying a cell between render
-            // and propose quietly falls back to the row, already disabled again — and a server
-            // GRID_NOT_FULL / VOTE_PENDING stays quiet (§11 non-fatal). The send is the store's
-            // intent (R1); the sheet closes so the vote or the marks land in view.
-            onCheckPuzzle: {
-                guard store.filledCount == puzzle.playableCellCount else { return }
-                store.checkPuzzle()
-                factsPresented = false
-            },
+            // A server's GRID_NOT_FULL or VOTE_PENDING stays quiet (§11 non-fatal). The sheet closes so the vote or
+            // the marks land in view.
+            onCheckPuzzle: { if vote.propose(over: puzzle) { factsPresented = false } },
             // The abandon's terminal transition dismisses the sheet through observeRoomState
             // anyway; closing here too keeps it prompt.
             onEndGame: {
                 onEndGame()
                 factsPresented = false
             },
-            // Solo keeps the plain confirm; a multiplayer room proposes through the
-            // hold-to-propose control, opening the vote for the room (PROTOCOL.md §10, D32;
-            // Wave 15.5). Solo is the only connected host/solver (the electorate of one).
-            soloRoom: isSoloRoom,
+            soloRoom: vote.isAlone,
             muted: asksMuted,
             plainGrid: roomPictures?.plainGrid(in: roomStatus))
     }
@@ -2049,169 +1999,20 @@ public struct SolveScreen: View {
         .transition(.opacity)
     }
 
-    // MARK: - The check vote (PROTOCOL.md §10, D32; Wave 15.10)
+    // MARK: - The check vote (Vote/)
 
-    private func checkVoteLayer(layout: SolveLayout) -> some View {
+    private func voteLayer(layout: SolveLayout) -> some View {
         VoteLayer(
-            keys: voteKeys, turn: keyTurn, bar: clueBar, layout: layout, ground: ground,
-            model: (store.checkVote ?? voteMirror).flatMap(checkVoteModel), act: voteAct, me: store.selfUserId,
-            isBusy: model.isRebusActive || isClueListOpen || fan.isOpen || factsPresented, isListOpen: isClueListOpen,
-            member: checkVoteMember
-        )
-        // The newest thing has the clue bar's words, and an Undo that is still open is small beside them.
-        .onChange(of: voteAct) { _, act in if VoteWords.said(act) != nil { goOnFromMessage() } }
+            vote: vote, layout: layout, ground: ground,
+            isBusy: model.isRebusActive || isClueListOpen || fan.isOpen || factsPresented,
+            hasBar: barWords == .voteResult, barEnd: clueBar.tile,
+            // The newest thing has the clue bar's words, and an Undo that is still open is small beside them.
+            onWords: goOnFromMessage)
     }
 
-    /// The vote as the store has it. One found in a snapshot opens with no beat, and ends by its own `expiresAt`.
-    private func standAtVote() {
-        guard let vote = store.checkVote, CheckVoteModel.shouldPresent(vote: vote) else { return voteKeys.stand(nil) }
-        voteKeys.stand(OpenVote(vote, me: store.selfUserId, end: OpenVote.end(expires: vote.expiresAt, now: .now)))
-    }
-
-    private func checkVoteModel(_ vote: CheckVoteState) -> CheckVoteModel? {
-        CheckVoteModel.make(vote: vote, selfUserId: store.selfUserId) { id in
-            store.participants.first { $0.userId == id }?.displayName
-        }
-    }
-
-    /// An elector's roster identity for the vote's pucks (real avatars and colors). A
-    /// departed member reads as the neutral unnamed person (common.someone), never a raw
-    /// userId, colored by the id hash exactly as GridPresence colors an unknown cursor.
-    private func checkVoteMember(_ userId: String) -> RosterMember {
-        rosterMembers.first { $0.userId == userId }
-            ?? RosterMember(
-                userId: userId, displayName: Copy.common.someone, wireColor: "",
-                avatarUrl: nil, isHost: false, isSpectator: false, connected: true)
-    }
-
-    /// Post a polite VoiceOver announcement for a vote beat (U10). The strings are pinned
-    /// pure (CheckVoteAnnouncement); only the posting lives here.
-    private func announceVote(_ line: String) {
-        #if os(iOS)
-            AccessibilityNotification.Announcement(line).post()
-        #endif
-    }
-
-    /// Wire the vote beats (PROTOCOL.md §6, §10; D32) to the two keys, the haptics (U9), and the
-    /// VoiceOver announcements (U10). Fired only under the store's §7 seq gate, so snapshot
-    /// healing stays silent; solo votes are skipped entirely (no chrome, no beat).
-    private func wireCheckVoteBeats() {
-        store.onCheckVoteOpened = { msg in
-            guard let vote = store.checkVote, !vote.isSolo else { return }
-            voteActToken += 1  // a fresh question supersedes any standing recess
-            voteAct = .none
-            // Nothing is taken out of the hands: a list or a sheet stays, and the keyboard turns after it.
-            voteKeys.stand(
-                OpenVote(
-                    vote, me: store.selfUserId,
-                    end: OpenVote.end(opened: msg.at, expires: msg.expiresAt, now: .now)), isNew: true)
-            SolveHaptics.shared.play(.checkVoteOpened)  // one firm impact: the floor is called
-            if let model = checkVoteModel(vote) {
-                announceVote(CheckVoteAnnouncement.opened(model: model))
-            }
-        }
-        store.onCheckVoteCast = { msg in
-            // The reader's own was felt as it was given.
-            guard store.checkVote != nil, msg.by != store.selfUserId || voteKeys.mine == nil else { return }
-            SolveHaptics.shared.play(.checkVoteBallot)  // the division counts, one light tick
-        }
-        store.onCheckVoteClosed = { msg in
-            // The store cleared `checkVote` already; read the pre-close vote from the mirror
-            // (seeded on appear, so a rejoin mid-vote resolves cleanly too).
-            guard let vote = voteMirror, !vote.isSolo, let model = checkVoteModel(vote)
-            else {
-                voteAct = .none
-                return
-            }
-            let token = voteActToken + 1
-            voteActToken = token
-            let act = CheckVoteCloseAct.forClose(
-                outcome: msg.outcome, reason: msg.reason, viewerRole: model.viewerRole,
-                approvals: vote.approvals.count, needed: vote.needed)
-            switch act {
-            case .none:
-                // Terminal: nothing is said (completion/abandon supersedes, U1).
-                withAnimation(reduceMotion ? nil : .crossyChrome) { voteAct = .none }
-            case .checking:
-                // The pass: the clue bar says "Checking…" and the board has the
-                // breath and the wash (onPuzzleChecked). The success haptic fires there,
-                // timed to the wash (U6), never here.
-                withAnimation(reduceMotion ? nil : .crossyChrome) { voteAct = .checking }
-                announceVote(Copy.check.vote.checking)
-                // A pass close is always followed by puzzleChecked at the next seq; if a
-                // drop swallows it, "Checking…" still stands down.
-                scheduleActWithdraw(token: token, after: 5000)
-            case .resolution(let resolution):
-                // The recess (U7): two soft taps, and the one calm line (plus the proposer's
-                // tally) in the clue bar.
-                if let haptic = CheckVoteHaptics.forClose(
-                    outcome: msg.outcome, reason: msg.reason)
-                {
-                    SolveHaptics.shared.play(haptic)
-                }
-                withAnimation(reduceMotion ? nil : .crossyChrome) { voteAct = act }
-                announceVote(CheckVoteAnnouncement.closed(resolution))
-                scheduleActWithdraw(token: token, after: 2500)
-            case .revealed:
-                break  // never staged by a close
-            }
-        }
-        // The check landing (PROTOCOL.md §6, §10; D32). A vote pass (the clue bar says
-        // "Checking…") runs the U6 ceremony: the just-applied coats hide, one deliberate
-        // ~600 ms breath, then they wash in ascending cell order (< 900 ms) with the success
-        // haptic timed to the wash start, and "{n} to fix" lands LAST, after the wash
-        // settles. A solo pass and a bare rollout check are instant: the quiet checkLanded
-        // thud (Wave 15.10 fix: the fanfare belongs only to a vote that really stood), no
-        // wash, no chrome.
-        store.onPuzzleChecked = { msg in
-            guard case .checking = voteAct else {
-                SolveHaptics.shared.play(
-                    CheckVoteHaptics.forPuzzleChecked(
-                        attributed: msg.by != nil, voteStood: false))
-                return
-            }
-            let count = msg.wrongCells.count
-            let token = voteActToken + 1
-            voteActToken = token
-            guard !reduceMotion else {
-                // Reduce Motion: no breath, no wash. The coats are already at full opacity
-                // (checkWashStartedAt stays nil); land the count and the success now.
-                SolveHaptics.shared.play(.checkVotePassed)
-                voteAct = .revealed(count)
-                announceVote(CheckVoteAnnouncement.toFix(count))
-                scheduleActWithdraw(token: token, after: 2500)
-                return
-            }
-            // Hide the coats now (a future start makes every reveal 0 during the breath),
-            // then wash them in.
-            let breathMilliseconds = 600
-            let start = Date().timeIntervalSinceReferenceDate + Double(breathMilliseconds) / 1000
-            checkWashStartedAt = start
-            let washToken = checkWashToken + 1
-            checkWashToken = washToken
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(breathMilliseconds))
-                SolveHaptics.shared.play(.checkVotePassed)  // timed to the wash start
-                // Retire the wash once it finishes (< 900 ms), re-pausing the grid
-                // timeline, then land the count last (U6).
-                try? await Task.sleep(for: .milliseconds(950))
-                if checkWashToken == washToken { checkWashStartedAt = nil }
-                guard voteActToken == token else { return }
-                withAnimation(.crossyChrome) { voteAct = .revealed(count) }
-                announceVote(CheckVoteAnnouncement.toFix(count))
-                scheduleActWithdraw(token: token, after: 2500)
-            }
-        }
-    }
-
-    /// Withdraw the standing act after its beat, unless a newer vote or act superseded it
-    /// (the token guards against a fresh proposal landing during the withdrawal).
-    private func scheduleActWithdraw(token: Int, after milliseconds: Int) {
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(milliseconds))
-            guard voteActToken == token else { return }
-            withAnimation(reduceMotion ? nil : .crossyChrome) { voteAct = .none }
-        }
+    /// Somebody's face for the bar.
+    private func roomMember(_ userId: String) -> RosterMember {
+        rosterMembers.first { $0.userId == userId } ?? .departed(userId)
     }
 
     // MARK: - Morph geometry
@@ -2276,8 +2077,7 @@ public struct SolveScreen: View {
             return true
         default:
             if action.isLetter { tellKeys(.hardwareLetter) }
-            keyTurn.press()
-            goOnFromMessage()
+            vote.letterPressed()
             dismissTransients()
             around.close()
             actInRoom()
@@ -2443,6 +2243,12 @@ public struct SolveScreen: View {
         else { return nil }
         return FlareLine.make(
             showing, action: flares.lineAction(selection: model.selection, at: now), clues: clues)
+    }
+
+    /// The line, while it has the clue's place (F10): until the first press, and nowhere the viewer is already.
+    private var flareWhole: FlareLine? {
+        guard let line = flareLine, flares.isWhole, line.action != .none else { return nil }
+        return line
     }
 
     /// The line leaves with the marks: from the fade's start, unless a way back still holds it.
@@ -2765,8 +2571,10 @@ public struct SolveScreen: View {
         ZStack {
             if !opening && postGame.keepsTheSlot, let asked = askLineShowing {
                 askLineView(asked, layout: layout).accessibilitySortPriority(0.5)
-            } else if !opening, boardOnScreen, let tile = askTile(layout: layout) {
-                askLineSmall(tile, layout: layout).accessibilitySortPriority(0.5)
+            } else if !opening, boardOnScreen, let tile = barTile(layout: layout) {
+                BarTileView(tile: tile, ground: ground, slotType: layout.slotType) { press(tile) }
+                    .accessibilitySortPriority(0.5)
+                    .transition(.opacity)
             }
             #if os(iOS)
                 AskMenuButton(
@@ -2793,24 +2601,42 @@ public struct SolveScreen: View {
         return line.showing
     }
 
-    /// The line once it is small (A25). It keeps its end of the bar while the list opens, so that the clue's
-    /// words stay where they are.
-    private func askTile(layout: SolveLayout) -> AskLineTile? {
-        guard roomStatus == .ongoing, flareLine == nil, aroundPicked == nil, !isBarSaying, let line = askRoom?.line,
-            !line.isWhole, let showing = line.showing
-        else { return nil }
-        return AskLineTile(showing, more: line.more, slot: lineSlot(layout), type: layout.slotType)
+    /// What is small at the bar's end of a call or an ask, or of having gone to one (A25, F10): the call first. It
+    /// keeps its end of the bar while the list opens, so that the clue's words stay where they are.
+    private func barTile(layout: SolveLayout) -> BarTile? {
+        guard roomStatus == .ongoing, aroundPicked == nil, !isBarSaying else { return nil }
+        return flareLine.map { callTile($0, layout: layout) } ?? askTile(layout: layout)
     }
 
-    @ViewBuilder private func askLineSmall(_ tile: AskLineTile, layout: SolveLayout) -> some View {
-        if let line = askRoom?.line, let showing = line.showing {
-            AskLineSmall(
-                showing: showing, more: line.more, ground: ground, slotType: layout.slotType,
-                size: tile.frame.size, onOpen: openAskLine
-            )
-            .position(x: tile.frame.midX, y: tile.frame.midY)
-            .transition(.opacity)
+    private func callTile(_ line: FlareLine, layout: SolveLayout) -> BarTile? {
+        if case .back(let from) = line.action { return backTile(to: from, layout: layout) }
+        guard flareWhole == nil, flares.showing?.went == nil else { return nil }
+        let callers = line.callers.reversed().map { roomMember($0.userId) }
+        return BarTile(
+            .people(callers), tag: line.tag, label: line.actionLabel ?? line.announcement,
+            leads: line.action != .none, slot: lineSlot(layout), type: layout.slotType)
+    }
+
+    private func askTile(layout: SolveLayout) -> BarTile? {
+        guard let line = askRoom?.line, !line.isWhole, let showing = line.showing else { return nil }
+        if let went = showing.went { return backTile(to: went.from, layout: layout) }
+        let label = Copy.asking.asked(
+            names: AskMark(people: showing.people).names, label: showing.clue.spokenName)
+        return BarTile(
+            .people(showing.people), tag: showing.clue.tag, more: line.more, label: label, slot: lineSlot(layout),
+            type: layout.slotType)
+    }
+
+    private func backTile(to left: GridSelection, layout: SolveLayout) -> BarTile? {
+        clues.clue(at: left.cell, isAcross: left.isAcross).map {
+            BarTile(
+                .back, tag: $0.tag, label: Copy.room.flare.back(label: $0.spokenName), slot: lineSlot(layout),
+                type: layout.slotType)
         }
+    }
+
+    private func press(_ tile: BarTile) {
+        if flareLine != nil { performFlareLine() } else if tile.face == .back { pressAskLine() } else { openAskLine() }
     }
 
     /// It moves no cursor.
@@ -2820,17 +2646,14 @@ public struct SolveScreen: View {
     }
 
     /// Nobody else's line is in the clue bar's place, and the board is on the screen.
-    private var isAskLineFree: Bool { flareLine == nil && aroundPicked == nil && !clueBar.isSaying && boardOnScreen }
+    private var isAskLineFree: Bool {
+        flareLine == nil && aroundPicked == nil && !clueBar.isSaying && !vote.footprint.hasWords && boardOnScreen
+    }
 
     private func askLineView(_ asked: AskLine.Showing, layout: SolveLayout) -> some View {
         let action = askRoom?.lineAction(selection: model.selection, filled: filledCells) ?? .none
-        var backTo: String?
-        if case .back(let from) = action {
-            let left = clues.clue(at: from.cell, isAcross: from.isAcross) ?? asked.clue
-            backTo = Copy.room.flare.back(label: left.spokenName)
-        }
         return AskLineView(
-            showing: asked, action: action, backTo: backTo, ground: ground, slotType: layout.slotType,
+            showing: asked, leadsThere: action != .none, ground: ground, slotType: layout.slotType,
             size: lineSlot(layout).size, onPress: pressAskLine, onDismiss: { askRoom?.dismiss(asked.clue.ref) }
         )
         .position(x: lineSlot(layout).midX, y: lineSlot(layout).midY)
@@ -2933,15 +2756,7 @@ public struct SolveScreen: View {
                 showsVerbKeys: status == .ongoing && !spectating,
                 isAcross: model.selection.isAcross,
                 isPencilOn: model.isPencilOn,
-                onVerb: { verb in
-                    // A press is intent (DESIGN.md §4): panels yield at touch-down.
-                    // A second finger on another key ends a held Backspace.
-                    backspaceRepeat.cancel()
-                    dismissTransients()
-                    around.close()
-                    actInRoom()
-                    pressVerb(verb)
-                },
+                onVerb: pressVerb,
                 onFire: fireReaction,
                 call: callFace,
                 onCallDown: callDown,
@@ -2976,18 +2791,29 @@ public struct SolveScreen: View {
         }
     }
 
-    /// The person did something in the room.
+    /// A square of the board at the finger's going up.
+    private func placeCursor(_ cell: Int) {
+        dismissTransients()
+        actInRoom()
+        model.tap(cell: cell)
+        pen.ask(cell)
+        pen.fingerHasIt()
+        if isWide { tellKeys(.fingerOnBoard) }
+    }
+
+    /// The person did something in the room: whatever stands over the clue makes way for it (A27).
     private func actInRoom() {
+        if flares.isWhole { withAnimation(flareFade) { flares.act() } }
         askRoom?.act()
-        clueBar.act()
+        goOnFromMessage()
+        vote.personActed()
     }
 
     /// A letter-row key at touch-down. A press is intent (DESIGN.md §4): panels yield
     /// at touch-down (the deck presses on first contact), the letter still lands.
     /// Backspace arms its repeat (17.6); any other key, a second finger, ends a held one.
     private func pressDeck(_ key: DeckKey) {
-        keyTurn.press()
-        goOnFromMessage()
+        vote.letterPressed()
         dismissTransients()
         around.close()
         actInRoom()
@@ -3007,7 +2833,7 @@ public struct SolveScreen: View {
     /// nothing has replaced them.
     private func deckTakesHold(status: RoomStatus, spectating: Bool) -> Bool {
         status == .ongoing && !spectating && !fan.isOpen
-            && !chrome.isBrowserOpen
+            && !chrome.isBrowserOpen && !vote.footprint.hasKeyboard
     }
 
     /// The letter rows' frame by state (design/solve/UX.md, states without the deck):
@@ -3058,6 +2884,12 @@ public struct SolveScreen: View {
     /// steps the old chevrons and the board's swipes take; the direction bar is the
     /// same act as tapping the current cell. The reaction key is the fan's own.
     private func pressVerb(_ verb: VerbKey) {
+        // A press is intent (DESIGN.md §4): panels yield at touch-down.
+        // A second finger on another key ends a held Backspace.
+        backspaceRepeat.cancel()
+        dismissTransients()
+        around.close()
+        actInRoom()
         switch verb {
         case .previousClue:
             model.swipe(.previousWord)

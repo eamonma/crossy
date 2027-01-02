@@ -18,7 +18,7 @@ reaction button rides it, a feather veils the last row and rebus shoves the stac
 Meanwhile the letters sit 52 to 66 pt below where the hands expect them, over 64 pt of
 nothing. Home Row keeps the stack (system toolbar, board, clue, keys) and fixes its
 physics: letters at the system keyboard's height, verbs where the space bar lives, and
-a clue slot that never changes size.
+a dynamic clue bar that never changes size.
 
 ```
 +----------------------------------+
@@ -27,7 +27,7 @@ a clue slot that never changes size.
 | +------------------------------+ |
 | |            BOARD             | |
 | +------------------------------+ |
-| [ 16A With 23-Across and 41-   ] |  clue slot, constant
+| [ 16A With 23-Across and 41-   ] |  dynamic clue bar, constant
 | [ Down, classic 1967 film      ] |
 |  Q  W  E  R  T  Y  U  I  O  P    |
 |    A  S  D  F  G  H  J  K  L     |
@@ -42,21 +42,21 @@ a clue slot that never changes size.
 Each rule is a pass/fail test. Rules marked (unit) are unit tests over the layout
 function (`SolveLayoutTests`); the rest are judged on device and in screenshots.
 
-| #   | Rule                                         | Test                                                                                                                                                                                                                                                                  |
-| --- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| L1  | **Hands know the keys.**                     | (unit) The bottom letter row's centre is within 10 pt of the system keyboard's on every device class.                                                                                                                                                                 |
-| L2  | **Clue length moves nothing.**               | (unit) The clue slot's frame, the board's frame, every key's frame and the reaction key's frame are functions of screen size, safe area and text size only. The layout function takes no clue.                                                                        |
-| L3  | **The room moves, the instrument does not.** | With no input, nothing on screen moves by itself except people (cursors, letters, pucks, stickers) and the clock.                                                                                                                                                     |
-| L4  | **Chrome never covers its subject.**         | (unit) At rest no chrome frame intersects the board's frame. A zoomed board is drawn on under the clue slot to the deck's top, never under a key; its window still ends at the band's floor, so what the slot covers is what a pan has put out of the window (below). |
-| L5  | **Slack rises.**                             | (unit) Gaps between board, clue slot and deck are constants of 12 pt or less. Leftover height goes above the board, or into side margins when the board is height-bound.                                                                                              |
-| L6  | **Truth by construction.**                   | (unit) One pure function of (screen, safe area, text size) produces every band. The bands tile the screen height, and L1, L4 and L5 hold for 375x667 (no bottom inset), 390x844, 402x874, 393x852, 430x932 and 440x956.                                               |
+| #   | Rule                                         | Test                                                                                                                                                                                                                                                                        |
+| --- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| L1  | **Hands know the keys.**                     | (unit) The bottom letter row's centre is within 10 pt of the system keyboard's on every device class.                                                                                                                                                                       |
+| L2  | **Clue length moves nothing.**               | (unit) The dynamic clue bar's frame, the board's frame, every key's frame and the reaction key's frame are functions of screen size, safe area and text size only. The layout function takes no clue.                                                                       |
+| L3  | **The room moves, the instrument does not.** | With no input, nothing on screen moves by itself except people (cursors, letters, pucks, stickers) and the clock.                                                                                                                                                           |
+| L4  | **Chrome never covers its subject.**         | (unit) At rest no chrome frame intersects the board's frame. A zoomed board is drawn on under the dynamic clue bar to the deck's top, never under a key; its window still ends at the band's floor, so what the bar covers is what a pan has put out of the window (below). |
+| L5  | **Slack rises.**                             | (unit) Gaps between board, dynamic clue bar and deck are constants of 12 pt or less. Leftover height goes above the board, or into side margins when the board is height-bound.                                                                                             |
+| L6  | **Truth by construction.**                   | (unit) One pure function of (screen, safe area, text size) produces every band. The bands tile the screen height, and L1, L4 and L5 hold for 375x667 (no bottom inset), 390x844, 402x874, 393x852, 430x932 and 440x956.                                                     |
 
 ## The layout function
 
 `SolveLayout.make(screen:safeArea:textSize:)` in
 `apps/ios/Sources/CrossyUI/SolveLayout.swift`. Inputs: the screen size, the room
 container's safe-area insets (top is the status bar plus the system toolbar, bottom is
-the home indicator) and the system text size, which sets only the clue slot's height
+the home indicator) and the system text size, which sets only the dynamic clue bar's height
 (`design/solve/ACCESSIBILITY.md`). Output: every band and every key frame in screen
 coordinates. Views are thin readers of the result.
 
@@ -65,18 +65,18 @@ coordinates. Views are thin readers of the result.
 Width alone picks the class: under 380 pt is **compact**, 380 to 419 is **standard**,
 420 and up is **large**.
 
-| Constant                                     | compact | standard | large |
-| -------------------------------------------- | ------- | -------- | ----- |
-| Gap, toolbar to board                        | 4       | 4        | 6     |
-| Gap, board to clue slot                      | 8       | 6        | 10    |
-| Clue slot height (3 x line + air; at Large)  | 58      | 62       | 76    |
-| Gap, clue slot to deck                       | 8       | 8        | 10    |
-| Key height                                   | 44      | 50       | 53    |
-| Row pitch                                    | 50      | 57       | 61    |
-| Pad under the verb row (above the safe area) | 8       | 24       | 28    |
+| Constant                                           | compact | standard | large |
+| -------------------------------------------------- | ------- | -------- | ----- |
+| Gap, toolbar to board                              | 4       | 4        | 6     |
+| Gap, board to dynamic clue bar                     | 8       | 6        | 10    |
+| Dynamic clue bar height (3 x line + air; at Large) | 58      | 62       | 76    |
+| Gap, dynamic clue bar to deck                      | 8       | 8        | 10    |
+| Key height                                         | 44      | 50       | 53    |
+| Row pitch                                          | 50      | 57       | 61    |
+| Pad under the verb row (above the safe area)       | 8       | 24       | 28    |
 
 The deck is built up from the bottom: safe-area bottom, the pad, the verb row, three
-letter rows. The clue slot sits on the deck, the board band on the clue slot, and the
+letter rows. The dynamic clue bar sits on the deck, the board band on the dynamic clue bar, and the
 band's top is the toolbar's bottom plus its gap. The board is as large as fits in the
 band: when the band is taller than the screen is wide the board is width-bound and the
 leftover height goes above it (its bottom edge is anchored to the band's); otherwise it
@@ -86,7 +86,7 @@ in the table below gets its class's constants and the same construction.
 **The full-width snap.** A sliver of canvas beside the board reads as a mistake. When
 the height-bound board would fall short of the screen's width by 8 pt or less, the deck
 (letter rows and verb row together) drops by exactly that shortfall, taken from the pad
-under the verb row; the clue slot rides on the deck, the band grows by the same amount,
+under the verb row; the dynamic clue bar rides on the deck, the band grows by the same amount,
 and the board runs the full width. L1 wins over the snap: if the drop would put the
 bottom letter row more than 10 pt from the system keyboard's, the deck stays and the
 margin stays. A shortfall past 8 pt (the compact class, 393x852, 430x932) keeps the
@@ -102,14 +102,14 @@ clue bar (but this seems to have disappeared". The board's drawing runs from the
 edge to the deck's top (`boardDrawing`). Its window does not change with that: where a fitting
 board rests, how far a pan goes, which square the camera brings in and which square a finger
 may press are all measured against the band, and the rest of the drawing counts as covered
-(`gridOcclusion`). A touch on the slot is the slot's, and beside it or in the gap above the keys a
+(`gridOcclusion`). A touch on the bar is the bar's, and beside it or in the gap above the keys a
 touch does nothing. A finished board is drawn to the band's floor, since its story has the space
 below.
 
 At the foot (`BoardFoot`), both in the canvas's own colour, so that they show only where the
-board is behind them: a veil the shape of the slot, 0.9 or 0.97 with a picture on the board, under its glass, which keeps the
+board is behind them: a veil the shape of the bar, 0.9 or 0.97 with a picture on the board, under its glass, which keeps the
 clue's ink at 7:1 or better over anything (solid under Reduce Transparency), and a fade that
-begins beside the slot's lower half and is all but done at its foot, so that no key looks to have
+begins beside the bar's lower half and is all but done at its foot, so that no key looks to have
 cut a square and no letter leaves its feet in the gap. Stickers and Crosstopher's wake are on squares and end where the drawing ends. The
 rebus lens, a held square's menu and an ask float: the lens keeps to the window.
 
@@ -134,7 +134,7 @@ Points from the top. The function reproduces these within 0.5 pt.
 | Gap                 | 4                                                    | 4                                         | 6                                 |
 | Board               | 68-391 (323 square, centred, 21.5 pt cells on 15x15) | 105-495 (390 full width, snapped, 26 pt)  | 122-562 (440 full width, 29.3 pt) |
 | Gap                 | 8                                                    | 6                                         | 10                                |
-| Clue slot           | 399-457 (58)                                         | 501-563 (62)                              | 572-648 (76)                      |
+| Dynamic clue bar    | 399-457 (58)                                         | 501-563 (62)                              | 572-648 (76)                      |
 | Gap                 | 8                                                    | 8                                         | 10                                |
 | Letter rows (3)     | from 465; key 44, pitch 50                           | from 571; key 50, pitch 57                | from 658; key 53, pitch 61        |
 | Verb row            | 615-659                                              | 742-792                                   | 841-894                           |
@@ -203,8 +203,8 @@ the verb row, reaction key included, are one instrument container in the room. W
 the deck arrives (a live room's settle beat, when REST lands) the instrument rises the
 way the system keyboard does, from just below the screen's bottom edge
 (`SolveLayout.deckRise`, the deck's top to the screen's bottom), on the chrome spring;
-the board and the clue slot fade in place on the same beat. Before, the reaction key and
-the clue slot popped in unanimated while the letters flew in from a full screen height
+the board and the dynamic clue bar fade in place on the same beat. Before, the reaction key and
+the dynamic clue bar popped in unanimated while the letters flew in from a full screen height
 below and slid past the key. Inside the instrument the deck only ever changes in place:
 a terminal status or a seat change crossfades the letter rows and the verb keys while
 the reaction key stands. Under Reduce Motion the arrival is a cross-fade in place.
@@ -252,7 +252,7 @@ The fan keeps every capability it had (ReactionFanModel is unchanged):
 - The key and its fan stand in every room status (completed and abandoned included)
   and for spectators, at the same frame.
 
-## The clue slot
+## The dynamic clue bar
 
 - One constant height per device class and text size: 3 x line + air, the line the
   step's on compact and standard and the clue's on large, air 10, 14 and 22, the text
@@ -262,19 +262,21 @@ The fan keeps every capability it had (ReactionFanModel is unchanged):
 - The label (for example `16A`) runs in at the start of the first line, in a
   fixed-width column sized to the puzzle's widest label, so the clue's first glyph has
   one horizontal position for the whole puzzle.
-- The lines a clue takes are centred vertically in the slot (owner ask 2026-12-05): a
+- The lines a clue takes are centred vertically in the bar (owner ask 2026-12-05): a
   one-word clue sits in the middle, a full slot fills it evenly. The frame never moves;
   between a one-line and a two-line clue the words shift by half a line.
-- Type is 15 pt medium. On the large class the slot holds three lines at 15 pt and the
+- Type is 15 pt medium. On the large class the bar holds three lines at 15 pt and the
   type never changes. On compact and standard a clue that fits two lines at 15 pt shows
   that way; a longer clue steps once to 13 pt, three lines. The step is a crossfade; the
   frame does not change. These are the Large sizes; at other text sizes the clue, step
   and tag follow `SlotTypeScale` (Subheadline, Footnote, Caption 1).
-- The step is chosen by real text measurement (CoreText line counts at the slot's text
+- The step is chosen by real text measurement (CoreText line counts at the bar's text
   width), never by character counts. `ClueSlotType` is the pure choice over measured
   line counts.
-- A clue that still does not fit fades at its tail. A tap on the slot or a pull down
+- A clue that still does not fit fades at its tail. A tap on the bar or a pull down
   opens the full clue list over the keys (the next section).
+- What else may stand there, and until when, is one rule: nothing stands over the clue once
+  somebody is solving (`design/solve/ASKING.md` A27).
 
 ## The clue list (17.4)
 
@@ -287,7 +289,7 @@ need keys. So the list takes the keys' half of the screen and never the board's.
 | +------------------------------+ |
 | |   BOARD, whole and live      | |
 | +------------------------------+ |
-| [ 47D What a full room makes   ] |  the slot: pinned header, never moves
+| [ 47D What a full room makes   ] |  the bar: pinned header, never moves
 | [------------------------------] |
 | [  40 Giver, no strings        ] |
 | [  47 What a full room makes   ] |  your clue, centred, marked
@@ -296,15 +298,15 @@ need keys. So the list takes the keys' half of the screen and never the board's.
 +----------------------------------+
 ```
 
-- **The frame.** `SolveLayout.clueListFrame`: from the slot's bottom edge to the
+- **The frame.** `SolveLayout.clueListFrame`: from the bar's bottom edge to the
   safe-area bottom (the home indicator's top, or the screen's edge with none), at the
   slot's width. 375x667: 457 to 667. 390x844: 563 to 810. 440x956: 648 to 922. It
   contains the letter rows, the verb row and the reaction key, and never intersects the
   board (L4 holds while it is open; `ClueListOverKeysTests`).
-- **The slot is the header.** Its top edge never moves. While the list is open it shows
+- **The bar is the header.** Its top edge never moves. While the list is open it shows
   the current clue in full: up to four lines at 15 pt, a longer clue stepping once to
   13 pt, the tail fading only past four lines at 13 pt (`ClueSlotType.openStep`). A clue
-  that needs more than the slot grows the header downward into the list's area, never
+  that needs more than the bar grows the header downward into the list's area, never
   upward into the board.
 - **It opens at your clue.** The current clue's row, in the current direction's section,
   centred where the list allows and marked as today, already there when the list fades
@@ -313,7 +315,7 @@ need keys. So the list takes the keys' half of the screen and never the board's.
   full: the rule the next and previous keys use (`ClueBrowserList.rowTapTarget`). The
   header shows the chosen clue and the list closes, as before. This diverges from the
   web's pointer rule, which lands on the first cell.
-- **Closing.** A tap on the slot; a drag on the slot (up closes, down opens); an upward
+- **Closing.** A tap on the bar; a drag on the bar (up closes, down opens); an upward
   drag on the list once it rests at its end (the system sheet's arbitration, mirrored);
   a row tap; and the room's own yields (the facts sheet opening, the room turning
   terminal).
@@ -331,8 +333,8 @@ need keys. So the list takes the keys' half of the screen and never the board's.
 ## Rebus
 
 `design/solve/REBUS.md` owns rebus entry. Composing moves nothing: the entry stands beside
-its square, off the word being solved (R6), and the clue slot keeps the clue throughout
-(R8). The interim rule that put the entry in the clue slot's frame is retired.
+its square, off the word being solved (R6), and the dynamic clue bar keeps the clue throughout
+(R8). The interim rule that put the entry in the dynamic clue bar's frame is retired.
 
 ## States without the deck
 
@@ -343,7 +345,7 @@ move when the clue changes.
   letter rows' frame. The reaction key keeps its frame.
 - **Completed.** The board keeps its solving frame (no reflow at completion); the clue
   slot keeps its frame as the Analysis door; the deck's frame is empty canvas apart
-  from the reaction key. The analysis melt still opens from the slot as a bottom sheet.
+  from the reaction key. The analysis melt still opens from the bar as a bottom sheet.
   Known interim: the empty deck area is accepted while the endgame is redesigned
   separately.
 - **Abandoned.** The one-line notice stands in the letter rows' frame; the reaction key
@@ -487,7 +489,7 @@ and restored the tint marks as the default (apps/ios/DESIGN.md §2).
 - 17.7: the zoom model and the large-grid opening.
 - 17.8: friends in the toolbar.
 - 17.9: Android. The web is unscheduled.
-- 17.10: accessibility, `design/solve/ACCESSIBILITY.md`. The slot follows text size (a2).
+- 17.10: accessibility, `design/solve/ACCESSIBILITY.md`. The bar follows text size (a2).
 
 ## Rulings this supersedes
 
@@ -496,7 +498,7 @@ All superseded by the 2026-12-05 ruling, and amended in place where they are rec
 - **The full-bleed board** (owner ruling 2026-07-10, `apps/ios/DESIGN.md` section 2).
   The board no longer runs to the deck's top with the clue bar floating over it; it has
   its own band. A panned board may still draw under the toolbar until the zoom model
-  lands. Brought back in part 2026-12-30: a zoomed board is drawn under the clue slot again,
+  lands. Brought back in part 2026-12-30: a zoomed board is drawn under the dynamic clue bar again,
   with its window unchanged ("The board past its window", above).
 - **The clue-bar keep-clear rescue** (`apps/ios/DESIGN.md` section 2, PR #199): no
   chrome covers the board, so nothing needs rescuing.
@@ -514,5 +516,5 @@ All superseded by the 2026-12-05 ruling, and amended in place where they are rec
   `SolveScreen.swift`: the deck leaves and the board takes its space): the board keeps
   its frame at completion.
 - **The baseline rebus field above the deck** (`apps/ios/EXPERIENCE.md` launch cut), and
-  the interim rule after it that put the field in the clue slot: the entry stands beside its
+  the interim rule after it that put the field in the dynamic clue bar: the entry stands beside its
   square (`design/solve/REBUS.md`).

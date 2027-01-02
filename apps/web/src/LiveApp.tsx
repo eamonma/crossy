@@ -88,7 +88,7 @@ import { isHost } from "./ui/roomAdmin";
 import { useStepBack } from "./around/useStepBack";
 import { pencilCells, pencilOffered } from "./input/pencil";
 import {
-  ActiveClueHeader,
+  DynamicClueBar,
   ClueBar,
   ClueColumns,
   ClueColumnsLoading,
@@ -100,7 +100,7 @@ import { SolvingNow, SolvingNowPlaceholder } from "./ui/SolvingNow";
 import { useBearer } from "./ui/useResource";
 import { useNavPrefs } from "./ui/useNavPrefs";
 import { useRoomVote } from "./ui/checkVote/useRoomVote";
-import { CheckVoteSurface } from "./ui/checkVote/CheckVoteSurface";
+import { CheckVoteSurface, Proscenium } from "./ui/checkVote/CheckVoteSurface";
 import { VoteBoardOverlay } from "./ui/checkVote/VoteBoardOverlay";
 import { roomPlaces } from "./ui/roomPlaces";
 import { GROUP_PAST, buildRoster, cluePresence } from "./ui/roster";
@@ -124,10 +124,6 @@ import { lettersLeft } from "./endgame/playLog";
 import { useTvInRoom } from "./party/remote/useTvInRoom";
 import { caughtUpAt } from "./endgame/titles/scene";
 import { useRoomPicks } from "./endgame/useRoomPicks";
-import {
-  useDelayedFlag,
-  RECONNECT_OVERLAY_GRACE_MS,
-} from "./hooks/useDelayedFlag";
 import { SIGN_IN_CTA, SignInButtons, guestPathReady } from "./ui/AuthBar";
 import { QUIET_LINK } from "./ui/ContinueAnotherWay";
 import { SceneControls, SceneIntro, SceneShell } from "./ui/scene/SceneShell";
@@ -138,11 +134,13 @@ import { Button } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SolveFrame, blankShape, shapeOf } from "./solveLayout/SolveFrame";
-import { useOpensWithKeys, useWideKeys } from "./solveLayout/desk";
+import { useDesk, useOpensWithKeys, useWideKeys } from "./solveLayout/desk";
 import { useRoomClockSeconds, formatDuration } from "./ui/gameTime";
 import { keyboardRetired, showsAbandonedNotice } from "./ui/terminalRoom";
 import { roomName } from "./domain/roomName";
-import { connectionLine, roomTitle } from "./ui/roomLines";
+import { roomTitle } from "./ui/roomLines";
+import { LostOnTray, LostPill, useConnectionLost } from "./ui/LostConnection";
+import { RoomTray } from "./ui/RoomTray";
 
 import { AbandonedNotice } from "./ui/AbandonedNotice";
 import type { AppConfig } from "./config/config";
@@ -1036,14 +1034,6 @@ export function LiveGame({
   const whoIsKnown = !awaitingFirstSync || store.participants.length > 0;
   // The time of a room that is over, or may be, comes with the welcome.
   const timeUnknown = bare || (awaitingFirstSync && frozen);
-  // The status pill renders only after a non-live sync state has held past the grace window, so a
-  // routine edge proxy cycle (recovery ~200ms) never flashes it; it hides the instant we recover.
-  // The two non-live states collapse to one boolean here, so a resyncing <-> reconnecting bounce
-  // shares a single grace timer.
-  const showReconnectPill = useDelayedFlag(
-    store.sync === "resyncing" || store.sync === "reconnecting",
-    RECONNECT_OVERLAY_GRACE_MS,
-  );
   const isSpectator = role === "spectator";
   const wideKeys = useWideKeys();
   /** The on-screen keys of a wide screen are this person's here, while there is something to type. */
@@ -1765,8 +1755,14 @@ export function LiveGame({
         : owners,
     [endgame, owners],
   );
+  const desk = useDesk();
+  const lost = useConnectionLost(store.sync);
   const places = roomPlaces({
+    lost,
     vote: vote.standing,
+    called: flare.line !== null,
+    asked: asks.line !== null,
+    desk,
     listOpen: sheetOpen,
     completed: boardCompleted,
     titlesPlaying,
@@ -2091,10 +2087,9 @@ export function LiveGame({
             >
               <div data-place="band">
                 <CheckVoteSurface view={vote.view} />
-                <ActiveClueHeader
+                <DynamicClueBar
                   clue={activeClue}
                   note={puzzle.note}
-                  hideStripOnDesktop={places.band === "vote"}
                   onOpen={() => setSheetOpen(true)}
                   onPrev={() => stepClue("backward")}
                   onNext={() => stepClue("forward")}
@@ -2213,33 +2208,32 @@ export function LiveGame({
                 (§9); reactions anchor to the current cursor cell. Drawn from the first frame
                 and held like the grid until the first welcome, so its arrival never moves the
                 board: on a desk the stage centres the board and this row together. */}
-                <div data-place="tray" className={cn(TRAY_ROW, "relative")}>
-                  {/* A call to the room lies over this row while it lasts (FlareLine), never in
-                  the flow, so nothing moves; the tray steps out under it and back after. */}
-                  <div className="relative">
-                    <div
-                      className="flare-tray"
-                      data-covered={flare.covered || asks.covered || undefined}
-                      inert={flare.covered || asks.covered}
-                    >
-                      <ReactionTray
-                        options={reactionSet.options}
-                        disabled={awaitingFirstSync}
-                        onReact={(emoji) =>
-                          reactions.send(emoji, selection.cell)
-                        }
-                        hold={cellHold(reactions, selection.cell)}
-                        trailing={flare.button}
-                      />
-                    </div>
-                    {asks.small}
-                  </div>
-                  {(flare.line ?? asks.line) !== null && (
-                    <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                      {flare.line ?? asks.line}
-                    </div>
-                  )}
-                </div>
+                <RoomTray
+                  line={
+                    places.overReactions &&
+                    {
+                      connection: <LostOnTray sync={store.sync} />,
+                      call: flare.line,
+                      vote: <Proscenium view={vote.view} />,
+                      ask: asks.line,
+                    }[places.overReactions]
+                  }
+                  covered={
+                    places.overReactions === "connection" ||
+                    places.overReactions === "vote" ||
+                    flare.covered ||
+                    asks.covered
+                  }
+                  small={asks.small}
+                >
+                  <ReactionTray
+                    options={reactionSet.options}
+                    disabled={awaitingFirstSync}
+                    onReact={(emoji) => reactions.send(emoji, selection.cell)}
+                    hold={cellHold(reactions, selection.cell)}
+                    trailing={flare.button}
+                  />
+                </RoomTray>
                 {/* What a screen reader hears of a call, quietly and after the person's own
                 typing (F18). */}
                 <p className="sr-only" aria-live="polite">
@@ -2303,21 +2297,7 @@ export function LiveGame({
         <RemoveDialog remove={remove} />
         {inviteCrew.dialog}
 
-        {/* The status pill speaks only to a lost-then-recovering connection: `resyncing`
-            (a gap) and `reconnecting` (a post-drop backoff). The honest first connect is
-            `connecting`, covered by the pre-welcome de-emphasis above, so it never shows
-            the pill (item 3). It waits out the grace window (showReconnectPill) so a routine
-            proxy cycle stays silent; the text still switches with the live sync state once shown. */}
-        {showReconnectPill && (
-          <div
-            className="absolute top-12 inset-x-0 flex justify-center z-[var(--z-toast)] pointer-events-none"
-            aria-live="polite"
-          >
-            <span className="inline-block px-3 py-0.5 rounded-full border border-border bg-panel shadow-md text-text-muted text-caption font-semibold">
-              {connectionLine(store.sync)}
-            </span>
-          </div>
-        )}
+        {boardCompleted && lost && <LostPill sync={store.sync} />}
       </div>
 
       <RoomPrint puzzle={puzzle} words={printed} />
