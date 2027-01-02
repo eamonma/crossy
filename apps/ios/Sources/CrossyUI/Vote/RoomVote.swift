@@ -15,6 +15,8 @@ struct VoteFootprint: Equatable {
     var barEnd: CGFloat = 0
     /// What the vote came to is to be read in the clue bar. Whether it has the words is ClueBarWords' to say.
     var hasWords = false
+    /// The letters are two keys, or are turning into them.
+    var hasKeyboard = false
     /// When the marks of a check that passed begin to come in. Nil with none on their way.
     var washStartedAt: TimeInterval?
 }
@@ -77,7 +79,8 @@ final class RoomVote {
 
     var footprint: VoteFootprint {
         VoteFootprint(
-            barEnd: showsPair ? VotePair.width + 6 : 0, hasWords: cameTo != nil, washStartedAt: washStartedAt)
+            barEnd: showsPair ? VotePair.width + 6 : 0, hasWords: cameTo != nil, hasKeyboard: wantsKeys,
+            washStartedAt: washStartedAt)
     }
 
     /// A check with nobody else to ask is no vote, and is there at once. Who only watches is not asked.

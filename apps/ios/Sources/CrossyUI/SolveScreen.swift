@@ -2814,7 +2814,7 @@ public struct SolveScreen: View {
     /// nothing has replaced them.
     private func deckTakesHold(status: RoomStatus, spectating: Bool) -> Bool {
         status == .ongoing && !spectating && !fan.isOpen
-            && !chrome.isBrowserOpen
+            && !chrome.isBrowserOpen && !vote.footprint.hasKeyboard
     }
 
     /// The letter rows' frame by state (design/solve/UX.md, states without the deck):

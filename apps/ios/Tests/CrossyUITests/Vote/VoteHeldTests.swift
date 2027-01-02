@@ -81,6 +81,8 @@
             store.outbox.compactMap { if case .placeLetter(let one) = $0 { one.value } else { nil } }
         }
 
+        var cleared: Int { store.outbox.count { if case .clearCell = $0 { true } else { false } } }
+
         /// Whether this part of the room is drawn as it was. Two drawings of one thing can be a level apart.
         func isDrawn(as before: NSBitmapImageRep, in area: CGRect) -> Bool {
             let now = pixels(scale: 1)
@@ -258,6 +260,25 @@
             rig.chrome.scriptDeckTouch(.letter("L"), down: true)
             await rig.until("typed") { rig.letters == ["K", "L"] }
             await rig.until("they rest") { rig.voteKeys.hasAnswerToGive && !rig.isDrawn(as: before, in: rig.layout.deck) }
+        }
+
+        func testAHeldBackspace_stopsAsTheKeyboardTurns() async throws {
+            let (rig, _) = await room()
+            rig.comesBack(to: nil, isFull: true)
+            _ = await rig.settled()
+            // The end of the longest word, so that there is more to take out than the turn takes.
+            let word = try XCTUnwrap((rig.clues.across + rig.clues.down).max { $0.cells.count < $1.cells.count })
+            rig.selection.jump(to: GridSelection(cell: try XCTUnwrap(word.cells.last), isAcross: word.isAcross))
+            _ = await rig.settled()
+            rig.chrome.scriptDeckTouch(.backspace, down: true)
+            await rig.until("it repeats") { rig.cleared > 1 }
+            _ = rig.opensVote()
+            await rig.until("the keyboard turns") { rig.vote.footprint.hasKeyboard }
+            await rig.frame()
+            let gone = rig.cleared
+            for _ in 0..<60 { await rig.frame() }
+            XCTAssertEqual(rig.cleared, gone)
+            XCTAssertLessThan(gone, word.cells.count, "there was more to take")
         }
 
         func testTheClueListStays_andTheKeyboardTurnsAfterIt_andTheResultWaitsUnderIt() async {
