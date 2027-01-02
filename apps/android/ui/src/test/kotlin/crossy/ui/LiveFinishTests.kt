@@ -34,17 +34,21 @@ import crossy.protocol.GameStatus
 import crossy.protocol.KeystrokesResponse
 import crossy.protocol.Participant
 import crossy.protocol.PicksResponse
+import crossy.protocol.PlayerConnectedMessage
 import crossy.protocol.Role
 import crossy.protocol.RoomColour
 import crossy.protocol.RouteResult
 import crossy.protocol.ServerMessage
 import crossy.protocol.Stats
 import crossy.protocol.WelcomeMessage
+import crossy.protocol.WirePersonality
 import crossy.protocol.WireSentence
 import crossy.protocol.WireTitle
 import crossy.protocol.WireTitles
 import crossy.protocol.WireValue
 import crossy.store.GameStore
+import crossy.store.endgame.OpeningSlot
+import crossy.store.endgame.RoomOpening
 import crossy.ui.copy.Copy
 import crossy.ui.copy.EnglishCopy
 import crossy.ui.crews.CrewFinishRoom
@@ -66,6 +70,7 @@ import kotlinx.serialization.json.JsonElement
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -95,6 +100,7 @@ class LiveFinishTests {
     private val ending = CompletableDeferred<JsonElement?>()
     private val picks = CompletableDeferred<RouteResult<PicksResponse>>()
     private var block = BLOCK
+    private var people = listOf("ann" to "Ann", "bo" to "Bo")
     private var played: RouteResult<KeystrokesResponse> = RouteResult.Absent
     private val analysis = CompletableDeferred<RoomAnalysis?>()
 
@@ -159,6 +165,36 @@ class LiveFinishTests {
         leave()
         assertEquals(1, exits)
         assertTrue("and the title stays on the page", isCredited())
+    }
+
+    /** Somebody asked to watch the replay, and the room turned out to have a letter to go. Nothing is played over what they
+     *  came for. */
+    @Test
+    fun aRoomOpenedToWatchItsReplayHasNoCeremony() {
+        open(opening = RoomOpening.REPLAY)
+        ending.complete(null)
+        picks.complete(titled())
+        finish()
+        step(4_500)
+        assertTrue(isCredited())
+        assertTrue(isOffered())
+        leave()
+        assertEquals(1, exits)
+    }
+
+    /** The ceremony that began for somebody alone is theirs to its end. */
+    @Test
+    fun whoeverComesInTheMiddleChangesNothingOfIt() {
+        people = listOf("ann" to "Ann")
+        open()
+        picks.complete(titled())
+        ending.complete(null)
+        finish()
+        step(4_500)
+        compose.runOnIdle { store.receive(ServerMessage.PlayerConnected(PlayerConnectedMessage("bo", "Bo", RoomColour.wire(5), Role.SOLVER))) }
+        fun says(words: String) = listOf(hasContentDescription(words, substring = true), hasText(words, substring = true)).any { compose.onAllNodes(it, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        until { says(Copy.endgame.reveal.closing.solo) || says(Copy.endgame.reveal.closing.room) }
+        assertTrue(says(Copy.endgame.reveal.closing.solo))
     }
 
     /** They saw it and left, and the room is as it came to rest. */
@@ -401,6 +437,26 @@ class LiveFinishTests {
         assertFalse("while it still plays", isOffered())
     }
 
+    /** What the reader was like is said of their own squares, which are lit as the finish ends. Somebody who comes back reads it
+     *  over a board with nobody lit. */
+    @Test
+    fun theReadersOwnSquaresAreLitAtAFinishTheySaw() {
+        played = RouteResult.Ok(whole())
+        analysis.complete(RoomAnalysis(mapOf(0 to "ann", 1 to "bo")))
+        picks.complete(RouteResult.Ok(PicksResponse(emptyList(), null, listOf("ann", "bo").map { WirePersonality(it, "wanderer", WireSentence("wanderer.name", emptyMap()), WireSentence("wanderer.lineAll", emptyMap())) })))
+        ending.complete(null)
+        fun first(): Int {
+            step(14_000)
+            val page = compose.onNode(hasContentDescription("squares in place", substring = true)).fetchSemanticsNode().boundsInRoot
+            return picture().getPixel((page.left + page.width / 5 * 0.12f).toInt(), (page.top + page.height / 5 * 0.88f).toInt())
+        }
+        open()
+        finish()
+        val seen = first()
+        open(again = true)
+        assertNotEquals(seen, first())
+    }
+
     /** Two were there, and one of them had every square right first. */
     @Test
     fun theTimeSaysWhoSolvedIt_onceThatIsKnown() {
@@ -520,7 +576,7 @@ class LiveFinishTests {
 
     // MARK: Harness
 
-    private fun open(again: Boolean = false, filled: IntRange = 0..24, screens: Int = 0) {
+    private fun open(again: Boolean = false, filled: IntRange = 0..24, screens: Int = 0, opening: RoomOpening = RoomOpening.ROOM) {
         scenario?.close()
         if (!again) {
             games += 1
@@ -539,7 +595,7 @@ class LiveFinishTests {
                     CrossyTheme(GridGround.STUDIO) {
                         RoomScreen(
                             store, puzzle(block), "Room", onExit = { exits++ }, haptics = hand, gameId = game, me = "ann",
-                            endgame = remember { EndgameHost(keystrokes = { played }, picks = { picks.await() }) },
+                            endgame = remember { EndgameHost(keystrokes = { played }, picks = { picks.await() }, opening = OpeningSlot(opening)) },
                             fetchAnalysis = { analysis.await() },
                             dressing = remember { RoomDressing(readPicture = { null }, askEnding = { ending.await() }) },
                             crewFinish = remember { CrewFinishRoom(crews, game, "Tuesday Mini", CrewRoom(), onNext = {}, onCrew = {}) },
@@ -562,7 +618,7 @@ class LiveFinishTests {
                 seq = seq, status = status, firstFillAt = null, completedAt = completedAt, abandonedAt = null,
                 cells = List(25) { if (it in filled && it != block && (it != LAST || status == GameStatus.COMPLETED)) Cell("A", if (it % 5 < 2) "ann" else "bo") else Cell(null, null) },
                 checkedWrongCells = emptyList(), checkCount = 0,
-                participants = listOf("ann" to "Ann", "bo" to "Bo").mapIndexed { i, (id, name) -> Participant(id, name, RoomColour.wire(i * 5), Role.SOLVER, connected = true) },
+                participants = people.mapIndexed { i, (id, name) -> Participant(id, name, RoomColour.wire(i * 5), Role.SOLVER, connected = true) },
                 cursors = emptyList(), recentCommandIds = emptyList(), stats = null, screens = screens,
             ),
         ),

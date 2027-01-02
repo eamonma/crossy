@@ -28,12 +28,15 @@ import androidx.test.core.app.ApplicationProvider
 import crossy.boards.ArtLayer
 import crossy.protocol.Board
 import crossy.protocol.Cell
+import crossy.protocol.CellSetMessage
 import crossy.protocol.ClientPuzzle
+import crossy.protocol.GameCompletedMessage
 import crossy.protocol.GameStatus
 import crossy.protocol.Participant
 import crossy.protocol.ProtocolJson
 import crossy.protocol.Role
 import crossy.protocol.ServerMessage
+import crossy.protocol.Stats
 import crossy.protocol.WelcomeMessage
 import crossy.store.GameStore
 import crossy.store.SyncState
@@ -56,6 +59,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlinx.serialization.json.JsonElement
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h860dp-mdpi")
@@ -64,6 +68,7 @@ class DressedRoomTests {
     @get:Rule val compose = createEmptyComposeRule()
 
     private var scenario: ActivityScenario<ComponentActivity>? = null
+    private lateinit var store: GameStore
     private var isPlain by mutableStateOf(false)
     private var asked = 0
 
@@ -79,7 +84,7 @@ class DressedRoomTests {
         scenario?.close()
     }
 
-    private fun open(puzzle: ClientPuzzle, status: GameStatus = GameStatus.ONGOING, read: ReadPicture = { null }) {
+    private fun open(puzzle: ClientPuzzle, status: GameStatus = GameStatus.ONGOING, askEnding: (suspend () -> JsonElement?)? = null, read: ReadPicture = { null }) {
         val isOver = status == GameStatus.COMPLETED
         val cells = List(puzzle.rows * puzzle.cols) { if (isOver && it !in puzzle.blocks) Cell("A", "me") else Cell(null, null) }
         val board = Board(
@@ -87,13 +92,13 @@ class DressedRoomTests {
             checkedWrongCells = emptyList(), checkCount = 0, participants = listOf(Participant("me", "You", "#000001", Role.SOLVER, connected = true)),
             cursors = emptyList(), recentCommandIds = emptyList(), stats = null,
         )
-        val store = GameStore().also { it.receive(ServerMessage.Welcome(WelcomeMessage(1, WelcomeMessage.SelfIdentity("me", Role.SOLVER), board))) }
+        store = GameStore().also { it.receive(ServerMessage.Welcome(WelcomeMessage(1, WelcomeMessage.SelfIdentity("me", Role.SOLVER), board))) }
         scenario = ActivityScenario.launch(ComponentActivity::class.java).onActivity {
             it.setContent {
                 CrossyTheme(GridGround.STUDIO) {
                     RoomScreen(
                         store = store, puzzle = puzzle, roomName = "Room",
-                        dressing = RoomDressing(readPicture = { hash -> asked++; read(hash) }, askEnding = null, isPlain = isPlain, onPlain = { on -> isPlain = on }),
+                        dressing = RoomDressing(readPicture = { hash -> asked++; read(hash) }, askEnding = askEnding, isPlain = isPlain, onPlain = { on -> isPlain = on }),
                     )
                 }
             }
@@ -183,6 +188,23 @@ class DressedRoomTests {
         open(PICTURED, status = GameStatus.COMPLETED)
         compose.waitForIdle()
         assertEquals(0, asked)
+    }
+
+    /** What its maker had on it stays until the finish begins: while it waits, the board is the one that was solved. */
+    @Test
+    fun aSolvedBoardIsDressedUntilItsFinishBegins_PROTOCOL12() {
+        val puzzle = DressedSample.windowBox.puzzle
+        val ending = CompletableDeferred<JsonElement?>()
+        open(puzzle, askEnding = { ending.await() })
+        compose.waitUntil(10_000) { compose.waitForIdle(); shot().count(leaves) > 50 }
+        compose.runOnIdle {
+            store.receive(ServerMessage.CellSet(CellSetMessage(2, (0 until 225).first { it !in puzzle.blocks }, "A", "me", "c", "2026-12-31T20:00:00.000Z")))
+            store.receive(ServerMessage.GameCompleted(GameCompletedMessage(3, "2026-12-31T20:00:00.000Z", Stats(60, 1, 1, 0))))
+        }
+        compose.waitForIdle()
+        assertTrue("while it waits", shot().count(leaves) > 50)
+        ending.complete(null)
+        compose.waitUntil(10_000) { compose.waitForIdle(); shot().count(leaves) == 0 }
     }
 
     private companion object {
