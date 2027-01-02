@@ -2,13 +2,16 @@
 // the browser prints these, so what somebody chose is what comes out. Every length is in millimetres or in
 // the clues' own size, and nothing takes a colour from the room's palette.
 //
-// INV-6: this is handed the puzzle and never the board, so no letter anybody typed can be on the page.
+// INV-6: a room hands this the puzzle and never the board, so no letter anybody typed can be on the page.
+// Only the Studio hands it letters, its maker's own, for the page with the answers.
 import { memo, useMemo } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { renderSVG } from "uqr";
 import { Copy } from "@crossy/copy/web";
 import type { PuzzleFrom } from "@crossy/protocol";
 import type { Puzzle } from "../domain/types";
+import { barsPath } from "../grid/paths";
+import { UNIT } from "../grid/units";
 import { ClueText } from "../ui/ClueText";
 import type { Box, Item, Plan, Sheet } from "./plan";
 import "./print.css";
@@ -21,6 +24,18 @@ export interface PageWords {
   readonly copyright: string | null;
   /** What the code opens, or null for a page with no code. */
   readonly link: string | null;
+}
+/** Something to print, by itself on its sheets. */
+export interface Printable {
+  /** For the answers, with each answer as the text of its clue. */
+  readonly puzzle: Puzzle;
+  readonly words: PageWords;
+  /** Letters to print in the grid, by square. */
+  readonly letters?: ReadonlyMap<number, string>;
+  /** A bar on a square's right edge (1), its bottom edge (2), or both (3). */
+  readonly bars?: ReadonlyMap<number, 1 | 2 | 3>;
+  /** The page of answers, and not the puzzle. */
+  readonly answers?: true;
 }
 export type Ink = "full" | "little";
 
@@ -77,12 +92,8 @@ export const PrintedPages = memo(function PrintedPages({
   plan,
   words,
   ink,
-}: {
-  puzzle: Puzzle;
-  plan: Plan;
-  words: PageWords;
-  ink: Ink;
-}) {
+  ...drawn
+}: Printable & { plan: Plan; ink: Ink }) {
   const code = useMemo(
     () =>
       words.link === null
@@ -117,6 +128,7 @@ export const PrintedPages = memo(function PrintedPages({
             pt={plan.pt}
             puzzle={puzzle}
             words={words}
+            drawn={drawn}
             ink={ink}
             code={code}
           />
@@ -132,14 +144,15 @@ function SheetOf({
   pt,
   puzzle,
   words,
+  drawn,
   ink,
   code,
-}: {
+}: Pick<Printable, "puzzle" | "words"> & {
+  /** What is drawn in the grid beside the puzzle's own squares. */
+  drawn: Pick<Printable, "letters" | "bars">;
   sheet: Sheet;
   margin: number;
   pt: number;
-  puzzle: Puzzle;
-  words: PageWords;
   ink: Ink;
   code: string | null;
 }) {
@@ -170,6 +183,7 @@ function SheetOf({
             puzzle={puzzle}
             square={grid.square}
             number={grid.number}
+            {...drawn}
             ink={ink}
           />
         </Placed>
@@ -239,9 +253,10 @@ export function PrintedGrid({
   puzzle: { cols, rows, blocks, numbers, circles, shadedCircles },
   square: u,
   number,
+  letters,
+  bars,
   ink,
-}: {
-  puzzle: Puzzle;
+}: Pick<Printable, "puzzle" | "letters" | "bars"> & {
   square: number;
   number: number;
   ink: Ink;
@@ -355,6 +370,33 @@ export function PrintedGrid({
           {numbers.get(cell)}
         </text>
       ))}
+      {bars !== undefined && bars.size > 0 && (
+        <path
+          data-mark="bars"
+          d={barsPath({ cols, rows }, bars)}
+          transform={`scale(${u / UNIT})`}
+          className="pp-rim"
+          strokeWidth={(0.9 * UNIT) / u}
+          fill="none"
+        />
+      )}
+      {open(letters?.keys() ?? []).map(({ cell, x, y }) => {
+        const text = letters!.get(cell)!;
+        return (
+          <text
+            key={cell}
+            data-mark="letter"
+            x={x + u / 2}
+            y={y + u * 0.84}
+            // A rebus is set smaller, so that all of it is in its square.
+            fontSize={u * Math.min(0.62, 1.3 / text.length)}
+            textAnchor="middle"
+            className="pp-ink"
+          >
+            {text}
+          </text>
+        );
+      })}
       <rect
         x={-RIM / 2}
         y={-RIM / 2}
