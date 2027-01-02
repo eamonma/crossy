@@ -58,3 +58,47 @@ final class CrewsAtFinish {
                 playing: playing))
     }
 }
+
+/// Hears the room for it, and has what it asks over the room: who is in the crew it makes, and whether the puzzle may
+/// come out of its crew.
+struct FinishOffers: ViewModifier {
+    let atFinish: CrewsAtFinish
+    let sight: FinishSight
+    @Environment(\.crewFinish) private var crewFinish
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// What a finish says of itself to the crews, whenever any of it changes.
+    private struct Watch: Equatable {
+        let room: FinishedRoom?
+        let isPlaying: Bool
+        let crews: CrewsModel.Crews?
+    }
+
+    private var room: FinishedRoom? { atFinish.room(crewFinish, sight) }
+
+    func body(content: Content) -> some View {
+        let offer = atFinish.offer
+        content
+            .sheet(isPresented: Binding(get: { offer?.isMaking == true }, set: { offer?.isMaking = $0 })) {
+                if let offer, let room {
+                    MakeCrewForm(offer.form(at: room)) { crewFinish?.made($0, offer) }
+                }
+            }
+            .confirmationDialog(
+                offer?.question?.title ?? "",
+                isPresented: Binding(get: { offer?.question != nil }, set: { if !$0 { offer?.question = nil } }),
+                titleVisibility: .visible, presenting: offer?.question
+            ) { question in
+                Button(question.yes, role: .destructive) {
+                    if let offer, let room { Task { await offer.confirm(at: room) } }
+                }
+            } message: { question in
+                Text(verbatim: question.body)
+            }
+            .onChange(
+                of: Watch(room: room, isPlaying: sight.isPlaying, crews: crewFinish?.crews.crews), initial: true
+            ) { atFinish.stand(crewFinish, sight, isStill: reduceMotion) }
+            .onAppear { atFinish.offer?.hasLeft = false }
+            .onDisappear { atFinish.offer?.hasLeft = true }
+    }
+}

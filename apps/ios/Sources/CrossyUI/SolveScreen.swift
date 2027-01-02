@@ -155,11 +155,9 @@ public struct SolveScreen: View {
     @Environment(\.roomParty) private var party
     /// The room's crews, for what its finish offers (PROTOCOL.md section 12d).
     @Environment(\.crewFinish) private var crewFinish
-    @State private var finishOffer: FinishOfferModel?
+    @State private var atFinish: CrewsAtFinish
     /// Inviting a crew while the puzzle is being solved.
     @Environment(\.crewInvite) private var crewInvite
-    /// The titles have been given once, so the next puzzle stands from then on.
-    @State private var titlesGiven = false
     @State private var endgameReplay = EndgameReplayReading()
     /// The finish's titles ceremony holds the room (EndgameTitlesReveal.holdsRoom): the bar stands
     /// still under it.
@@ -313,6 +311,7 @@ public struct SolveScreen: View {
         _pen = State(
             initialValue: BoardPen(room: .init(store), selection: selection, reader: { PencilReading.reader() }))
         _vote = State(initialValue: RoomVote(store: store))
+        _atFinish = State(initialValue: CrewsAtFinish(store: store))
         let flare = RoomFlare(store: store, selection: selection, notice: self.notice)
         _flare = State(initialValue: flare)
         _asking = State(initialValue: RoomAsking(store: store, selection: selection, flare: flare))
@@ -578,7 +577,6 @@ public struct SolveScreen: View {
             hold.onOpen(square)
             if let choice = held.choice { hold.onChoose(choice, square.menu.clue) }
         }
-        .onChange(of: finishWatch, initial: true) { standAtFinish() }
         .onChange(of: chrome.endgameScriptRequest) { _, _ in
             guard let action = chrome.endgameScriptAction else { return }
             endgameCommand = EndgameCommand(id: (endgameCommand?.id ?? 0) + 1, action: action)
@@ -596,7 +594,6 @@ public struct SolveScreen: View {
                 chrome.pourBackMeltUnlessDragging(animated: !reduceMotion)
             })
         .onAppear {
-            finishOffer?.hasLeft = false
             observeRoomState()
             // Seed the haptic fold (the first observation never buzzes) and
             // keep the generators warm (the KeyHaptics discipline).
@@ -604,7 +601,6 @@ public struct SolveScreen: View {
             SolveHaptics.shared.prepare()
         }
         .onDisappear {
-            finishOffer?.hasLeft = true
             relayTrailing?.cancel()
             relay.trailingCancelled()
             // Cancel the pending reconnect-grace wake (Track A-ios): no timer
@@ -769,7 +765,7 @@ public struct SolveScreen: View {
         .animation(.easeOut(duration: 0.16), value: aroundPicked?.userId)
         // The endgame room's clue list (18.5.4), resting in the record's space.
         .sheet(isPresented: $clueListPresented) { endgameClueList(layout: layout) }
-        .modifier(FinishAsks(offer: finishOffer, room: { finishedRoom }))
+        .modifier(FinishOffers(atFinish: atFinish, sight: finishSight))
         // The withheld birth's settle beat (the one-host arrival) rides one spring for
         // the whole room: the grid and the clue slot fade in place, the instrument
         // rises. Scoped to the stack, not a layer, so nothing on the beat pops in
@@ -1205,7 +1201,7 @@ public struct SolveScreen: View {
             // A later joiner's finished board wears its solvers' colours, as the share card does.
             owners: analysis.bundle?.owners,
             personalities: endgamePersonalities, me: me,
-            finishedAt: store.completedAt.flatMap(AmbientClock.parse), next: finishRows,
+            finishedAt: store.completedAt.flatMap(AmbientClock.parse), next: atFinish.rows(crewFinish, finishSight),
             around: aroundOffered || around.isShown ? aroundBoard : nil)
         // What the endgame reports up: the word open in Story (the clue list opens on it) and the
         // replay's moment (the time pill shows it). Both go back to nil with the endgame.
@@ -1232,17 +1228,12 @@ public struct SolveScreen: View {
         }
     }
 
-    // MARK: - What the finish offers (Crews/FinishPuzzle.swift, Crews/FinishNext.swift)
+    // MARK: - What the finish offers (Crews/CrewsAtFinish.swift)
 
-    /// What a finish says of itself to the crews, whenever any of it changes.
-    private struct FinishWatch: Equatable {
-        let room: FinishedRoom?
-        let playing: Bool
-        let crews: CrewsModel.Crews?
-    }
-
-    private var finishWatch: FinishWatch {
-        FinishWatch(room: finishedRoom, playing: titlesPlaying, crews: crewFinish?.crews.crews)
+    private var finishSight: FinishSight {
+        FinishSight(
+            puzzle: puzzle, isFinished: roomStatus == .completed && postGame.showsEndgame, me: me,
+            isPlaying: titlesPlaying)
     }
 
     private var crewInviteHere: CrewInviteHere? {
@@ -1250,41 +1241,11 @@ public struct SolveScreen: View {
         return CrewInviteHere(model: crewInvite, room: crewFinish.inviting(store, puzzle))
     }
 
-    private var finishedRoom: FinishedRoom? {
-        guard roomStatus == .completed, postGame.showsEndgame,
-            store.sync != .connecting || FinishedOpening.saysWho(store.participants, me: me)
-        else { return nil }
-        return crewFinish?.finished(store, puzzle)
-    }
-
     /// The finish is still giving its titles, or has not come to them.
     private var titlesPlaying: Bool {
         if !endgameTakesBoard || finishedOpening.drawn == .loading || endgameCeremony { return true }
         if completion.celebrationFiredAt != nil, !endgameKilnReleased { return true }
         return !EndgameTitleWords.said(endgameTitles).isEmpty && endgameTitlesAtRest == nil
-    }
-
-    /// What the timeline ends on: nothing while the titles run for the first time.
-    private var finishRows: [any FinishRow] {
-        guard titlesGiven, let crewFinish, let finishOffer, let room = finishedRoom else { return [] }
-        return crewFinish.rows(room, finishOffer)
-    }
-
-    /// Tell the crews that this is a finish, titles and all, so an invitation that follows it is asked for
-    /// more often and kept for this screen.
-    private func standAtFinish() {
-        guard let crewFinish, let room = finishedRoom else { return }
-        let model = finishOffer ?? FinishOfferModel(crews: crewFinish.crews)
-        if finishOffer == nil { finishOffer = model }
-        Task { await model.learn(room) }
-        let playing = titlesPlaying && !titlesGiven
-        if !playing, !titlesGiven {
-            withAnimation(reduceMotion ? CrewMotion.fade : CrewMotion.arrive) { titlesGiven = true }
-        }
-        crewFinish.crews.finish(
-            CrewsFinish(
-                gameId: room.gameId, crewId: model.crewId(at: room), completedAt: room.completedAt,
-                playing: playing))
     }
 
     /// The endgame room's clue list (18.5.4), opening on the word open in Story. A chosen clue
