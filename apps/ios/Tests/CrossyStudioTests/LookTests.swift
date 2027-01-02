@@ -15,7 +15,7 @@ final class LookTests: XCTestCase {
 
     func test_aLookGoesThroughEveryEditAndAMerge_INVS15() throws {
         try StudioVectors.each(
-            "look/kept.json", count: 4, keys: ["name", "given", "look", "when", "theirs", "then"]
+            "look/kept.json", count: 5, keys: ["name", "given", "look", "when", "theirs", "then"]
         ) { c in
             let then = c.then.object ?? JSONObject()
             let look = c.json["look"]

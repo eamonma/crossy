@@ -291,7 +291,7 @@ internal fun LibraryPuzzleCard(
             Text(
                 puzzle.headline,
                 style = LocalTextStyle.current.merge(CardType.headline),
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -341,7 +341,7 @@ internal fun LibraryPuzzleCardLoading(ground: GridGround, modifier: Modifier = M
 }
 
 /** The library card's frame, shared by [LibraryPuzzleCard] and [LibraryPuzzleCardLoading] so the
- *  two cannot drift: the filled card, its padding, the face, lines and action in one row, and an
+ *  two cannot drift: the filled card, its padding, the face, lines and action ([WordsAndAction]), and an
  *  optional line beneath. */
 @Composable
 private fun LibraryCardFrame(
@@ -354,15 +354,10 @@ private fun LibraryCardFrame(
 ) {
     androidx.compose.material3.Card(modifier = modifier.fillMaxWidth(), border = border) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                face()
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp), content = lines)
-                action()
-            }
+            WordsAndAction(
+                face, words = { Column(verticalArrangement = Arrangement.spacedBy(4.dp), content = lines) }, action, gap = 14.dp, least = A_WORD,
+                text = CardType.headline.fontSize, modifier = Modifier.fillMaxWidth(),
+            )
             footer?.invoke()
         }
     }
@@ -388,6 +383,9 @@ private fun StartButtonFootprint(ground: GridGround) {
         SkeletonBlock(ground, Modifier.matchParentSize().padding(vertical = inset), ButtonDefaults.shape)
     }
 }
+
+/** Room for "Themeless", so that a name of two words is whole on two lines. */
+private const val A_WORD = 5f
 
 /** The fingerprint's footprint and corners, worn by its loading block too. */
 private val LibraryFace = Modifier.size(52.dp)

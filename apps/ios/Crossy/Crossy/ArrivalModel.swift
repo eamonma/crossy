@@ -1156,7 +1156,8 @@ final class ArrivalModel {
             displayName: selfProfile?.displayName,
             provider: accountProvider(session.authProvider),
             isGuest: selfProfile?.isAnonymous ?? false,
-            avatarUrl: selfProfile?.avatarUrl)
+            avatarUrl: selfProfile?.avatarUrl,
+            features: selfProfile?.features)
     }
 
     /// Load `/me` into `selfProfile` (the single reconciliation point, R5). Called on
@@ -1188,6 +1189,7 @@ final class ArrivalModel {
         guard let read = await profile?.loadProfile(), read.userId == session.userId else { return }
         crews.account(
             read.userId, features: read.features, name: selfProfile.displayName, avatarUrl: selfProfile.avatarUrl)
+        self.selfProfile?.features = read.features
         slop.account(read.userId, features: read.features)
         plan.account(read.userId, features: read.features, isGuest: read.isAnonymous)
         studio.account(read.userId, features: read.features, isGuest: read.isAnonymous)

@@ -17,6 +17,7 @@ public enum CrewLimits {
 /// The names in `MeResponse.features` this app looks for. Any other is ignored.
 public enum AccountFeature {
     public static let crews = "crews"
+    public static let studio = "studio"
 }
 
 // MARK: - The link

@@ -223,7 +223,7 @@ public final class GameStore {
 
     /// A live fill: one sequenced `cellSet` applied (PROTOCOL.md §6), never a snapshot, with the
     /// sequenced squares that held a letter just before it. The milestone glance reads these
-    /// (CrosstopherMilestone.swift). Set by the composition root.
+    /// (CrosstopherMilestone.swift). One listener (CrossyUI's CrosstopherInRoom.swift).
     @ObservationIgnored public var onLiveFill:
         (@MainActor (_ cell: Int, _ filled: Bool, _ before: Set<Int>) -> Void)?
 
@@ -257,7 +257,7 @@ public final class GameStore {
     /// Inbound reactions hand off to the view layer through this, the onConflictFlash
     /// pattern: the store holds NOTHING for a reaction (never stored, never sequenced,
     /// never in a snapshot; PROTOCOL.md §9, D24), so decay and render belong wholly to
-    /// the sticker layer. Set by the composition root.
+    /// the sticker layer. One listener (CrossyUI's RoomReactions).
     @ObservationIgnored public var onReaction: (@MainActor (ReactionMessage) -> Void)?
 
     /// Inbound flares hand off here, the onReaction pattern: the store holds nothing for a

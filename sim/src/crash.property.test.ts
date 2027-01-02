@@ -16,6 +16,9 @@
 // Each client's welcome carries the lower seq S; it MUST roll back (PROTOCOL.md section 7)
 // and re-send pending commands still inside the window, and all clients converge on the
 // rehydrated state.
+//
+// The second property (INV-7) gives one game to two processes, as a deploy does: each has people of its
+// own, types and saves in any order, and loads the game again when its save is refused.
 
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -25,11 +28,15 @@ import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { PostgreSqlContainer } from "@testcontainers/postgresql";
 import { stopContainer } from "@crossy/db/testing";
 import { applyMigrations } from "@crossy/db";
+import type { StoredBoard } from "../../apps/session/src/hydrate";
 import { Sim, simUserId } from "./sim";
 import type { SimClientSpec, SimPuzzle } from "./sim";
 import { loadGameState, loadPuzzleSnapshot } from "../../apps/session/src/repo";
-import { hydrateGame } from "../../apps/session/src/hydrate";
-import { createPgPersistence } from "../../apps/session/src/writer";
+import { hydrateGame, savedRowOf } from "../../apps/session/src/hydrate";
+import {
+  AnotherWriterError,
+  createPgPersistence,
+} from "../../apps/session/src/writer";
 import { assertConvergence } from "./asserts";
 import { RUNS, simParams } from "./config";
 
@@ -188,16 +195,38 @@ const crashArb = fc
       .map((program) => ({ clientCount, puzzle, ...program }));
   });
 
-/** Replay the flushed log into a board and confirm it equals the flushed snapshot (INV-5). */
-function assertSnapshotEqualsLogReplay(
-  board: readonly { v: string | null; by: string | null }[],
-  events: readonly {
-    seq: number;
+interface LoggedEvent {
+  readonly seq: number;
+  readonly cell: number;
+  readonly value: string | null;
+  readonly by: string;
+}
+
+/** The game's log as it is stored, in order. */
+async function loadLog(gameId: string): Promise<LoggedEvent[]> {
+  const { rows } = await adminPool.query<{
+    seq: string;
     cell: number;
     value: string | null;
-    by: string;
-  }[],
+    user_id: string;
+  }>(
+    "select seq, cell, value, user_id from cell_events where game_id = $1 order by seq",
+    [gameId],
+  );
+  return rows.map((r) => ({
+    seq: Number(r.seq),
+    cell: r.cell,
+    value: r.value,
+    by: r.user_id,
+  }));
+}
+
+/** Replay the flushed log into a board and confirm it equals the flushed snapshot (INV-5). */
+function assertSnapshotEqualsLogReplay(
+  stored: StoredBoard,
+  events: readonly LoggedEvent[],
 ): void {
+  const board = "cells" in stored ? stored.cells : stored;
   const replay = new Map<number, { v: string | null; by: string }>();
   for (const event of [...events].sort((a, b) => a.seq - b.seq)) {
     replay.set(event.cell, { v: event.value, by: event.by });
@@ -230,7 +259,7 @@ describe("INV-5 bounded-loss consistency (Testcontainers Postgres)", () => {
             puzzle,
             clients,
             gameId,
-            persistence: createPgPersistence(sessionPool),
+            persistence: createPgPersistence(sessionPool, null),
             // Huge thresholds: only the explicit drain flushes, so the tail stays in memory.
             actorOptions: {
               flushEventThreshold: 100_000,
@@ -262,7 +291,10 @@ describe("INV-5 bounded-loss consistency (Testcontainers Postgres)", () => {
             // flush wrote no row: the restore point is the empty game at seq 0. Clients roll
             // back to it and converge, which is still exactly the INV-5 guarantee.
             expect(flushedSeq).toBe(0);
-            sim.rehydrate(hydrateGame(puzzleSnap!, null));
+            sim.rehydrate(
+              hydrateGame(puzzleSnap!, null),
+              createPgPersistence(sessionPool, null),
+            );
             await sim.settle();
             assertConvergence(sim);
             return;
@@ -270,35 +302,20 @@ describe("INV-5 bounded-loss consistency (Testcontainers Postgres)", () => {
 
           // Internal consistency of the flushed pair (INV-5): snapshot == replay of the log.
           expect(state.lastSeq).toBe(flushedSeq);
-          const eventRows = await adminPool.query<{
-            seq: string;
-            cell: number;
-            value: string | null;
-            user_id: string;
-          }>(
-            "select seq, cell, value, user_id from cell_events where game_id = $1 order by seq",
-            [gameId],
-          );
-          const events = eventRows.rows.map((r) => ({
-            seq: Number(r.seq),
-            cell: r.cell,
-            value: r.value,
-            by: r.user_id,
-          }));
+          const events = await loadLog(gameId);
           // Contiguous from 1: the flushed log has no gaps (INV-2 at rest).
           expect(events.map((e) => e.seq)).toEqual(events.map((_, i) => i + 1));
           // The stored board is the writer's object shape (cells plus check state, D27);
           // the cell/log consistency claim is about the cells.
-          const storedBoard = state.board;
-          assertSnapshotEqualsLogReplay(
-            "cells" in storedBoard ? storedBoard.cells : storedBoard,
-            events,
-          );
+          assertSnapshotEqualsLogReplay(state.board, events);
 
           // Rehydrate a fresh actor from the DB and roll clients forward from there.
           const hydrated = hydrateGame(puzzleSnap!, state);
           expect(hydrated.boardState.seq).toBe(flushedSeq);
-          sim.rehydrate(hydrated);
+          sim.rehydrate(
+            hydrated,
+            createPgPersistence(sessionPool, savedRowOf(state)),
+          );
           await sim.settle();
 
           // Every client converged on the rehydrated (post-resend) state (INV-5, INV-10).
@@ -307,6 +324,96 @@ describe("INV-5 bounded-loss consistency (Testcontainers Postgres)", () => {
           expect(sim.serverBoard().seq).toBeGreaterThanOrEqual(flushedSeq);
         },
       ),
+      simParams(RUNS.postgres),
+    );
+  }, 120_000);
+});
+
+interface TwoProcessStep {
+  readonly process: 0 | 1;
+  /** Null saves the process's game; anything else is done by one of its people. */
+  readonly act: CrashStep | null;
+}
+
+const twoProcessArb = fc.record({
+  puzzle: fc.constantFrom(...CRASH_PUZZLES),
+  steps: fc.array(
+    fc.record<TwoProcessStep>({
+      process: fc.constantFrom(0, 1),
+      act: fc.option(
+        fc.record({
+          kind: fc.constantFrom<CrashStep["kind"]>("place", "place", "clear"),
+          client: fc.constantFrom(0, 1),
+          cell: fc.integer({ min: 0, max: 24 }),
+          correct: fc.boolean(),
+          count: fc.constant(1),
+        }),
+        { freq: 3 },
+      ),
+    }),
+    { minLength: 4, maxLength: 24 },
+  ),
+});
+
+describe("INV-7 two processes with one game (Testcontainers Postgres)", () => {
+  it("INV-7 what one has saved no other changes or skips, and both come to the stored board", async () => {
+    await fc.assert(
+      fc.asyncProperty(twoProcessArb, async ({ puzzle, steps }) => {
+        const gameId = await seedGame(puzzle, 2);
+        const snapshot = (await loadPuzzleSnapshot(adminPool, gameId))!;
+        const processes = ["old-", "new-"].map(
+          (commandPrefix) =>
+            new Sim({
+              puzzle,
+              clients: [{ role: "solver" }, { role: "solver" }],
+              gameId,
+              commandPrefix,
+              persistence: createPgPersistence(sessionPool, null),
+              actorOptions: {
+                flushEventThreshold: 100_000,
+                flushIntervalMs: 6_000_000,
+              },
+            }),
+        );
+        for (const sim of processes) await sim.init();
+
+        let saved: readonly LoggedEvent[] = [];
+        const save = async (sim: Sim): Promise<void> => {
+          try {
+            await sim.actor.drain();
+          } catch (error) {
+            expect(error).toBeInstanceOf(AnotherWriterError);
+            await load(sim);
+          }
+          const log = await loadLog(gameId);
+          expect(log.slice(0, saved.length)).toEqual(saved);
+          expect(log.map((e) => e.seq)).toEqual(log.map((_, i) => i + 1));
+          const state = await loadGameState(adminPool, gameId);
+          expect(state?.lastSeq ?? 0).toBe(log.length);
+          if (state !== null) assertSnapshotEqualsLogReplay(state.board, log);
+          saved = log;
+        };
+        const load = async (sim: Sim): Promise<void> => {
+          const state = await loadGameState(adminPool, gameId);
+          sim.rehydrate(
+            hydrateGame(snapshot, state),
+            createPgPersistence(sessionPool, savedRowOf(state)),
+          );
+          await sim.settle();
+        };
+
+        for (const { process, act } of steps) {
+          const sim = processes[process]!;
+          if (act === null) await save(sim);
+          else await sim.step(toAction(act, puzzle));
+        }
+
+        for (const sim of processes) {
+          await save(sim);
+          await load(sim);
+          assertConvergence(sim);
+        }
+      }),
       simParams(RUNS.postgres),
     );
   }, 120_000);
