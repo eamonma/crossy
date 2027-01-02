@@ -370,6 +370,13 @@ public struct SolveScreen: View {
         return room
     }
 
+    /// The same room with the reader's side of a vote held by the caller, to answer one from outside.
+    func voting(_ keys: VoteKeys) -> SolveScreen {
+        var room = self
+        room._voteKeys = State(initialValue: keys)
+        return room
+    }
+
     /// The ground, with its number ink lifted under Increase Contrast
     /// (design/solve/ACCESSIBILITY.md A5).
     private var ground: GridGround {
@@ -2089,11 +2096,7 @@ public struct SolveScreen: View {
 
     /// Post a polite VoiceOver announcement for a vote beat (U10). The strings are pinned
     /// pure (CheckVoteAnnouncement); only the posting lives here.
-    private func announceVote(_ line: String) {
-        #if os(iOS)
-            AccessibilityNotification.Announcement(line).post()
-        #endif
-    }
+    private func announceVote(_ line: String) { voteKeys.senses.say(line) }
 
     /// Wire the vote beats (PROTOCOL.md §6, §10; D32) to the two keys, the haptics (U9), and the
     /// VoiceOver announcements (U10). Fired only under the store's §7 seq gate, so snapshot
@@ -2108,7 +2111,7 @@ public struct SolveScreen: View {
                 OpenVote(
                     vote, me: store.selfUserId,
                     end: OpenVote.end(opened: msg.at, expires: msg.expiresAt, now: .now)), isNew: true)
-            SolveHaptics.shared.play(.checkVoteOpened)  // one firm impact: the floor is called
+            voteKeys.senses.feel(.checkVoteOpened)  // one firm impact: the floor is called
             if let model = checkVoteModel(vote) {
                 announceVote(CheckVoteAnnouncement.opened(model: model))
             }
@@ -2116,7 +2119,7 @@ public struct SolveScreen: View {
         store.onCheckVoteCast = { msg in
             // The reader's own was felt as it was given.
             guard store.checkVote != nil, msg.by != store.selfUserId || voteKeys.mine == nil else { return }
-            SolveHaptics.shared.play(.checkVoteBallot)  // the division counts, one light tick
+            voteKeys.senses.feel(.checkVoteBallot)  // the division counts, one light tick
         }
         store.onCheckVoteClosed = { msg in
             // The store cleared `checkVote` already; read the pre-close vote from the mirror
@@ -2150,7 +2153,7 @@ public struct SolveScreen: View {
                 if let haptic = CheckVoteHaptics.forClose(
                     outcome: msg.outcome, reason: msg.reason)
                 {
-                    SolveHaptics.shared.play(haptic)
+                    voteKeys.senses.feel(haptic)
                 }
                 withAnimation(reduceMotion ? nil : .crossyChrome) { voteAct = act }
                 announceVote(CheckVoteAnnouncement.closed(resolution))
@@ -2168,7 +2171,7 @@ public struct SolveScreen: View {
         // wash, no chrome.
         store.onPuzzleChecked = { msg in
             guard case .checking = voteAct else {
-                SolveHaptics.shared.play(
+                voteKeys.senses.feel(
                     CheckVoteHaptics.forPuzzleChecked(
                         attributed: msg.by != nil, voteStood: false))
                 return
@@ -2179,7 +2182,7 @@ public struct SolveScreen: View {
             guard !reduceMotion else {
                 // Reduce Motion: no breath, no wash. The coats are already at full opacity
                 // (checkWashStartedAt stays nil); land the count and the success now.
-                SolveHaptics.shared.play(.checkVotePassed)
+                voteKeys.senses.feel(.checkVotePassed)
                 voteAct = .revealed(count)
                 announceVote(CheckVoteAnnouncement.toFix(count))
                 scheduleActWithdraw(token: token, after: 2500)
@@ -2194,7 +2197,7 @@ public struct SolveScreen: View {
             checkWashToken = washToken
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(breathMilliseconds))
-                SolveHaptics.shared.play(.checkVotePassed)  // timed to the wash start
+                voteKeys.senses.feel(.checkVotePassed)  // timed to the wash start
                 // Retire the wash once it finishes (< 900 ms), re-pausing the grid
                 // timeline, then land the count last (U6).
                 try? await Task.sleep(for: .milliseconds(950))

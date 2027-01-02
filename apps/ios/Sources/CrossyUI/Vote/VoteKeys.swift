@@ -7,6 +7,7 @@ import CrossyProtocol
 import CrossyStore
 import Foundation
 import Observation
+import SwiftUI
 
 /// The vote that is open, as one reader has it.
 struct OpenVote: Equatable {
@@ -46,6 +47,12 @@ struct OpenVote: Equatable {
     }
 }
 
+/// What a vote does to the hand and says aloud. A test feels and listens instead.
+struct VoteSenses {
+    var feel: @MainActor (SolveHaptic) -> Void = { SolveHaptics.shared.play($0) }
+    var say: @MainActor (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
+}
+
 @MainActor
 @Observable
 final class VoteKeys {
@@ -71,6 +78,7 @@ final class VoteKeys {
     @ObservationIgnored private var sent: String?
     @ObservationIgnored private var lingering: Task<Void, Never>?
     @ObservationIgnored private var wording: Task<Void, Never>?
+    @ObservationIgnored let senses: VoteSenses
     @ObservationIgnored private let sleep: @MainActor (Duration) async throws -> Void
     @ObservationIgnored private let newId: () -> String
 
@@ -79,9 +87,10 @@ final class VoteKeys {
     static let wordStands = 1.7
 
     init(
-        sleep: (@MainActor (Duration) async throws -> Void)? = nil,
+        senses: VoteSenses = VoteSenses(), sleep: (@MainActor (Duration) async throws -> Void)? = nil,
         newId: @escaping () -> String = { UUID().uuidString.lowercased() }
     ) {
+        self.senses = senses
         self.sleep = sleep ?? { try await Task.sleep(for: $0) }
         self.newId = newId
         face.onAnswer = { [weak self] in self?.give($0) }
@@ -138,7 +147,7 @@ final class VoteKeys {
         settle(on: check)
         mine = check
         send(check, to: vote)
-        SolveHaptics.shared.play(.checkVoteBallot)
+        senses.feel(.checkVoteBallot)
     }
 
     private func settle(on check: Bool) {

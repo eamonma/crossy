@@ -155,7 +155,7 @@ struct VoteLayer: View {
         .onChange(of: people) { _, now in if keys.isOpen { last = Last(people: now, question: question) } }
         .onChange(of: keys.word) { _, word in
             guard let word else { return }
-            AccessibilityNotification.Announcement(VoteWords.said(word)).post()
+            keys.senses.say(VoteWords.said(word))
         }
         .task(id: keys.vote?.end) { await warn() }
         .onDisappear { bar.standPair(0) }
@@ -168,7 +168,7 @@ struct VoteLayer: View {
         guard wait > 0 else { return }
         try? await Task.sleep(for: .seconds(wait))
         guard !Task.isCancelled, keys.hasAnswerToGive else { return }
-        AccessibilityNotification.Announcement(Copy.check.vote.announce.tenSeconds).post()
+        keys.senses.say(Copy.check.vote.announce.tenSeconds)
     }
 }
 
