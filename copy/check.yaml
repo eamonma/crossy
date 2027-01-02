@@ -40,8 +40,7 @@ messages:
     note: How many times the room has checked the puzzle, shown with the room's facts. count is at least 1. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
   check.hold.cue:
     text: Hold
-    platforms: [android]
-    note: Beside Check puzzle when the room has other people in it, telling the person to press and hold.
+    note: Beside Check puzzle when the room has other people in it, telling the person to press and hold. Not read by a screen reader.
   check.hold.tooltip:
     text: Press and hold to propose a check
     platforms: [web]

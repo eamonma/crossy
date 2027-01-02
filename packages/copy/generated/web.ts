@@ -547,6 +547,11 @@ export const check = {
   },
   hold: {
     /**
+     * Hold
+     * Note: Beside Check puzzle when the room has other people in it, telling the person to press and hold. Not read by a screen reader.
+     */
+    cue: "Hold",
+    /**
      * Press and hold to propose a check
      * Note: Tooltip and spoken description of Check puzzle when the room has other people in it. A press and hold asks the room to check the puzzle.
      */

@@ -1,8 +1,8 @@
 // Hold-to-propose (the UX spec, beat 1): in a multiplayer room the Check control is press-and-hold,
 // not a confirm dialog. A ~600 ms hold with a fill animation completes the intent; releasing early
 // cancels cleanly. The hold works by pointer (mouse and touch) AND by keyboard (hold Enter or Space
-// on the focused button), and it says so, so the affordance is discoverable without sight of the
-// fill. Escape cancels an in-progress hold from inside the control (not only via a Radix unmount).
+// on the focused button), and the button says Hold beside its label, so that a short press is not met
+// with nothing. Escape cancels an in-progress hold from inside the control (not only via a Radix unmount).
 // Focus is never taken by anyone else; this is an ordinary focusable button.
 //
 // On completion the control holds a brief committed state (Wave 15.7): the fill stays full and the
@@ -88,7 +88,7 @@ export function HoldButton({
       aria-description={Copy.check.hold.tooltip}
       title={Copy.check.hold.tooltip}
 
-      className={`hold-btn relative isolate inline-flex h-[1.75rem] items-center justify-center overflow-hidden rounded-3 border border-border bg-secondary px-3 text-caption font-medium text-text disabled:opacity-50 ${className}`}
+      className={`hold-btn relative isolate inline-flex h-[1.75rem] items-center gap-2 overflow-hidden rounded-3 border border-border bg-secondary px-3 text-caption font-medium text-text disabled:opacity-50 ${className}`}
       style={{ ["--hold-ms" as string]: `${holdMs}ms` }}
       onPointerDown={(e) => {
         // Primary button / touch only; keep the press even if the pointer wanders a little.
@@ -122,7 +122,13 @@ export function HoldButton({
         aria-hidden
         className="hold-fill absolute inset-0 -z-10 bg-gold-8"
       />
-      {label}
+      {/* The label is in the middle while there is room for as much on its left as Hold takes. */}
+      <span className="flex-1" />
+      <span className="shrink-0 whitespace-nowrap">{label}</span>
+      {/* For the eye: a screen reader has the description. A button that is off says why under it. */}
+      <span aria-hidden className="flex-1 text-right text-text-muted">
+        {!disabled && Copy.check.hold.cue}
+      </span>
     </button>
   );
 }
