@@ -5,8 +5,8 @@ import { CONTENTS, COVERAGE } from "../help";
 import type { Help } from "../help";
 import { passagesOf } from "../passages";
 
-/** The word at the end of a text or before the mark that ends a sentence, any quotes round it aside. */
-const ENDS_IN_IT = /\bit["”’)]*(?=[.?!]|$)/i;
+/** A sentence whose last word is "it", with the mark that ends the sentence and any quotes round the word. */
+const ENDS_IN_IT = /[^.?!]*\bit["”’)]*(?:[.?!]|$)/i;
 
 export function checkEndings(help: Help): readonly Problem[] {
   const texts = [
@@ -22,11 +22,16 @@ export function checkEndings(help: Help): readonly Problem[] {
     ...help.groups.map(({ title }) => ({ where: CONTENTS, text: title })),
     ...Object.values(help.planned).map((text) => ({ where: COVERAGE, text })),
   ];
-  return texts
-    .filter(({ text }) => ENDS_IN_IT.test(text.trim()))
-    .map(({ where, text }) => ({
-      rule: "ends-in-it",
-      where,
-      message: `A sentence ends in “it”: “${text.trim()}” Say what it is, or find the verb that says what happens.`,
-    }));
+  return texts.flatMap(({ where, text }) => {
+    const sentence = ENDS_IN_IT.exec(text.trim())?.[0].trim();
+    return sentence === undefined
+      ? []
+      : [
+          {
+            rule: "ends-in-it",
+            where,
+            message: `“${sentence}” ends in “it”. Name what it is, or find the verb that says what happens.`,
+          },
+        ];
+  });
 }

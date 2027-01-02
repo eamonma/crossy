@@ -1,8 +1,8 @@
 // Every name and shortcut an article quotes or watches is on the screens it speaks of.
 import type { Message } from "@crossy/copy/catalog";
 import { referencedArgs } from "@crossy/copy/message";
+import { DEVICES, fileOf } from "../article";
 import type { Article, Device, Inline, Problem } from "../article";
-import { fileOf } from "../article";
 import type { Help } from "../help";
 import { nameOn } from "../names";
 import { passagesOf } from "../passages";
@@ -78,13 +78,14 @@ function deviceProblem(
   devices: readonly Device[],
   where: string,
 ): readonly Problem[] | null {
-  const without = devices.filter((one) => !message.platforms.includes(one));
+  const shown = DEVICES.filter((one) => message.platforms.includes(one));
+  const without = devices.filter((one) => !shown.includes(one));
   if (without.length > 0)
     return [
       {
         rule: "name-platform",
         where,
-        message: `${key} is never shown on ${without.join(" or ")}, and this part speaks of ${devices.join(", ")}. Put the sentence in a part with platform: ${devices.filter((one) => !without.includes(one)).join(", ") || "the devices that show the name"}.`,
+        message: `${key} is never shown on ${without.join(" or ")}, and this part speaks of ${devices.join(", ")}. Put the sentence in a part with platform: ${shown.join(", ")}.`,
       },
     ];
   const texts = new Set(devices.map((one) => nameOn(message, one, args)));

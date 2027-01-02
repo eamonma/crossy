@@ -39,7 +39,9 @@ describe("names", () => {
     );
     expect(only(smallHelp(phones))).toMatchObject({
       rule: "name-platform",
-      message: expect.stringContaining("web"),
+      message: expect.stringMatching(
+        /never shown on web.*platform: ios, android/,
+      ),
     });
   });
 
@@ -288,6 +290,13 @@ describe("endings", () => {
     "the key that has “a letter in it”.",
   ])("ends-in-it: a sentence whose last word is it, as in: %s", (body) => {
     expect(ending(body)).toEqual(["ends-in-it"]);
+  });
+
+  it("quotes the sentence alone", () => {
+    const help = smallHelp(
+      changedArticle("rebus", "on a keyboard.", "here. Then open it. Done."),
+    );
+    expect(only(help).message).toContain("“Then open it.”");
   });
 
   it("looks at headings, titles, the answer, a board and what is planned", () => {

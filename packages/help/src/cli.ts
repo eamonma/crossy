@@ -31,7 +31,8 @@ function fail(...lines: readonly string[]): never {
 switch (command) {
   case "check": {
     for (const one of warningsOf(help)) console.warn(`worth a look: ${one}`);
-    const found = [...problems, ...checkHelp(help)];
+    // A file that cannot be read fails whatever rests on it, so those come first and alone.
+    const found = problems.length > 0 ? problems : checkHelp(help);
     if (found.length > 0)
       fail(
         ...found.map(
