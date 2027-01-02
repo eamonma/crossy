@@ -1,0 +1,79 @@
+# What the help says of every surface of the catalogue (copy/*.yaml): the articles that cover it, or why it
+# needs none. A new surface fails until it has a line. Promises are no reasons: an article that is to be
+# written is under planned, by its name and title, and `pnpm help:planned` lists them.
+planned:
+  invite: Invite people to your room
+  pencil: Write a guess in pencil
+  check: Check the puzzle for mistakes
+  crew: Play with the same people again
+  tv: Put the board on a TV
+  slop: Ask Slop for a puzzle
+  stuck-grid: When the grid won't fill
+  after-publishing: Change a puzzle after publishing
+  full-board: The board is full and nothing happens
+  lost-room: Find a room again
+  puzzle-file: Open a puzzle file
+  delete-account: Delete your account
+  reach-us: Report a person, or write to us
+surfaces:
+  analysis: { none: Every number on the finished page has its own label. }
+  arrival: [join]
+  asking:
+    none: The menu of a held clue names what each choice does, and whoever is asked reads who asked.
+  browserExtension:
+    none: The extension's own pages say what they found and what to press.
+  check: [check, full-board]
+  command:
+    none: The menu is a search over actions that have their names elsewhere.
+  common:
+    none: These are names and errors that other surfaces show, and each is covered there.
+  completion: { none: The board itself shows that the puzzle is solved. }
+  create: [puzzle-file]
+  crews: [crew]
+  endgame:
+    none: A finished room plays itself back, with the controls that any player has.
+  join: [join, invite]
+  keyboard: { none: The list says what every key does. }
+  liveActivity:
+    none: The lock screen shows how far the room is, and has nothing to press.
+  liveUpdate:
+    none: The notification shows how far the room is, and opens the room.
+  notifications:
+    none: A notification says who did what, and opens the place it is about.
+  party: [tv]
+  personality: { none: The line under each personality explains its name. }
+  pill: { none: The one button is named for what it does. }
+  plan: { none: The page says what an account has and how much is left. }
+  print: { none: The options stand beside the page that they change. }
+  puzzles: [puzzle-file]
+  remote: [tv]
+  room: [join, invite, reach-us]
+  rooms: [lost-room, join]
+  settings: [delete-account]
+  share:
+    none: Sharing opens the system's own sheet, with a picture that says what is sent.
+  shell:
+    none: These are the names of Crossy's places, which the articles use as they need them.
+  site:
+    none: Other websites show these titles and previews, and nobody meets them inside Crossy.
+  slop: [slop]
+  solve: [rebus, pencil]
+  studio: [first-puzzle]
+  studioClues: [first-puzzle]
+  studioControls: [first-puzzle]
+  studioFiles:
+    none: The dialog says what each kind of file keeps and what it loses.
+  studioFill: [first-puzzle, stuck-grid]
+  studioGrid:
+    none: A screen reader hears what the grid shows, in the words of the screen.
+  studioLook: { none: A picture of the puzzle changes as each choice is made. }
+  studioMotion:
+    none: How autofill works is explained where its steps are played.
+  studioPhone:
+    none: The phone shows the website's Studio in fewer words, so the same articles serve.
+  studioPublish: [first-puzzle, after-publishing]
+  studioVersions:
+    none: A version is a name and a time, with the puzzle as it was beside them.
+  studioWords: [first-puzzle, stuck-grid]
+  titles:
+    { none: A line under each title says what was done to earn the title. }
