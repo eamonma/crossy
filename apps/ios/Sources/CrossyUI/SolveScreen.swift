@@ -1355,10 +1355,10 @@ public struct SolveScreen: View {
             released: endgameKilnReleased)
     }
 
-    /// The stage holds back while a live finish blooms on the uncovered board.
-    private var endgameTakesBoard: Bool {
-        !finishWaits && (completion.celebrationFiredAt == nil || completion.mosaicSettled)
-    }
+    /// The stage holds back until a finish this phone watched has bloomed on the uncovered board. That is from the last
+    /// letter, and not from when the finish begins: between what it waits for and its beginning there is a moment when
+    /// neither is so, and an endgame that stood then would say the titles before they are given.
+    private var endgameTakesBoard: Bool { !completion.sawSolve || completion.mosaicSettled }
 
     /// The puzzle's ending plays, or the room has not said yet whether it has one: the finish follows it.
     private var finishWaits: Bool {
