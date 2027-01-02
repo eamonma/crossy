@@ -1,6 +1,11 @@
+---
+date: 2027-01-01
+verdict: rejected
+---
+
 # The exact word
 
-`rejected`, 2027-01-01. A help draft said that a button stays off "until every square has something in
+A help draft said that a button stays off "until every square has something in
 it". The board is full, or it is not.
 
 The fault is a habit: a sentence tries to sound plain, avoids the precise word, and ends on a pronoun.
