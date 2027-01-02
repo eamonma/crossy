@@ -344,7 +344,7 @@ final class RoomFlare {
         let word = FlareWord.through(
             cell: there.cell, isAcross: there.isAcross, puzzle: sight.puzzle, clues: sight.clues)
         let away = AskPeople.away(
-            roster: store.participants.map { RosterMember($0) }, departed: store.departed, selfUserId: store.selfUserId)
+            roster: store.members, departed: store.departed, selfUserId: store.selfUserId)
         if let clue = word.clue, sight.canAsk, !away.isEmpty {
             notice.post(.roomCalled(label: word.spokenName, clue: clue.ref, away: away))
         } else {
