@@ -193,6 +193,22 @@ final class GameStoreTests: XCTestCase {
             "the overlay must survive the drop so snapshot reconciliation can re-send it")
     }
 
+    func test_framesQueuedForASocketThatHasGoneGoWithIt_PROTOCOL7() {
+        let (store, _) = makeLiveStore()
+        store.placeLetter(cell: 3, value: "K", commandId: "c-live")
+        store.react(emoji: "🎉", cell: 3)
+        store.connectionLost()
+        XCTAssertEqual(store.outbox, [], "the overlay carries the letter; the reaction is lost")
+    }
+
+    func test_framesQueuedForASocketThatRefusedGoWithIt_PROTOCOL7_PROTOCOL11() {
+        let (store, _) = makeLiveStore()
+        store.placeLetter(cell: 3, value: "K", commandId: "c-live")
+        store.receive(
+            .error(ErrorMessage(code: .internalError, message: "gone", fatal: true, commandId: nil)))
+        XCTAssertEqual(store.outbox, [])
+    }
+
     func test_storeOwnsTheReconnectWalkAdapterOnlySleepsAndDials_AD6_PROTOCOL7() {
         let store = GameStore(backoff: BackoffSchedule(random: { 1.0 }))
         XCTAssertEqual(store.nextReconnectDelaySeconds(), 0)
