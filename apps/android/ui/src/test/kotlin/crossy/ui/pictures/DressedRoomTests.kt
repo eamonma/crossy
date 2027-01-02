@@ -93,7 +93,7 @@ class DressedRoomTests {
                 CrossyTheme(GridGround.STUDIO) {
                     RoomScreen(
                         store = store, puzzle = puzzle, roomName = "Room",
-                        dressing = RoomDressing(readPicture = { hash -> asked++; read(hash) }, isPlain = isPlain, onPlain = { on -> isPlain = on }),
+                        dressing = RoomDressing(readPicture = { hash -> asked++; read(hash) }, askEnding = null, isPlain = isPlain, onPlain = { on -> isPlain = on }),
                     )
                 }
             }

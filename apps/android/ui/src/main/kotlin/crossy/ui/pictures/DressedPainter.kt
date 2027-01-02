@@ -40,8 +40,9 @@ internal fun GridGround.colors(colors: BoardColors?): List<Int> {
     return (if (isNight) colors?.night else colors?.day).orEmpty()
 }
 
-/** It has paints of its own, so one is used from one thread at a time. */
-internal class DressedPainter(val squares: BoardSquares, val things: List<DressedThing>) {
+/** It has paints of its own, so one is used from one thread at a time. [paper] is the bare squares and all that lies still
+ *  on them under [things], where they were drawn before (StripEnding): they are then that one picture. */
+internal class DressedPainter(val squares: BoardSquares, val things: List<DressedThing>, private val paper: Bitmap? = null) {
     private val shapes = ShapePainter()
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val picture = Paint(Paint.FILTER_BITMAP_FLAG)
@@ -70,8 +71,12 @@ internal class DressedPainter(val squares: BoardSquares, val things: List<Dresse
 
     /** The bare squares and the things on them, for whoever measures them. */
     fun bare(canvas: Canvas, moment: BoardMoment, ground: GridGround) {
-        canvas.drawPath(squares.path(SquaresKept.OPEN), fill.apply { color = ground.board.cell.solid() })
-        canvas.drawPath(squares.path(SquaresKept.BLACK), fill.apply { color = ground.board.block.solid() })
+        if (paper == null) {
+            canvas.drawPath(squares.path(SquaresKept.OPEN), fill.apply { color = ground.board.cell.solid() })
+            canvas.drawPath(squares.path(SquaresKept.BLACK), fill.apply { color = ground.board.block.solid() })
+        } else {
+            canvas.drawBitmap(paper, null, squares.bounds, picture.apply { alpha = 255 })
+        }
         lay(canvas, moment, ground, over = null)
     }
 

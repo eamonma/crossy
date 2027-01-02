@@ -64,6 +64,10 @@
 .sw-panel[data-form="phone"] > .sw-foot-last > .sp-foot {
   flex-basis: 12rem;
 }
+/* In line with the button beside it, which has this much under it. */
+.sw-panel[data-form="phone"] > .sw-foot-last > .sp-foot:not(:empty) + button {
+  margin-bottom: var(--spacing-1);
+}
 
 /* ---- A message with something to do ---- */
 .sw-card {

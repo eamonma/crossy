@@ -1,7 +1,6 @@
 // Taking a puzzle out of the Studio: the kinds of file there are, and for the one that is chosen what it has
 // no place for, said before there is a file. A kind that keeps everything has nothing under it.
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import type { ReactNode } from "react";
 import { CircleAlertIcon, InfoIcon, LockIcon } from "lucide-react";
 import { Copy } from "@crossy/copy/studio";
 import { exportNews, fileName, writeFile } from "@crossy/studio-formats";
@@ -17,6 +16,7 @@ import {
 import { downloadFile } from "../../lib/downloadFile";
 import { ErrorLine } from "../../ui/ErrorLine";
 import type { PuzzleView, StudioDocument } from "../contracts";
+import { LossList, NewsLine } from "./news";
 import { PrintPuzzle } from "./PrintPuzzle";
 import "./files.css";
 
@@ -163,42 +163,32 @@ function NewsOf({
   if (kind === "pdf" || kind === "crossy") return null;
   if (kind === "puz" && lostInPuz === null)
     return (
-      <Line icon={<CircleAlertIcon />}>
+      <NewsLine icon={<CircleAlertIcon />}>
         <p>{words.lost.bars}</p>
-      </Line>
+      </NewsLine>
     );
-  const lost = kind === "puz" ? [...lostInPuz!] : [];
   const kept = privateLine(yours);
   return (
     <>
-      {lost.length > 0 && (
-        <Line icon={<InfoIcon />}>
+      {kind === "puz" && lostInPuz!.size > 0 && (
+        <NewsLine icon={<InfoIcon />}>
           <p>{words.lost.title}</p>
-          <ul>
-            {lost.map(([what, count]) => {
-              const line = words.lost[what];
-              return (
-                <li key={what}>
-                  {typeof line === "string" ? line : line({ count })}
-                </li>
-              );
-            })}
-          </ul>
-        </Line>
+          <LossList losses={lostInPuz!} />
+        </NewsLine>
       )}
       {(unfinished.squares > 0 || unfinished.clues > 0) && (
-        <Line icon={<InfoIcon />}>
+        <NewsLine icon={<InfoIcon />}>
           <p>
             {unfinished.squares > 0
               ? words.unfinished.squares({ count: unfinished.squares })
               : words.unfinished.clues({ count: unfinished.clues })}
           </p>
-        </Line>
+        </NewsLine>
       )}
       {kept !== null && (
-        <Line icon={<LockIcon />} quiet>
+        <NewsLine icon={<LockIcon />} quiet>
           <p>{kept}</p>
-        </Line>
+        </NewsLine>
       )}
     </>
   );
@@ -210,21 +200,4 @@ function privateLine({ notes, clues }: ExportNews["yours"]): string | null {
   return notes
     ? words.yours.both({ count: clues })
     : words.yours.clues({ count: clues });
-}
-
-function Line({
-  icon,
-  quiet,
-  children,
-}: {
-  icon: ReactNode;
-  quiet?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <div className="sf-line" data-quiet={quiet}>
-      {icon}
-      <div>{children}</div>
-    </div>
-  );
 }

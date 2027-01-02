@@ -120,7 +120,12 @@ read, where everything on a strip is at a millisecond, and which shapes a drawin
 `packages/boards` and runs the files of `vectors/boards` marked "player"; `steps.json` and `cut.json` are the server's.
 `:ui`'s `crossy.ui.pictures` draws it on the board people solve on: once, away from the main thread, into pictures that
 `CrossyGrid` lays under everything that says something, each open square holding back what its letter needs.
-The puzzles in `fixtures/boards` are written by `apps/web/scripts/android-boards.ts`, for the tests.
+`crossy.ui.ending` is what a solved puzzle ends with. `PuzzleEnding` is the host: when one plays, what waits for it, and
+how it is skipped and replayed. `EndingPiece` is a thing that plays there and `EndingStage` its canvas; each kind is read
+and opened in `EndingAnswer`. `StripEnding` is a strip of boards, with all that never moves drawn once. `PicturesEnding` is
+a maker's own pictures, whose files `Film` takes apart, since the system plays a moving one by its own clock. The puzzles
+in `fixtures/boards` are written by `apps/web/scripts/android-boards.ts` and `scripts/moonrise.py`, for the tests and for
+the debug build's `DressedLabActivity`, which also logs an ending's frame times.
 
 `:studio` carries the rules of a puzzle being made that hold with no desk to ask (`design/studio/ARCHITECTURE.md`): what a
 sound document is, opening an old one, two devices' changes as one, what stops a puzzle being published, and the short

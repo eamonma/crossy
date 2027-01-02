@@ -4,45 +4,29 @@
 // The file is a stranger's: any field may be missing or of any type. A field that only decorates the
 // puzzle and is not what it should be reads as not there.
 //
-// ipuz can say more than a PuzzleFile holds. What somebody solving the puzzle would have seen is collected
-// in `beyond`, so nothing is dropped without a word.
+// ipuz can say more than a PuzzleFile holds. What somebody solving the puzzle would have seen is named in
+// `beyond`, so nothing is dropped without a word, and all of it is in `kept` as it was.
 import { asciiUppercase, PUZZLE_FILE_MAX_BYTES } from "@crossy/protocol";
 import type { LeftOut, OtherKind } from "@crossy/protocol";
-import type { Entry } from "@crossy/engine";
 import { calendarDay, isoDay } from "./day";
-import { refusal, toAnswer } from "./file";
-import type {
-  FileEntry,
-  FileRead,
-  FileRefusal,
-  FileSquare,
-  PuzzleFile,
-  Room,
-} from "./file";
+import type { Fields, FileExtension, FileRead, PuzzleFile, Room } from "./file";
 import { checkSides, entriesOf, holdsNoAnswers, isUnanswered } from "./grid";
-import { readName, readNote, wordsOf } from "./prose";
-
-type Json = Record<string, unknown>;
-type Axis = "across" | "down";
-const AXES: ReadonlyMap<string, Axis> = new Map([
-  ["ACROSS", "across"],
-  ["DOWN", "down"],
-]);
-
-/** What a refusal is on its way out of the readers below. */
-class Refused {
-  constructor(readonly said: FileRefusal) {}
-}
-const refuse = (...why: Parameters<typeof refusal>): never => {
-  // Caught in readIpuz, and nowhere else.
-  throw new Refused(refusal(...why));
-};
-
-const isObject = (x: unknown): x is Json =>
-  typeof x === "object" && x !== null && !Array.isArray(x);
-const isPositiveInt = (x: unknown): x is number =>
-  typeof x === "number" && Number.isInteger(x) && x > 0;
-const asText = (x: unknown): string => (typeof x === "string" ? x : "");
+import { CROSSWORD, HELD, isExtension } from "./ipuzFormat";
+import {
+  asText,
+  isObject,
+  isPositiveInt,
+  isSet,
+  labelOf,
+  others,
+  readGrid,
+  refuse,
+  Refused,
+} from "./ipuzJson";
+import type { Json } from "./ipuzJson";
+import { readName, wordsOf } from "./prose";
+import { dealClues, readClueLists } from "./readIpuzClues";
+import { readIpuzGrid } from "./readIpuzGrid";
 
 /** The first version of the format was served as a call to a function of the page. */
 const CALL = /^[\w$.]{1,64}\s*\(/;
@@ -106,187 +90,56 @@ function checkKind(file: Json): void {
     });
 }
 
-/** A row-major grid read out of rows, or null when it is not one of this size. */
-function readGrid(
-  value: unknown,
-  rows: number,
-  cols: number,
-): unknown[] | null {
-  if (!Array.isArray(value) || value.length !== rows) return null;
-  const cells: unknown[] = [];
-  for (const row of value as unknown[]) {
-    if (!Array.isArray(row) || row.length !== cols) return null;
-    for (const cell of row as unknown[]) cells.push(cell);
-  }
-  return cells;
-}
-
-/** The text of a label, a mark or a letter, which may be a number. */
-const labelOf = (value: unknown): string =>
-  typeof value === "string" || typeof value === "number" ? String(value) : "";
-
-/** The fields of a style that Crossy shows. The rest are marks. */
-const SHOWN = new Set(["named", "shapebg", "color", "highlight", "barred"]);
-const isWhite = (colour: string): boolean =>
-  /^#?f{3}(?:f{3})?$/i.test(colour) || asciiUppercase(colour) === "WHITE";
-const isSet = (value: unknown): boolean =>
-  value !== undefined &&
-  value !== null &&
-  value !== false &&
-  value !== "" &&
-  !(isObject(value) && Object.keys(value).length === 0);
-
-/** A square's style, by itself or by a name the file gives styles. */
-function styleOf(cell: Json, styles: Json): Json {
-  const own = cell["style"];
-  const named = isObject(own) ? own["named"] : own;
-  const shared =
-    typeof named === "string" && Object.hasOwn(styles, named)
-      ? styles[named]
-      : undefined;
-  return {
-    ...(isObject(shared) ? shared : {}),
-    ...(isObject(own) ? own : {}),
-  };
-}
-
-/** One clue as the file has it, before it has found its answer. */
-interface FileClue {
-  readonly says: Omit<FileEntry, "number" | "squares">;
-  readonly label: string;
-  /** Its first square, where the file says which squares are its own. */
-  readonly at: number | null;
-}
-
-function readClue(raw: unknown, cols: number, beyond: Set<LeftOut>): FileClue {
-  if (typeof raw === "string")
-    return { label: "", at: null, says: { clue: raw } };
-  if (Array.isArray(raw))
-    return { label: labelOf(raw[0]), at: null, says: { clue: asText(raw[1]) } };
-  if (!isObject(raw)) return refuse("CLUES_MISMATCH", "a clue is no clue");
-  if (isSet(raw["image"])) beyond.add("pictures");
-  if (isSet(raw["audio"])) beyond.add("sounds");
-  const enumeration = labelOf(raw["enumeration"]).trim();
-  const answer = labelOf(raw["answer"]).trim();
-  const explanation = readNote(asText(raw["explanation"])).text;
-  const [first] = Array.isArray(raw["cells"])
-    ? (raw["cells"] as unknown[])
-    : [];
-  const [x, y] = Array.isArray(first) ? (first as unknown[]) : [];
-  return {
-    label: labelOf(raw["number"]),
-    at:
-      isPositiveInt(x) && isPositiveInt(y) && x <= cols
-        ? (y - 1) * cols + (x - 1)
-        : null,
-    says: {
-      clue: asText(raw["clue"]),
-      ...(enumeration !== "" && { enumeration }),
-      ...(answer !== "" && { answer: toAnswer(answer) }),
-      ...(explanation !== null && { explanation: toAnswer(explanation) }),
-    },
-  };
-}
-
-/** The clue lists of the two directions. A list may carry a heading of its own, `Across:Horizontal`. */
-function readClueLists(file: Json, cols: number, beyond: Set<LeftOut>) {
-  const lists: Record<Axis, FileClue[]> = { across: [], down: [] };
-  const clues = file["clues"];
-  if (!isObject(clues))
-    return refuse("CLUES_MISMATCH", "the file has no clues");
-  for (const [name, list] of Object.entries(clues)) {
-    if (!Array.isArray(list) || list.length === 0) continue;
-    const axis = AXES.get(asciiUppercase(name.split(":", 1)[0]!.trim()));
-    if (axis === undefined)
-      return refuse("NOT_A_CROSSWORD", "a clue list runs in no direction", {
-        kind: "other",
-      });
-    for (const raw of list as unknown[])
-      lists[axis].push(readClue(raw, cols, beyond));
-  }
-  return lists;
-}
-
-/**
- * Give each word of one direction its clue. A clue finds its word by the square it names, or by the number
- * the file prints in the word's first square. A list in which no clue has either is in the grid's order.
- */
-function dealClues(
-  entries: readonly Entry[],
-  clues: readonly FileClue[],
-  printedAt: (square: number) => string,
-): FileEntry[] {
-  const bare = clues.every((clue) => clue.at === null && clue.label === "");
-  const byStart = new Map(entries.map((one) => [one.squares[0]!, one]));
-  const byLabel = new Map(
-    entries.map((one) => [printedAt(one.squares[0]!), one]),
-  );
-  const found = new Map<Entry, FileClue>();
-  clues.forEach((clue, i) => {
-    const entry = bare
-      ? entries[i]
-      : clue.at !== null
-        ? byStart.get(clue.at)
-        : byLabel.get(clue.label);
-    if (entry === undefined)
-      return refuse("CLUES_MISMATCH", "a clue has no answer in the grid");
-    if (found.has(entry))
-      return refuse("AMBIGUOUS_SOLUTION", "an answer has more than one clue");
-    found.set(entry, clue);
-  });
-  if (found.size !== entries.length)
-    refuse("CLUES_MISMATCH", "an answer in the grid has no clue");
-  return entries.map((entry) => ({
-    number: entry.number,
-    squares: entry.squares,
-    ...found.get(entry)!.says,
-  }));
-}
-
-/**
- * One square's answers, none when the file has none there. A list is "multiple values, all apply in all
- * directions" (the format's own words): the square is right with each. A value for each direction is
- * another thing. Neither is right for the square, and Crossy has one letter there for both words.
- */
-function answersAt(raw: unknown, empty: string, block: string): string[] {
-  const value = isObject(raw) && "value" in raw ? raw["value"] : raw;
-  // A file's lists go no deeper than one.
-  const values = Array.isArray(value) ? (value as unknown[]) : [value];
-  return values.flatMap((one) => {
-    if (isObject(one) && ("Across" in one || "Down" in one)) {
-      const across = labelOf(one["Across"]).trim();
-      if (across === "" || across !== labelOf(one["Down"]).trim())
-        refuse("AMBIGUOUS_SOLUTION", "a square has more than one answer");
-      return [across];
-    }
-    const answer = answerAt(
-      isObject(one) && "value" in one ? one["value"] : one,
-      empty,
-      block,
-    );
-    return answer === null ? [] : [answer];
-  });
-}
-
-/** One value as an answer, or null when it is the file's way to say that there is none. */
-function answerAt(value: unknown, empty: string, block: string): string | null {
-  const answer = labelOf(value).trim();
-  // Zero is the format's own mark for an empty square, and also a digit somebody can type.
-  return answer === "" ||
-    answer === block ||
-    (typeof value === "string"
-      ? answer === empty && empty !== "0"
-      : value === 0)
-    ? null
-    : answer;
-}
-
 /** The format's own date, `mm/dd/yyyy`. */
 function printedDay(raw: unknown): string | null {
   const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(asText(raw));
   if (match === null) return null;
   return isoDay(
     calendarDay(Number(match[3]), Number(match[1]), Number(match[2])),
+  );
+}
+
+/** What programs say for themselves, each with the fields it goes with: said of the field, of every field in the
+ * program's domain, or of neither, which is the same as any change at all. */
+function readExtensions(
+  file: Json,
+): Readonly<Record<string, FileExtension>> | undefined {
+  const volatile = isObject(file["volatile"]) ? file["volatile"] : {};
+  const found = Object.entries(file).filter(
+    ([name, value]) => isExtension(name) && isSet(value),
+  );
+  if (found.length === 0) return undefined;
+  return Object.fromEntries(
+    found.map(([name, value]) => {
+      const said = volatile[name] ?? volatile[name.slice(0, name.indexOf(":"))];
+      return [name, { value, goesWith: typeof said === "string" ? said : "*" }];
+    }),
+  );
+}
+
+/** The file's own fields that are nowhere else in what is read. */
+function readOtherFields(file: Json): Fields {
+  const { kind, ...fields } = others(
+    Object.fromEntries(
+      Object.entries(file).filter(([name]) => !isExtension(name)),
+    ),
+    [...HELD],
+  );
+  const isOnlyCrossword =
+    kind === undefined || [kind].flat().every((one) => one === CROSSWORD);
+  return { ...(!isOnlyCrossword && { kind }), ...fields };
+}
+
+/** Whether somebody has begun to solve the puzzle in this file. */
+function isBegun(
+  file: Json,
+  { rows, cols, squares }: Pick<PuzzleFile, "rows" | "cols" | "squares">,
+): boolean {
+  const saved = readGrid(file["saved"], rows, cols) ?? [];
+  return saved.some(
+    (raw, i) =>
+      squares[i]!.kind === "open" &&
+      /[A-Za-z]/.test(labelOf(isObject(raw) ? raw["value"] : raw)),
   );
 }
 
@@ -325,75 +178,15 @@ function read(file: Json, room: Room): PuzzleFile {
     return refuse("FILE_DAMAGED", "the ipuz file does not say how big it is");
   const oversize = checkSides(rows, cols, room.maxSide);
   if (oversize !== null) throw new Refused(oversize);
-  const grid =
-    readGrid(file["puzzle"], rows, cols) ??
-    refuse("FILE_DAMAGED", "the ipuz grid is not the size it says");
 
-  const block = labelOf(file["block"]) || "#";
-  const empty = labelOf(file["empty"]) || "0";
-  const styles = isObject(file["styles"]) ? file["styles"] : {};
   const beyond = new Set<LeftOut>();
-  /** What the file prints in each square, "" for nothing. */
-  const printed: string[] = [];
-  /** The sides of each square that have a bar, as letters of `TRBL`. */
-  const barred = new Map<number, string>();
-  const pattern = grid.map((raw, i): FileSquare => {
-    const cell = isObject(raw) ? raw : { cell: raw };
-    const label = labelOf(cell["cell"]);
-    const isBlock = label === block;
-    printed.push(isBlock || label === empty || label === "0" ? "" : label);
-    if (raw === null) return { kind: "void" };
-    const style = styleOf(cell, styles);
-    if (isSet(style["barred"])) {
-      if (!room.bars) refuse("BARRED_GRID", "barred puzzles are not supported");
-      barred.set(i, asciiUppercase(labelOf(style["barred"])));
-    }
-    if (Object.keys(style).some((key) => !SHOWN.has(key) && isSet(style[key])))
-      beyond.add("marks");
-    if (isBlock) return { kind: "block" };
-    const shape = style["shapebg"];
-    if (isSet(shape) && shape !== "circle") beyond.add("marks");
-    const colour = labelOf(style["color"]);
-    const shade =
-      colour !== "" && !isWhite(colour)
-        ? asciiUppercase(colour)
-        : style["highlight"] === true
-          ? "highlight"
-          : undefined;
-    return {
-      kind: "open",
-      answers: [],
-      ...(isSet(shape) && { circle: true }),
-      ...(shade !== undefined && { shade }),
-    };
-  });
-
-  const solved =
-    readGrid(file["solution"], rows, cols) ??
-    refuse("SOLUTION_MISSING", "the ipuz file has no solution");
-  const hasBar = (i: number, side: string): boolean =>
-    barred.get(i)?.includes(side) === true;
-  const squares = pattern.map((square, i): FileSquare => {
-    if (square.kind !== "open") return square;
-    const answers = answersAt(solved[i], empty, block);
-    if (answers.length === 0 && !room.emptySquares)
-      refuse("SOLUTION_MISSING", "the ipuz file has no complete solution");
-    const raw = grid[i];
-    const shown = isObject(raw) ? labelOf(raw["value"]) : "";
-    const given = shown !== "" && shown === answers[0];
-    if (!given && isObject(raw) && isSet(raw["value"]) && shown !== empty)
-      beyond.add("letters");
-    // A bar stands between two squares, and either of them may say so.
-    const right = hasBar(i, "R") || (i % cols < cols - 1 && hasBar(i + 1, "L"));
-    const below = hasBar(i, "B") || hasBar(i + cols, "T");
-    return {
-      ...square,
-      answers: answers.map(toAnswer),
-      ...(given && { given }),
-      ...(right && { barRight: true }),
-      ...(below && { barBelow: true }),
-    };
-  });
+  const { squares, labels, kept } = readIpuzGrid(
+    file,
+    rows,
+    cols,
+    room,
+    beyond,
+  );
   if (isUnanswered(squares) || holdsNoAnswers(squares))
     refuse("SOLUTION_MISSING", "the ipuz file has no complete solution");
   const refused = room.refuses(squares);
@@ -404,23 +197,15 @@ function read(file: Json, room: Room): PuzzleFile {
   const numberAt = (square: number): string =>
     String(entries.numbers.get(square) ?? "");
   // A file that prints no numbers at all is read by the grid's.
-  const isNumbered = printed.some((label) => label !== "");
-  if (isNumbered && printed.some((label, i) => label !== numberAt(i)))
+  const isNumbered = labels.some((label) => label !== "");
+  if (isNumbered && labels.some((label, i) => label !== numberAt(i)))
     beyond.add("numbers");
-  const printedAt = (square: number): string =>
-    isNumbered ? printed[square]! : numberAt(square);
-  const across = dealClues(entries.across, lists.across, printedAt);
-  const down = dealClues(entries.down, lists.down, printedAt);
+  const labelAt = (square: number): string =>
+    isNumbered ? labels[square]! : numberAt(square);
+  const across = dealClues(entries.across, lists.across, labelAt);
+  const down = dealClues(entries.down, lists.down, labelAt);
 
-  const saved = readGrid(file["saved"], rows, cols);
-  if (
-    saved?.some(
-      (raw, i) =>
-        squares[i]!.kind === "open" &&
-        /[A-Za-z]/.test(labelOf(isObject(raw) ? raw["value"] : raw)),
-    ) === true
-  )
-    beyond.add("letters");
+  if (isBegun(file, { rows, cols, squares })) beyond.add("letters");
   if (Array.isArray(file["zones"]) && file["zones"].length > 0)
     beyond.add("areas");
   if (isSet(file["explanation"])) beyond.add("explanations");
@@ -435,6 +220,8 @@ function read(file: Json, room: Room): PuzzleFile {
   if (words.cut) beyond.add("words");
 
   const name = (key: string): string | null => readName(asText(file[key]));
+  const fields = readOtherFields(file);
+  const extensions = readExtensions(file);
   return {
     rows,
     cols,
@@ -450,5 +237,11 @@ function read(file: Json, room: Room): PuzzleFile {
     editor: name("editor"),
     date: printedDay(file["date"]),
     beyond,
+    ...((Object.keys(fields).length > 0 ||
+      kept.size > 0 ||
+      Object.keys(lists.headings).length > 0) && {
+      kept: { fields, squares: kept, headings: lists.headings },
+    }),
+    ...(extensions !== undefined && { extensions }),
   };
 }

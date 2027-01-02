@@ -6,7 +6,8 @@
 import { latin1 } from "./bytes";
 import { parseClueRuns } from "./clueRuns";
 import { fromAnswer } from "./file";
-import type { FileOpenSquare, FileSquare, PuzzleFile } from "./file";
+import type { Fields, FileOpenSquare, FileSquare, PuzzleFile } from "./file";
+import { LOOK_FIELD } from "./ipuzFormat";
 import {
   BLOCK,
   checksum,
@@ -25,11 +26,18 @@ export const PUZ_LOSSES = [
   "shades",
   "gaps",
   "rebuses",
+  "marks",
+  "ways",
+  "areas",
   "styles",
+  "pictures",
+  "sounds",
   "explanations",
+  "afterword",
   "editor",
   "date",
   "publisher",
+  "difficulty",
 ] as const;
 export type PuzLoss = (typeof PUZ_LOSSES)[number];
 /** How many squares, clues or answers it is about. */
@@ -44,17 +52,29 @@ export const fitsPuz = (file: PuzzleFile): boolean =>
 
 export function lostInPuz(file: PuzzleFile): PuzLosses {
   const entries = [...file.across, ...file.down];
+  const { fields = {}, squares: kept = new Map<number, Fields>() } =
+    file.kept ?? {};
+  const has = (field: string): number => (fields[field] === undefined ? 0 : 1);
+  const cluesWith = (field: string): number =>
+    entries.filter((one) => one.kept?.[field] !== undefined).length;
   const counts: Record<PuzLoss, number> = {
-    look: Object.keys(file.extensions ?? {}).length,
+    look: file.extensions?.[LOOK_FIELD] === undefined ? 0 : 1,
     shades: openOnes(file).filter(({ shade }) => shade !== undefined).length,
     gaps: file.squares.filter(({ kind }) => kind === "void").length,
     rebuses: rebusesOf(file.squares).length - MOST_REBUSES,
+    marks: [...kept.values()].filter((one) => one["cell"] !== undefined).length,
+    ways: openOnes(file).filter(({ answers }) => answers.length > 1).length,
+    areas: has("zones"),
     styles: entries.filter((one) => parseClueRuns(one.clue).runs !== undefined)
       .length,
+    pictures: cluesWith("image"),
+    sounds: cluesWith("audio"),
     explanations: entries.filter((one) => one.explanation !== undefined).length,
+    afterword: has("explanation"),
     editor: file.editor === null ? 0 : 1,
     date: file.date === null ? 0 : 1,
     publisher: file.publisher === null ? 0 : 1,
+    difficulty: has("difficulty"),
   };
   return new Map(
     PUZ_LOSSES.flatMap((loss) =>
@@ -65,9 +85,10 @@ export function lostInPuz(file: PuzzleFile): PuzLosses {
 
 /** The most answers the rebus table has room for: its keys have two digits. */
 const MOST_REBUSES = 99;
+/** A square's answer, without what would end its place in the rebus table or is no byte of its own. */
 const answerIn = (square: FileSquare): string =>
   square.kind === "open" && square.answers[0] !== undefined
-    ? fromAnswer(square.answers[0])
+    ? fromAnswer(square.answers[0]).replace(/[^\x21-\x7e]|[;:]/g, "")
     : "";
 /** The different answers of more than one letter. */
 const rebusesOf = (squares: readonly FileSquare[]): string[] => [

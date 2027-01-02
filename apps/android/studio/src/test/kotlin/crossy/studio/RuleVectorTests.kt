@@ -15,10 +15,12 @@ import org.junit.jupiter.api.TestFactory
 /** vectors/studio against this module's own rules. What a maker did in a case is done by the program the app ships with. */
 class RuleVectorTests {
     private val rules: Map<String, (VectorCase) -> Unit> = mapOf(
-        "document.json" to ::checksD1ToD10_INVS4,
+        "document.json" to ::whatIsSound_INVS4,
+        "files/document.json" to ::whatIsSound_INVS4,
         "migrate.json" to ::anOldDocumentOpens_INVS9,
         "derive.json" to ::entriesAndNumbers_INVS3,
         "check.json" to { assertEquals(it.then, plain(problemsOf(it.document()))) },
+        "files/check.json" to { assertEquals(it.then, plain(problemsOf(it.document()))) },
         "publish.json" to ::whatARoomIsGiven_INVS12,
         "merge.json" to ::twoDevicesAsOne_INVS7,
         "look/kept.json" to ::aLookIsKept_INVS15,
@@ -37,7 +39,7 @@ class RuleVectorTests {
         assertEquals(emptySet<String>(), rules.keys intersect listed.keys)
     }
 
-    private fun checksD1ToD10_INVS4(case: VectorCase) {
+    private fun whatIsSound_INVS4(case: VectorCase) {
         val broken = validate(edited(case.drawn, case["edit"])).map { mapOf("rule" to it.rule, "at" to it.at) }
         assertEquals(case.then, JsonArray(broken.map { one -> JsonObject(one.mapValues { JsonPrimitive(it.value) }) }))
     }
@@ -109,6 +111,10 @@ private fun plain(problems: List<Problem>) = JsonArray(
             problem.size?.let { (rows, cols) ->
                 val size = mapOf("rows" to rows, "cols" to cols, "max" to PLAYABLE_SIDE)
                 put("data", JsonObject(size.mapValues { JsonPrimitive(it.value) }))
+            }
+            problem.names?.let { names ->
+                val theirs = mapOf("byline" to names.byline, "copyright" to names.copyright).filterValues { it != null }
+                put("data", JsonObject(theirs.mapValues { JsonPrimitive(it.value) }))
             }
         }
         JsonObject(mapOf("code" to JsonPrimitive(problem.code.name)) + about)

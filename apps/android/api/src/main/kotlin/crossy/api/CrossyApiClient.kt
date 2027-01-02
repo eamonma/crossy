@@ -42,6 +42,8 @@ import crossy.protocol.ShareResponse
 import crossy.protocol.UpdateDisplayNameRequest
 import crossy.protocol.UpdateReactionSetRequest
 import kotlinx.serialization.DeserializationStrategy
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonElement
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -172,6 +174,25 @@ public class CrossyApiClient(
      *  board"). [PictureShelf] keeps them. */
     public suspend fun gamePicture(gameId: String, hash: String): ByteArray =
         perform(Endpoint("GET", listOf("games", gameId, "pictures", hash))).first
+
+    /** `GET /games/{id}/ending`: what a completed game's puzzle ends with, unread, or null for none (section 12, "Reading
+     *  an ending"). It is an answer, so it is asked for once the game is completed and never before (INV-6). A refusal of
+     *  any other kind than that there is none to give this person is thrown: the room did not say. */
+    public suspend fun gameEnding(gameId: String): JsonElement? {
+        val body = try {
+            perform(Endpoint("GET", listOf("games", gameId, "ending"))).first
+        } catch (refused: CrossyApiError.Api) {
+            return if (refused.status in 400..499) null else throw refused
+        } catch (refused: CrossyApiError.InvalidResponse) {
+            return if (refused.status in 400..499) null else throw refused
+        }
+        return try {
+            ProtocolJson.parseToJsonElement(body.decodeToString())
+        } catch (_: SerializationException) {
+            // What cannot be read was never said, and asking again would bring the same.
+            null
+        }
+    }
 
     /** `POST /games/{id}/role`: self role change. The only server-supported transition is spectator
      *  to solver; any other target is refused `VALIDATION`, and a guest is refused
