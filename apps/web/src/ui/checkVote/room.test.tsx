@@ -28,14 +28,16 @@ const START = Date.parse("2026-12-30T20:00:00Z");
 const puzzle = fixturePuzzle();
 const CELLS = puzzle.cols * puzzle.rows;
 
-/** What the room last said about stepping back from the board. happy-dom lays nothing out, so nobody can. */
-const stepBack = vi.hoisted(() => ({ clear: false }));
+/** What the room last said about stepping back from the board, and how often it was drawn. happy-dom lays nothing
+ * out, so nobody can step back in it. */
+const stepBack = vi.hoisted(() => ({ clear: false, drawn: 0 }));
 vi.mock("../../around/useStepBack", async (original) => {
   const real = await original<typeof import("../../around/useStepBack")>();
   return {
     ...real,
     useStepBack: (input: Parameters<typeof real.useStepBack>[0]) => {
       stepBack.clear = input.clear;
+      stepBack.drawn += 1;
       return real.useStepBack(input);
     },
   };
@@ -306,6 +308,13 @@ const door = () =>
 async function openDoor() {
   await press(document.querySelector<HTMLElement>("[data-part=clock]")!);
   await wait();
+}
+
+/** How often the whole room is drawn in two seconds in which nothing happens but its clock. */
+async function drawnAtRest() {
+  const before = stepBack.drawn;
+  await wait(2_000);
+  return stepBack.drawn - before;
 }
 
 /** The board and the band as they are with no vote about. */
@@ -669,6 +678,17 @@ describe("arriving, leaving and coming back", () => {
     expect(verbs().map((b) => b!.disabled)).toEqual([false, false]);
     await hear(closed("failed", "REJECTED"));
     expect(said()).toEqual([V.closed({ reason: "rejected" })]);
+  });
+
+  it("the room is drawn no more often with a vote open, nor after one that closed while away", async () => {
+    await open();
+    await wait(1_000);
+    const atRest = await drawnAtRest();
+    await hear(opened("mara"));
+    expect(await drawnAtRest()).toBe(atRest);
+    await act(async () => store.connectionLost());
+    await hear(welcome());
+    expect(await drawnAtRest()).toBe(atRest);
   });
 
   it("one that closed while away is gone, with no line, and its marks are there", async () => {
