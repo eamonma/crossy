@@ -32,7 +32,7 @@ function SegmentedOption({
       data-slot="segmented-option"
       data-chosen={chosen || undefined}
       className={cn(
-        "hit-target-y inline-flex h-[1.875rem] items-center gap-1.5 rounded-3 text-ui whitespace-nowrap text-text-muted transition-[background-color,color,box-shadow] duration-150 ease-[var(--ease-out)] outline-none hover:text-text focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50",
+        "hit-target-y focus-inset inline-flex h-[1.875rem] items-center gap-1.5 rounded-3 text-ui whitespace-nowrap text-text-muted transition-[background-color,color,box-shadow] duration-150 ease-[var(--ease-out)] hover:text-text disabled:opacity-50",
         flush ? "px-0" : "px-3",
         chosen && "bg-panel font-medium text-text shadow-sm",
         className,

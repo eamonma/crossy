@@ -4,7 +4,6 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  outline: none;
 }
 .sv-scroll {
   display: flex;
@@ -34,7 +33,7 @@
 .sv-line {
   margin: 0;
   font-size: var(--text-ui);
-  line-height: 1.25rem;
+  line-height: var(--text-ui--line-height);
 }
 .sv-quiet {
   color: var(--color-text-muted);
@@ -74,12 +73,13 @@
 }
 .sv-clues dt {
   font-size: var(--text-caption);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--text-caption--line-height);
 }
 .sv-clues dd {
   margin: 0;
   font-size: var(--text-ui);
-  line-height: 1.25rem;
+  line-height: var(--text-ui--line-height);
   overflow-wrap: anywhere;
 }
 .sv-use {

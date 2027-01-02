@@ -26,8 +26,8 @@ function ListRow({
       {...(!asChild && { type: "button" as const })}
       data-slot="list-row"
       className={cn(
-        "-mx-2 flex min-h-[2rem] w-[calc(100%+2*var(--spacing-2))] flex-wrap items-baseline gap-x-2 rounded-3 px-2 py-1.5 text-left text-ui text-text outline-none",
-        "focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-inset aria-[current=true]:bg-fill-gold-strong pointer-coarse:min-h-[2.75rem] pointer-coarse:py-3",
+        "-mx-2 flex min-h-[2rem] w-[calc(100%+2*var(--spacing-2))] flex-wrap items-baseline gap-x-2 rounded-3 px-2 py-1.5 text-left text-ui text-text",
+        "focus-inset aria-[current=true]:bg-fill-gold-strong pointer-coarse:min-h-[2.75rem] pointer-coarse:py-3",
         tone === "problem"
           ? "my-0.5 bg-red-3 font-medium [&:is(a,button)]:hover:bg-red-4"
           : lit

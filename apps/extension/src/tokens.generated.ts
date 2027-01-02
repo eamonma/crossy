@@ -14,7 +14,7 @@ export const LIGHT_TOKENS = `
   --color-danger-text: #ce2c31;
   --color-border: #dad9d6;
   --color-border-strong: #82827c;
-  --color-focus-ring: #978365;
+  --color-focus-ring: #71624b;
   --text-caption: 12px;
   --text-caption--line-height: 16px;
   --text-ui: 14px;
@@ -52,5 +52,5 @@ export const DARK_TOKENS = `
   --color-danger-text: #ff9592;
   --color-border: #353a43;
   --color-border-strong: #686d77;
-  --color-focus-ring: #a89873;
+  --color-focus-ring: #cbb990;
 `;

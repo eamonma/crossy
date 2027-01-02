@@ -3,6 +3,9 @@ import type { ReactNode, Ref } from "react";
 import { cx } from "../../ui/primitives";
 import { Figures } from "../Figures";
 
+const NAME =
+  "m-0 flex min-w-0 items-baseline gap-2 font-sans text-body font-semibold text-text";
+
 export function PanelHead({
   children,
   letters,
@@ -25,25 +28,31 @@ export function PanelHead({
   /** To give the head the keyboard once a list under it has gone. */
   ref?: Ref<HTMLHeadingElement>;
 }) {
+  const name = (
+    <>
+      {children}
+      {letters !== undefined && (
+        <span
+          className="min-w-0 truncate font-mono text-ui font-medium tracking-caps"
+          title={letters}
+        >
+          {letters}
+        </span>
+      )}
+    </>
+  );
   return (
     <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
       {mark !== undefined && <span className="self-center">{mark}</span>}
-      <h2
-        ref={ref}
-        id={id}
-        tabIndex={ref === undefined ? undefined : -1}
-        className="m-0 flex min-w-0 items-baseline gap-2 font-sans text-body font-semibold text-text outline-none"
-      >
-        {children}
-        {letters !== undefined && (
-          <span
-            className="min-w-0 truncate font-mono text-ui font-medium tracking-caps"
-            title={letters}
-          >
-            {letters}
-          </span>
-        )}
-      </h2>
+      {ref === undefined ? (
+        <h2 id={id} className={NAME}>
+          {name}
+        </h2>
+      ) : (
+        <h2 ref={ref} id={id} tabIndex={-1} className={`${NAME} outline-none`}>
+          {name}
+        </h2>
+      )}
       {fact !== undefined && (
         <span className="ml-auto flex-none text-ui text-text-muted">
           <Figures>{fact}</Figures>

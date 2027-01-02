@@ -77,7 +77,7 @@ function List({
   return (
     <section
       {...kept}
-      className="sv-list"
+      className="sv-list outline-none"
       data-form={form}
       aria-labelledby={id}
     >

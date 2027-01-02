@@ -279,7 +279,7 @@ export function ClueField({
 
   const empty = runs.length === 0;
   return (
-    <div className="sc-write min-w-0 rounded-4 border border-border-strong bg-panel has-[.sc-field:focus-visible]:ring-2 has-[.sc-field:focus-visible]:ring-focus-ring">
+    <div className="sc-write focus-host outline-offset-0 min-w-0 rounded-4 border border-border-strong bg-panel">
       <span id={labelId} className="sr-only">
         {label}
       </span>
@@ -299,7 +299,7 @@ export function ClueField({
         data-placeholder={Copy.studioClues.field.placeholder}
         data-empty={empty || undefined}
         className={cx(
-          "sc-field px-3 py-2 text-lead text-text outline-none",
+          "sc-field px-3 py-2 text-lead text-text",
           readOnly && "opacity-60",
         )}
         onInput={edited}

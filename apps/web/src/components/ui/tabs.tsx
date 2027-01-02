@@ -28,7 +28,7 @@ function Tab({
       aria-selected={selected}
       tabIndex={selected ? 0 : -1}
       className={cn(
-        "relative min-w-0 truncate px-3 text-ui font-medium text-text-muted outline-none after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 hover:text-text focus-visible:rounded-3 focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-inset",
+        "relative focus-inset min-w-0 truncate px-3 text-ui font-medium text-text-muted after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 hover:text-text focus-visible:rounded-3",
         selected && "text-text after:bg-text",
         className,
       )}

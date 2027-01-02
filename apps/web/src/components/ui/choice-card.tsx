@@ -19,7 +19,7 @@ function ChoiceCard({
     <label
       data-slot="choice-card"
       className={cn(
-        "relative flex cursor-pointer touch-manipulation flex-col justify-center rounded-4 border border-border px-3 py-2 text-ui text-text has-checked:border-text has-checked:bg-fill-gold has-checked:ring-1 has-checked:ring-text has-checked:ring-inset has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus-ring not-has-checked:hover:bg-fill-quiet",
+        "focus-host relative flex cursor-pointer touch-manipulation flex-col justify-center rounded-4 border border-border px-3 py-2 text-ui text-text has-checked:border-text has-checked:bg-fill-gold has-checked:ring-1 has-checked:ring-text has-checked:ring-inset not-has-checked:hover:bg-fill-quiet",
         picture !== undefined && "items-center gap-1 px-1 py-3 text-center",
         className,
       )}

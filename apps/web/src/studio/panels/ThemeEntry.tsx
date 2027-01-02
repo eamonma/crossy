@@ -170,7 +170,7 @@ function Opened({
         <Length of={row} />
         <button
           type="button"
-          className="hit-target self-center rounded-2 text-text-muted outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="hit-target self-center rounded-2 text-text-muted"
           autoFocus
           aria-expanded
           aria-label={writtenOf(row)}

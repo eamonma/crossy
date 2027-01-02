@@ -316,7 +316,7 @@ function DefinitionCard({
       type="button"
       aria-haspopup="dialog"
       onClick={() => onOpen()}
-      className="sc-definition-card flex h-full w-full flex-col gap-0.5 rounded-3 bg-fill-quiet px-3 py-2 text-left text-ui text-text outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+      className="sc-definition-card focus-inset flex h-full w-full flex-col gap-0.5 rounded-3 bg-fill-quiet px-3 py-2 text-left text-ui text-text"
     >
       <span className="text-caption text-text-muted">
         {text.definition.title}

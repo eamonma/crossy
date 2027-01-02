@@ -159,13 +159,13 @@
   background: var(--color-sand-8);
 }
 .sc-ticks > i[data-state="warning"] {
-  background: var(--color-focus-ring);
+  background: var(--color-border-active);
 }
 .sc-ticks > i[data-state="final"] {
   background: var(--color-text);
 }
 .sc-ticks > i[data-current] {
-  outline: 1.5px solid var(--color-focus-ring);
+  outline: 1.5px solid var(--color-border-active);
   outline-offset: 1px;
 }
 

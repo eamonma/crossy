@@ -102,7 +102,7 @@ function Crossing({
       <button
         type="button"
         onClick={select}
-        className="flex h-full w-full flex-col gap-0.5 rounded-3 bg-fill-quiet px-3 py-2 text-left text-ui outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        className="focus-inset flex h-full w-full flex-col gap-0.5 rounded-3 bg-fill-quiet px-3 py-2 text-left text-ui"
       >
         <span className="flex items-baseline gap-2">
           {mark}

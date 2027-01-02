@@ -45,7 +45,7 @@ export function CodeSquares({
   return (
     <div
       data-part="tv-squares"
-      className="tv-squares"
+      className="tv-squares focus-host"
       data-quiet={state === "refused" || undefined}
       data-busy={state === "busy" || undefined}
       data-done={state === "done" || undefined}
