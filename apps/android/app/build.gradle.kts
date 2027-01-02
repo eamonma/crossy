@@ -105,7 +105,7 @@ android {
             buildConfigField("String", "TURNSTILE_SITE_KEY", "\"0x4AAAAAADyxovx2eQsDvein\"")
             // PostHog's project token, the iPhone's PostHogProjectToken (CrossyConfig.plist). It can only send
             // events and is public by design. Empty is analytics off.
-            buildConfigField("String", "POSTHOG_TOKEN", "\"\"")
+            buildConfigField("String", "POSTHOG_TOKEN", "\"phc_u9iX7goA9p2krqJur7uYPK7C64jzaDJFreKfYPfypknP\"")
         }
     }
 
