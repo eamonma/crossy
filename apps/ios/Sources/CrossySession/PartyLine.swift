@@ -3,8 +3,8 @@
 // takes the room's `playback` and `screens` frames off the stream and hands them to the line, so
 // the store never sees one; a `welcome` or `sync` goes on to the store and, as a snapshot of
 // `board.playback` and `board.screens`, to the line, which is how a reconnect resets the party's
-// ordering (§9a, "What a client may assume" 2). `send` puts a `movePlayback` on the open socket,
-// in order; with no socket open it is lost, as §9a says a touch made offline is.
+// ordering (§9a, "What a client may assume" 2). `send` puts a `movePlayback` on the socket that has
+// been welcomed, in order; with none it is lost (§8), as §9a says a touch made offline is.
 
 import CrossyParty
 import CrossyProtocol
@@ -19,7 +19,7 @@ public final class PartyLine: PartyLink {
 
     private var listeners: [Int: @MainActor (PartyFrame) -> Void] = [:]
     private var nextListener = 0
-    /// The transport whose socket is open, if any.
+    /// The transport whose socket has been welcomed, if any.
     private var open: PartyRoutedTransport?
     private var outbox: [MovePlaybackMessage] = []
     private var draining = false
@@ -99,7 +99,6 @@ final class PartyRoutedTransport: Transport, @unchecked Sendable {
             continuation.finish()
             throw error
         }
-        await line.opened(self)
         let (inner, line, continuation) = (inner, line, continuation)
         Task {
             for await message in inner.inbound {
@@ -109,6 +108,7 @@ final class PartyRoutedTransport: Transport, @unchecked Sendable {
                 case .screens(let screens):
                     await line.take(.screens(screens.count))
                 case .welcome(let welcome):
+                    await line.opened(self)
                     await line.take(.snapshot(playback: welcome.board.playback, screens: welcome.board.screens))
                     continuation.yield(message)
                 case .sync(let sync):
