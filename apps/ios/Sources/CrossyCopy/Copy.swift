@@ -3280,11 +3280,11 @@ public enum Copy {
 
         public enum reveal {
             public enum closing {
-                /// We solved it.
+                /// We solved the puzzle.
                 /// Note: Closing line for a shared solve.
                 public static var room: String { CopyTable.string("endgame.reveal.closing.room", "Endgame") }
 
-                /// You solved it.
+                /// You solved the puzzle.
                 /// Note: Closing line for a solo solve.
                 public static var solo: String { CopyTable.string("endgame.reveal.closing.solo", "Endgame") }
             }
@@ -5013,7 +5013,7 @@ public enum Copy {
             /// Note: Second line of the Reactions page, telling the person how to send a reaction during a game.
             public static var howToSend: String { CopyTable.string("settings.reactions.howToSend", "Settings") }
 
-            /// Tap an emoji to replace it.
+            /// Tap an emoji to choose another.
             /// Note: Instruction above the five emoji. Choosing one opens the picker that replaces it.
             public static var editInstruction: String { CopyTable.string("settings.reactions.editInstruction", "Settings") }
 

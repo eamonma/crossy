@@ -658,10 +658,10 @@ messages:
 
   # Reveal chrome and formatting live outside the server's title keys.
   endgame.reveal.closing.room:
-    text: We solved it.
+    text: We solved the puzzle.
     note: Closing line for a shared solve.
   endgame.reveal.closing.solo:
-    text: You solved it.
+    text: You solved the puzzle.
     note: Closing line for a solo solve.
 
   endgame.reveal.moment:

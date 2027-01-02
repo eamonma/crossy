@@ -17,7 +17,7 @@ const seq: Sequence = buildSequence({
   solo: false,
   beat: TIMING.beat,
   first: TIMING.liveFirst,
-  closing: "We solved it.",
+  closing: "We solved the puzzle.",
   cast: CAST,
   nameOf,
 })!;

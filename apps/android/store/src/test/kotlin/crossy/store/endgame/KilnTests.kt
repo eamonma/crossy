@@ -27,7 +27,7 @@ class KilnTests {
         said("all-hands", emptyList(), listOf(10, 11, 12)),
         said("seesaw", listOf("ben", "cy"), listOf(5, 6, 7)),
     )
-    private val seq = Reveal.sequence(titles, members, false, Reveal.BEAT, "We solved it.", "nine minutes")!!
+    private val seq = Reveal.sequence(titles, members, false, Reveal.BEAT, "We solved the puzzle.", "nine minutes")!!
     private val closing = seq.cards.last()
     private fun stage(t: Double, reduced: Boolean = false) = Kiln.stage(board, seq, t, ::owner, reduced)
     private fun quiet(t: Double, reduced: Boolean = false) = Kiln.quiet(board, seq, t, ::owner, reduced)

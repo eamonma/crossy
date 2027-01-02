@@ -218,7 +218,7 @@ const shoot = async (page: Page, name: string) => {
 };
 
 /** The room's closing line (Copy.endgame.reveal.closing.room). */
-const CLOSING = "We solved it.";
+const CLOSING = "We solved the puzzle.";
 
 const BAND_CASES: readonly {
   name: string;

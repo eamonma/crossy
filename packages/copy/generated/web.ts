@@ -301,10 +301,10 @@ export const arrival = {
        */
       title: "The extension isn’t connected",
       /**
-       * This page signs in the Crossy browser extension. Let the extension read crossy.party, then choose Continue with email in it.
+       * This page signs in the Crossy browser extension. Let the extension read crossy.party, then choose Continue with email in the extension.
        * Note: Line under The extension isn't connected. crossy.party is the website's address; keep it as is. Continue with email is the button's label (arrival.welcome.continueWith); keep the two the same.
        */
-      body: "This page signs in the Crossy browser extension. Let the extension read crossy.party, then choose Continue with email in it.",
+      body: "This page signs in the Crossy browser extension. Let the extension read crossy.party, then choose Continue with email in the extension.",
     },
   },
   name: {
@@ -4675,15 +4675,15 @@ export const endgame = {
   reveal: {
     closing: {
       /**
-       * We solved it.
+       * We solved the puzzle.
        * Note: Closing line for a shared solve.
        */
-      room: "We solved it.",
+      room: "We solved the puzzle.",
       /**
-       * You solved it.
+       * You solved the puzzle.
        * Note: Closing line for a solo solve.
        */
-      solo: "You solved it.",
+      solo: "You solved the puzzle.",
     },
     /**
      * {span} in
@@ -5235,10 +5235,10 @@ export const join = {
      */
     bodyGuest: "Your friends have this puzzle open. Sign in to join them, or watch as a guest.",
     /**
-     * This link has no invite in it. If you've already joined the room, sign in. If not, ask your friends for the invite link.
+     * This link is missing its invite. If you've already joined the room, sign in. If not, ask your friends for the invite link.
      * Note: Line under the heading when the link carries no invite code, so only a person already in the room can open it. The sign-in buttons follow it.
      */
-    bodyWithoutCode: "This link has no invite in it. If you’ve already joined the room, sign in. If not, ask your friends for the invite link.",
+    bodyWithoutCode: "This link is missing its invite. If you’ve already joined the room, sign in. If not, ask your friends for the invite link.",
     /**
      * Get the Crossy app
      * Note: Main button on the invite page on an iPhone or iPad. It opens the page for installing the app. Crossy is the app's name.
@@ -7704,15 +7704,15 @@ export const settings = {
      */
     howToSend: "In a game, press / to open your reactions. ! and ? send the first two.",
     /**
-     * In a game, tap an emoji under the grid to send it.
+     * In a game, tap an emoji under the grid to send a reaction.
      * Note: Second line of the Reactions section on a phone or tablet, where there may be no keyboard. The five stand in a row under the grid of every game.
      */
-    howToSendTouch: "In a game, tap an emoji under the grid to send it.",
+    howToSendTouch: "In a game, tap an emoji under the grid to send a reaction.",
     /**
-     * Click an emoji to replace it.
+     * Click an emoji to choose another.
      * Note: Instruction above the five emoji. Choosing one opens the picker that replaces it.
      */
-    editInstruction: "Click an emoji to replace it.",
+    editInstruction: "Click an emoji to choose another.",
     /**
      * Reaction {position}, {emoji}
      * Note: Spoken label of one of the five emoji. position counts from 1; emoji is the emoji itself.
@@ -7956,15 +7956,15 @@ export const settings = {
          */
         clue: "See 5-Down",
         /**
-         * An empty grid with three friends on it. Your clue says: See 5 Down. That word, a column, is lit, and your friends are faint.
+         * Three friends on an empty grid. Your clue says: See 5 Down. That word, a column, is lit, and your friends are faint.
          * Note: Spoken description of the picture when the switch is on.
          */
-        pictureOn: "An empty grid with three friends on it. Your clue says: See 5 Down. That word, a column, is lit, and your friends are faint.",
+        pictureOn: "Three friends on an empty grid. Your clue says: See 5 Down. That word, a column, is lit, and your friends are faint.",
         /**
-         * An empty grid with three friends on it. Your clue says: See 5 Down. That word, a column, has a light tint, and your friends are at full strength.
+         * Three friends on an empty grid. Your clue says: See 5 Down. That word, a column, has a light tint, and your friends are at full strength.
          * Note: Spoken description of the picture when the switch is off.
          */
-        pictureOff: "An empty grid with three friends on it. Your clue says: See 5 Down. That word, a column, has a light tint, and your friends are at full strength.",
+        pictureOff: "Three friends on an empty grid. Your clue says: See 5 Down. That word, a column, has a light tint, and your friends are at full strength.",
       },
     },
   },

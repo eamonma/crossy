@@ -227,7 +227,7 @@ describe("a title is read as sent, or dropped whole", () => {
 
 describe("the closing line", () => {
   it("is the room's, or alone the solver's", () => {
-    expect(closingLine(false)).toBe("We solved it.");
-    expect(closingLine(true)).toBe("You solved it.");
+    expect(closingLine(false)).toBe("We solved the puzzle.");
+    expect(closingLine(true)).toBe("You solved the puzzle.");
   });
 });

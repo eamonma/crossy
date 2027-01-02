@@ -76,7 +76,7 @@ final class EndgameTitlesRevealTests: XCTestCase {
         let closing = seq.cards.last!
         XCTAssertEqual(closing.kind, .closing)
         XCTAssertEqual(closing.title, EndgameTitlesReveal.closingLine(solo: false))
-        XCTAssertEqual(closing.title, "We solved it.")
+        XCTAssertEqual(closing.title, "We solved the puzzle.")
         XCTAssertEqual(closing.userIds, Self.members)
         XCTAssertGreaterThan(seq.restAt, closing.end - 1e-9)
     }
@@ -93,7 +93,7 @@ final class EndgameTitlesRevealTests: XCTestCase {
     func test_soloFlipsIt_theLineThenTheTitle_andClosesOnItsOwnLine() {
         let seq = R.sequence([said("sprinter", ["u1"], cells: [0, 1])], cast: ["u1"], solo: true, beat: 1)
         XCTAssertEqual(seq.cards[0].steps.map(\.step), [.deed, .beat, .title])
-        XCTAssertEqual(seq.cards.last?.title, "You solved it.")
+        XCTAssertEqual(seq.cards.last?.title, "You solved the puzzle.")
         XCTAssertNil(R.settleAt(seq.cards[0], solo: true), "alone the title stays big")
     }
 

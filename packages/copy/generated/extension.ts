@@ -40,7 +40,7 @@ export const browserExtension = {
     found: "Crossword found on this page.",
     unsupported: "Not a supported puzzle page.",
     noPuzzle: "No crossword found on this page.",
-    unreadable: "Found a crossword, but Crossy couldn't read it.",
+    unreadable: "Crossy couldn't read the crossword on this page.",
     unavailable: "Couldn't load this crossword from the site. Reload the page and try again.",
     signIn: {
       prompt: "Sign in to add puzzles to your Crossy library.",

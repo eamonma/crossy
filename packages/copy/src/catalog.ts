@@ -732,6 +732,9 @@ function houseRules(
   if (any((s) => /(^|[.?…]\s)It(['’]s)?\s/.test(s))) {
     report("loose-it", "no sentence opens with It; name the thing");
   }
+  if (any((s) => /\bit[.?…:]["”’)]*(\s|$)/i.test(s))) {
+    report("ends-in-it", "no sentence ends with it; name the thing");
+  }
   if (any((s) => /\b(it|them)$/i.test(s))) {
     report("label-it", "a label is read alone; name the thing, not it or them");
   }

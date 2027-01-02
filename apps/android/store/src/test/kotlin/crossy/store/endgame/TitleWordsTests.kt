@@ -35,7 +35,7 @@ object PlainTitleCatalog : TitleCatalog {
     override fun span(unit: SpanUnit, count: Int, amount: String): String = "$amount ${unit.wire}"
     override fun moment(span: String): String = "$span in"
     override fun clueName(clue: ClueRef): String = "${clue.number} ${clue.direction.name.lowercase()}"
-    override fun closing(solo: Boolean): String = if (solo) "You solved it." else "We solved it."
+    override fun closing(solo: Boolean): String = if (solo) "You solved the puzzle." else "We solved the puzzle."
 }
 
 class TitleWordsTests {

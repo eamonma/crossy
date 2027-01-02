@@ -435,9 +435,9 @@
     <string name="endgame_numeral__d9">nine</string>
     <string name="endgame_numeral__other">%1$s</string>
     <!-- Closing line for a shared solve. -->
-    <string name="endgame_reveal_closing_room">We solved it.</string>
+    <string name="endgame_reveal_closing_room">We solved the puzzle.</string>
     <!-- Closing line for a solo solve. -->
-    <string name="endgame_reveal_closing_solo">You solved it.</string>
+    <string name="endgame_reveal_closing_solo">You solved the puzzle.</string>
     <!-- A moment measured from the start of the solve, like four minutes in. -->
     <string name="endgame_reveal_moment">%1$s in</string>
     <!-- A title span shorter than one second, including zero. -->

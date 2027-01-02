@@ -10,7 +10,7 @@
 // name is never in doubt, so the reveal flips: the line, the beat, then the title, kept big. A moment
 // that is the whole room's names nobody: its squares lift and glaze no one, no screen takes a colour
 // or a buzz, and at its landing the whole cast stands. After the titles, the closing line naming
-// everyone ("We solved it.", alone "You solved it."), then rest: the squares people earned stay
+// everyone ("We solved the puzzle.", alone "You solved the puzzle."), then rest: the squares people earned stay
 // glazed, and the room's moment leaves no bisque behind.
 //
 // The title lands like an anvil: it falls big from above, overshoots a little and stops dead, and the

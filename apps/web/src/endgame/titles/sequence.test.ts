@@ -23,7 +23,7 @@ const daily = (beat: number = TIMING.beat): Sequence =>
     solo: false,
     beat,
     first: TIMING.liveFirst,
-    closing: "We solved it.",
+    closing: "We solved the puzzle.",
     cast: CAST,
     nameOf,
   })!;
@@ -44,7 +44,7 @@ describe("the order is the server's (ENDGAME.md 5.9; rule 19, no ranking)", () =
   it("ends on the closing line, naming the whole cast", () => {
     const last = daily().cards.at(-1)!;
     expect(last.kind).toBe("closing");
-    expect(last.title).toBe("We solved it.");
+    expect(last.title).toBe("We solved the puzzle.");
     expect(last.userIds).toEqual(CAST);
   });
 
@@ -55,7 +55,7 @@ describe("the order is the server's (ENDGAME.md 5.9; rule 19, no ranking)", () =
         solo: false,
         beat: TIMING.beat,
         first: TIMING.liveFirst,
-        closing: "We solved it.",
+        closing: "We solved the puzzle.",
         cast: CAST,
         nameOf,
       }),
@@ -116,7 +116,7 @@ describe("solo flips it: the name is never in doubt, so the title is the reveal"
     solo: true,
     beat: TIMING.beat,
     first: TIMING.liveFirst,
-    closing: "You solved it.",
+    closing: "You solved the puzzle.",
     cast: ["ann"],
     nameOf,
   })!;
@@ -127,7 +127,7 @@ describe("solo flips it: the name is never in doubt, so the title is the reveal"
   });
 
   it("closes on the solver's own line", () => {
-    expect(seq.cards.at(-1)!.title).toBe("You solved it.");
+    expect(seq.cards.at(-1)!.title).toBe("You solved the puzzle.");
   });
 });
 

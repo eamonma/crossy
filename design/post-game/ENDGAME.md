@@ -181,7 +181,7 @@ question 11).
 44. The reveal is the title, the deed, a beat, then the name. Nobody is asked to guess it.
 45. Never compare or rank people.
 46. Time reads in rounded prose.
-47. The closing line is "We solved it."
+47. The closing line is "We solved the puzzle."
 
 **Owner rulings, 2026-12-19 (titles after they shipped).** Each as recommended. Recorded, not
 reopened. Rulings 48 and 49 make defaults 20 and 21 rulings; 50 and 51 are mechanics in 5.9.
@@ -843,7 +843,7 @@ Rulings 40 to 57. `vectors/endgame/titles/` pins them;
 
 A title is a moment and the people in it: a fun name over a counted fact. After the last
 square the reveal plays up to five, the rarest last, then the curtain call and the closing
-line, "We solved it." Nobody is padded in: a room that earned two hears two, and a room
+line, "We solved the puzzle." Nobody is padded in: a room that earned two hears two, and a room
 that earned none hears none.
 
 **Four families.** A **feat** is one person's award; its line is a citation that starts
@@ -970,7 +970,7 @@ shared dailies averaged three (2.97).
 **The reveal** (rulings 43 and 44). Each title is its name, then its line (the deed, its
 squares lifting), a beat, then the name of who it is: nothing before the name says who.
 Alone the name is never in doubt, so the reveal flips: the line, then the title. After the
-last title, the curtain call, then "We solved it." ("You solved it." alone).
+last title, the curtain call, then "We solved the puzzle." ("You solved the puzzle." alone).
 
 At rest the board keeps each square a person earned as a tile glazed in their colour (a title
 for two or more in equal bands of theirs), a square earned twice in the glaze it took last.

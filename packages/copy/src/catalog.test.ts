@@ -641,6 +641,31 @@ describe("house rules", () => {
     expect(rules(diagnostics)).toEqual(["loose-it", "loose-it", "loose-it"]);
   });
 
+  it("ends-in-it: a sentence ends on the thing, and never on it", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.a:
+    text: This link has no invite in it. Sign in.
+    note: A.
+  settings.b:
+    text: Tap an emoji to replace it.
+    note: B.
+  settings.c:
+    text: "{count, plural, one {Check it.} other {Check the puzzles.}}"
+    args: { count: number }
+    note: C.
+  settings.fine:
+    text: Add it to your library. The time limit. Nobody split.
+    note: Inside a sentence, and the end of another word.
+`),
+    ]);
+    expect(rules(diagnostics)).toEqual([
+      "ends-in-it",
+      "ends-in-it",
+      "ends-in-it",
+    ]);
+  });
+
   it("label-it: a button never ends in it or them, since it is read alone", () => {
     const { diagnostics } = parseCatalog([
       settings(`
@@ -655,7 +680,7 @@ describe("house rules", () => {
     args: { count: number }
     note: C.
   settings.d:
-    text: Undo the word, or keep it.
+    text: Undo the word, or keep them both.
     note: A sentence, which names the word first.
   settings.e:
     text: Submit

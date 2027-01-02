@@ -24,7 +24,7 @@ class RevealTests {
         said("blitz", emptyList(), listOf(10, 11), "The blitz", "All 186 squares in nine minutes."),
     )
     private fun seq(beat: Double = Reveal.BEAT, list: List<SaidTitle> = titles, solo: Boolean = false, members: List<String> = five) =
-        Reveal.sequence(list, members, solo, beat, closing = if (solo) "You solved it." else "We solved it.", closingLine = "nine minutes")!!
+        Reveal.sequence(list, members, solo, beat, closing = if (solo) "You solved the puzzle." else "We solved the puzzle.", closingLine = "nine minutes")!!
 
     private fun times(s: Reveal.Sequence, step: Double = 0.01): List<Double> {
         val out = mutableListOf<Double>()
@@ -37,13 +37,13 @@ class RevealTests {
 
     @Test
     fun noTitlesPlayNoReveal() {
-        assertNull(Reveal.sequence(emptyList(), five, false, Reveal.BEAT, "We solved it.", null))
+        assertNull(Reveal.sequence(emptyList(), five, false, Reveal.BEAT, "We solved the puzzle.", null))
     }
 
     @Test
     fun everyTitleIsItsNameThenItsLineThenABeatThenWhoInTheOrderSent_rule19() {
         val s = seq()
-        assertEquals(listOf("The proofreader", "The potluck", "The blitz", "We solved it."), s.cards.map { it.title })
+        assertEquals(listOf("The proofreader", "The potluck", "The blitz", "We solved the puzzle."), s.cards.map { it.title })
         assertEquals(Reveal.LEAD, s.cards[0].start, 1e-9)
         for ((i, t) in titles.withIndex()) {
             val card = s.cards[i]
@@ -80,7 +80,7 @@ class RevealTests {
         val title = card.step(Reveal.Step.TITLE)!!
         assertTrue(title.end - title.start >= Reveal.NAME - 1e-9)
         assertNull(Reveal.settleAt(card, solo = true))
-        assertEquals("You solved it.", s.cards.last().title)
+        assertEquals("You solved the puzzle.", s.cards.last().title)
     }
 
     @Test

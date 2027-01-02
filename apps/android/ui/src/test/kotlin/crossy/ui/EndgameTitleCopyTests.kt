@@ -77,8 +77,8 @@ class EndgameTitleCopyTests {
 
     @Test
     fun theClosingLineIsTheRoomsOrTheSolversAlone() {
-        assertEquals("We solved it.", EndgameTitleCatalog.closing(solo = false))
-        assertEquals("You solved it.", EndgameTitleCatalog.closing(solo = true))
+        assertEquals("We solved the puzzle.", EndgameTitleCatalog.closing(solo = false))
+        assertEquals("You solved the puzzle.", EndgameTitleCatalog.closing(solo = true))
     }
 
     @Test

@@ -3971,13 +3971,13 @@ object Copy {
         object reveal {
             object closing {
                 /**
-                 * We solved it.
+                 * We solved the puzzle.
                  * Note: Closing line for a shared solve.
                  */
                 val room: String get() = CopyRuntime.string(R.string.endgame_reveal_closing_room)
 
                 /**
-                 * You solved it.
+                 * You solved the puzzle.
                  * Note: Closing line for a solo solve.
                  */
                 val solo: String get() = CopyRuntime.string(R.string.endgame_reveal_closing_solo)
@@ -6106,7 +6106,7 @@ object Copy {
             val howToSend: String get() = CopyRuntime.string(R.string.settings_reactions_how_to_send)
 
             /**
-             * Tap an emoji to replace it.
+             * Tap an emoji to choose another.
              * Note: Instruction above the five emoji. Choosing one opens the picker that replaces it.
              */
             val editInstruction: String get() = CopyRuntime.string(R.string.settings_reactions_edit_instruction)
