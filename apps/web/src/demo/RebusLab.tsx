@@ -252,7 +252,7 @@ export default function RebusLab({ params }: { params: URLSearchParams }) {
         <div className="flex w-full flex-col md:max-w-lg">
           <div
             ref={board}
-            className="board-wrap relative outline-none"
+            className="board-wrap relative"
             tabIndex={0}
             onKeyDown={onKeyDown}
             aria-label={Copy.solve.grid.focus}
@@ -378,7 +378,7 @@ function Loupe({
       className="pointer-events-none absolute z-10 overflow-hidden rounded-4"
       style={{
         ...style,
-        boxShadow: "0 0 0 2px var(--color-focus-ring), var(--shadow-md)",
+        boxShadow: "0 0 0 2px var(--color-border-active), var(--shadow-md)",
       }}
     >
       <svg viewBox={`0 0 ${UNIT} ${UNIT}`} className="block size-full">

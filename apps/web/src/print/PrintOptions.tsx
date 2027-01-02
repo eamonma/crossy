@@ -144,7 +144,7 @@ function Options({
         <legend id={heading}>{Copy.print.style.label}</legend>
         <div>
           {PAGE_STYLES.map((one) => (
-            <label key={one.id} className="po-style">
+            <label key={one.id} className="po-style focus-host">
               <input
                 type="radio"
                 name="page-style"

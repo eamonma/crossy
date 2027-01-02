@@ -85,7 +85,6 @@
     width: 100%;
     border-radius: var(--radius-1);
     text-align: left;
-    outline: none;
 
     & > svg {
       width: 100%;
@@ -93,11 +92,6 @@
       aspect-ratio: 1;
       border-radius: var(--radius-1);
       box-shadow: 0 0 0 1px var(--plan-edge);
-    }
-    &:focus-visible > svg {
-      box-shadow:
-        0 0 0 2px var(--color-panel),
-        0 0 0 4px var(--color-focus-ring);
     }
     & > span {
       display: -webkit-box;

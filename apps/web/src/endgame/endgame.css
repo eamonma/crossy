@@ -414,7 +414,6 @@
   scroll-snap-type: y mandatory;
   scrollbar-width: none;
   touch-action: pan-y;
-  outline: none;
   transition:
     --log-top 240ms ease-out,
     --log-fade 240ms ease-out;
@@ -538,6 +537,7 @@
   transition: opacity 220ms ease-out;
 }
 .ec-row {
+  outline-offset: -2px;
   position: relative;
   display: flex;
   align-items: center;
@@ -594,6 +594,7 @@
   gap: 6px 16px;
 }
 .ec-word {
+  outline-offset: -2px;
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -635,10 +636,6 @@
       transparent
     );
   }
-}
-.ec-go:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: -2px;
 }
 
 /* The slot over the top of the page: Paper's caption while one is up, Story's clue and times. The
@@ -978,12 +975,12 @@
   background: color-mix(in oklch, var(--color-text) 4%, transparent);
   pointer-events: none;
 }
-/* The keyboard's focus square: the room's focus colour. */
+/* The square the keys are on: the board's own gold, as its frame is. */
 .er-focus {
   position: absolute;
   z-index: 3;
   box-sizing: border-box;
-  border: 2.5px solid var(--color-focus-ring);
+  border: 2.5px solid var(--color-border-active);
   border-radius: 3px;
   pointer-events: none;
 }
@@ -1137,7 +1134,10 @@
   min-width: 0;
   animation: ec-in 180ms ease-out both;
 }
+/* The ring is inside a key, so the capsule never cuts it, and round as the key's fill is. */
 .er-key {
+  outline-offset: -2px;
+  border-radius: var(--radius-pill);
   position: relative;
   display: inline-grid;
   flex: none;
@@ -1190,21 +1190,6 @@
   height: 20px;
   margin: 0 4px;
   background: var(--color-border);
-}
-.ec-key:focus-visible,
-.er-react:focus-visible,
-.er-clues:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
-}
-/* Inside the capsule the ring hugs the fill, in the gap, so the capsule never clips it. */
-.er-key:focus-visible {
-  outline: none;
-}
-.er-key:focus-visible::before,
-.er-tape:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 1px;
 }
 
 /* The fan: the room's own tray, set as a capsule beside this one. Its stamps are circles inset
@@ -1365,11 +1350,6 @@
 .ec-word:disabled {
   cursor: default;
 }
-.ec-row:focus-visible,
-.ec-word:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: -2px;
-}
 /* A pick said: block lines inside a row's button. */
 .pw-said,
 .pw-headline,
@@ -1498,6 +1478,7 @@
   margin-left: -8px;
 }
 .ec-dir {
+  outline-offset: -2px;
   position: relative;
   height: 28px;
   padding: 0 8px;
@@ -1524,10 +1505,6 @@
     background: var(--color-sand-3);
     color: var(--color-text);
   }
-}
-.ec-dir:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: -2px;
 }
 .ec-pageclose {
   position: absolute;
@@ -1634,6 +1611,7 @@
   color: var(--color-text-muted);
 }
 .ec-again {
+  outline-offset: -2px;
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -1666,10 +1644,6 @@
   .ec-again:hover {
     background: var(--color-sand-3);
   }
-}
-.ec-again:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: -2px;
 }
 .ec-credits {
   display: flex;

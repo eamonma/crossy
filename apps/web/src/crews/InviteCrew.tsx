@@ -296,7 +296,7 @@ export function InviteRows({
       ref={box}
       tabIndex={-1}
       aria-label={C.title}
-      className="crew-invite"
+      className="crew-invite outline-none"
     >
       {/* Always here, so what lands in it is announced. */}
       <p role="status" className="sr-only">
