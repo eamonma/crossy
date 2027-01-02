@@ -210,7 +210,8 @@ class RoomCallTests {
         here().assertDoesNotExist()
     }
 
-    /** What is not of the call steps back for a breath, a friend's sticker with it, and is then as it was. */
+    /** What is not of the call steps back for a breath, a friend's sticker with it, and is then as it was. The called word
+     *  stays forward. */
     @Test
     fun theBoardStepsBackForABreath_F9() {
         room()
@@ -220,8 +221,10 @@ class RoomCallTests {
         val sticker = contrast(17)
         call()
         assertTrue(paper != paper())
+        val word = square(CALLED + 1).last()
         assertTrue("$sticker, then ${contrast(17)}", contrast(17) < sticker / 2)
         step(1_200)
+        assertEquals(word, square(CALLED + 1).last())
         assertEquals(paper, paper())
         assertTrue(contrast(17) > sticker * 0.8)
     }
