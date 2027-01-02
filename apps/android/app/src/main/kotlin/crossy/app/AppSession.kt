@@ -20,6 +20,7 @@ import crossy.api.SupabaseAuthClient
 import crossy.api.SupabaseConfig
 import crossy.api.TokenStore
 import crossy.api.TurnstileMintPolicy
+import crossy.api.tokenIfSignedIn
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -111,9 +112,9 @@ class AppSession(
     /** The REST client every shell screen calls, bearer-authenticated through [bearer]. */
     val api = CrossyApiClient(urls.apiBaseUrl, bearer, http)
 
-    /** The socket handshake's token (PROTOCOL.md §2). Same bearer the REST client rides; the
-     *  transport folds a thrown SignedOutError into its signed-out stop. */
-    suspend fun bearerToken(): String = bearer.currentToken()
+    /** The socket handshake's token (PROTOCOL.md §2), or null when nobody is signed in, which stops the
+     *  dialling. Same bearer the REST client rides. */
+    suspend fun bearerToken(): String? = bearer.tokenIfSignedIn()
 
     /** The signed-in user id, for seeding the room's self identity. Display only; the token is the
      *  identity authority (DESIGN.md §8). */

@@ -19,8 +19,8 @@ import type {
   PuzzleFile,
   Room,
 } from "./file";
-import { checkSides, entriesOf, holdsNoAnswers } from "./grid";
-import { readName, wordsOf } from "./prose";
+import { checkSides, entriesOf, holdsNoAnswers, isUnanswered } from "./grid";
+import { readName, readNote, wordsOf } from "./prose";
 
 type Json = Record<string, unknown>;
 type Axis = "across" | "down";
@@ -151,21 +151,24 @@ function styleOf(cell: Json, styles: Json): Json {
 }
 
 /** One clue as the file has it, before it has found its answer. */
-interface FileClue extends Pick<FileEntry, "clue" | "enumeration"> {
+interface FileClue {
+  readonly says: Omit<FileEntry, "number" | "squares">;
   readonly label: string;
   /** Its first square, where the file says which squares are its own. */
   readonly at: number | null;
 }
 
 function readClue(raw: unknown, cols: number, beyond: Set<LeftOut>): FileClue {
-  if (typeof raw === "string") return { label: "", at: null, clue: raw };
+  if (typeof raw === "string")
+    return { label: "", at: null, says: { clue: raw } };
   if (Array.isArray(raw))
-    return { label: labelOf(raw[0]), at: null, clue: asText(raw[1]) };
+    return { label: labelOf(raw[0]), at: null, says: { clue: asText(raw[1]) } };
   if (!isObject(raw)) return refuse("CLUES_MISMATCH", "a clue is no clue");
   if (isSet(raw["image"])) beyond.add("pictures");
   if (isSet(raw["audio"])) beyond.add("sounds");
-  if (isSet(raw["explanation"])) beyond.add("explanations");
   const enumeration = labelOf(raw["enumeration"]).trim();
+  const answer = labelOf(raw["answer"]).trim();
+  const explanation = readNote(asText(raw["explanation"])).text;
   const [first] = Array.isArray(raw["cells"])
     ? (raw["cells"] as unknown[])
     : [];
@@ -176,8 +179,12 @@ function readClue(raw: unknown, cols: number, beyond: Set<LeftOut>): FileClue {
       isPositiveInt(x) && isPositiveInt(y) && x <= cols
         ? (y - 1) * cols + (x - 1)
         : null,
-    clue: asText(raw["clue"]),
-    ...(enumeration !== "" && { enumeration }),
+    says: {
+      clue: asText(raw["clue"]),
+      ...(enumeration !== "" && { enumeration }),
+      ...(answer !== "" && { answer: toAnswer(answer) }),
+      ...(explanation !== null && { explanation: toAnswer(explanation) }),
+    },
   };
 }
 
@@ -229,15 +236,11 @@ function dealClues(
   });
   if (found.size !== entries.length)
     refuse("CLUES_MISMATCH", "an answer in the grid has no clue");
-  return entries.map((entry) => {
-    const { clue, enumeration } = found.get(entry)!;
-    return {
-      number: entry.number,
-      squares: entry.squares,
-      clue,
-      ...(enumeration !== undefined && { enumeration }),
-    };
-  });
+  return entries.map((entry) => ({
+    number: entry.number,
+    squares: entry.squares,
+    ...found.get(entry)!.says,
+  }));
 }
 
 /**
@@ -296,9 +299,9 @@ function printedDay(raw: unknown): string | null {
  *  4. FILE_DAMAGED        `dimensions` are positive integers
  *  5. OVERSIZE_GRID       more of either than there is room for
  *  6. FILE_DAMAGED        `puzzle` is a grid of that size
- *  7. BARRED_GRID         a square has a bar
- *  8. SOLUTION_MISSING    there is a `solution` of that size with an answer in every square, and not a
- *     filler (AMBIGUOUS_SOLUTION where it has one for each direction)
+ *  7. BARRED_GRID         a square has a bar, and there is no room for one
+ *  8. SOLUTION_MISSING    there is a `solution` of that size with an answer in every square, or in some where
+ *     there is room for empty ones, and not a filler (AMBIGUOUS_SOLUTION where it has one for each direction)
  *  9. whatever the room says of the squares
  * 10. CLUES_MISMATCH      each entry has one clue and each clue an entry (NOT_A_CROSSWORD for a third
  *     direction, AMBIGUOUS_SOLUTION for two clues of one entry)
@@ -332,20 +335,22 @@ function read(file: Json, room: Room): PuzzleFile {
   const beyond = new Set<LeftOut>();
   /** What the file prints in each square, "" for nothing. */
   const printed: string[] = [];
-  const pattern = grid.map((raw): FileSquare => {
+  /** The sides of each square that have a bar, as letters of `TRBL`. */
+  const barred = new Map<number, string>();
+  const pattern = grid.map((raw, i): FileSquare => {
     const cell = isObject(raw) ? raw : { cell: raw };
     const label = labelOf(cell["cell"]);
     const isBlock = label === block;
     printed.push(isBlock || label === empty || label === "0" ? "" : label);
     if (raw === null) return { kind: "void" };
     const style = styleOf(cell, styles);
-    if (isSet(style["barred"]))
-      refuse("BARRED_GRID", "barred puzzles are not supported");
+    if (isSet(style["barred"])) {
+      if (!room.bars) refuse("BARRED_GRID", "barred puzzles are not supported");
+      barred.set(i, asciiUppercase(labelOf(style["barred"])));
+    }
     if (Object.keys(style).some((key) => !SHOWN.has(key) && isSet(style[key])))
       beyond.add("marks");
     if (isBlock) return { kind: "block" };
-    if (isSet(cell["value"]) && labelOf(cell["value"]) !== empty)
-      beyond.add("letters");
     const shape = style["shapebg"];
     if (isSet(shape) && shape !== "circle") beyond.add("marks");
     const colour = labelOf(style["color"]);
@@ -366,14 +371,30 @@ function read(file: Json, room: Room): PuzzleFile {
   const solved =
     readGrid(file["solution"], rows, cols) ??
     refuse("SOLUTION_MISSING", "the ipuz file has no solution");
+  const hasBar = (i: number, side: string): boolean =>
+    barred.get(i)?.includes(side) === true;
   const squares = pattern.map((square, i): FileSquare => {
     if (square.kind !== "open") return square;
-    const answers = answersAt(solved[i], empty, block).map(toAnswer);
-    if (answers.length === 0)
+    const answers = answersAt(solved[i], empty, block);
+    if (answers.length === 0 && !room.emptySquares)
       refuse("SOLUTION_MISSING", "the ipuz file has no complete solution");
-    return { ...square, answers };
+    const raw = grid[i];
+    const shown = isObject(raw) ? labelOf(raw["value"]) : "";
+    const given = shown !== "" && shown === answers[0];
+    if (!given && isObject(raw) && isSet(raw["value"]) && shown !== empty)
+      beyond.add("letters");
+    // A bar stands between two squares, and either of them may say so.
+    const right = hasBar(i, "R") || (i % cols < cols - 1 && hasBar(i + 1, "L"));
+    const below = hasBar(i, "B") || hasBar(i + cols, "T");
+    return {
+      ...square,
+      answers: answers.map(toAnswer),
+      ...(given && { given }),
+      ...(right && { barRight: true }),
+      ...(below && { barBelow: true }),
+    };
   });
-  if (holdsNoAnswers(squares))
+  if (isUnanswered(squares) || holdsNoAnswers(squares))
     refuse("SOLUTION_MISSING", "the ipuz file has no complete solution");
   const refused = room.refuses(squares);
   if (refused !== null) throw new Refused(refused);

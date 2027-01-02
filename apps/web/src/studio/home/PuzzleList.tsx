@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { apply, migrate } from "@crossy/studio";
+import { apply, derive, migrate } from "@crossy/studio";
 import { studioHref, studioNewHref } from "../../nav";
 import type { Navigate } from "../../nav";
 import { ErrorLine } from "../../ui/ErrorLine";
@@ -28,6 +28,8 @@ import type {
   PuzzleSummary,
   StudioDocument,
 } from "../contracts";
+import type { Exported } from "../files/ExportDialog";
+import { laterDialog } from "../later";
 import { DeletePublished } from "../publishing/DeletePublished";
 import { useKeptFocus } from "../useKeptFocus";
 import { DeletedPuzzles } from "./DeletedPuzzles";
@@ -39,6 +41,10 @@ import { PuzzleRows, PuzzleRowsLoading, titleOf } from "./PuzzleRows";
 import { reasonOf } from "./reasons";
 import { startPuzzle } from "./startGrids";
 import { StartPage } from "./StartPage";
+
+const ExportDialog = laterDialog(() =>
+  import("../files/ExportDialog").then((file) => file.ExportDialog),
+);
 
 const words = Copy.studio.list;
 /** Lines drawn before the list is here: last visit's count, and a screenful at most. */
@@ -111,6 +117,7 @@ export function PuzzleList({
   const [renaming, setRenaming] = useState<PuzzleSummary | null>(null);
   /** A published puzzle whose deletion has a question first. */
   const [asking, setAsking] = useState<PuzzleSummary | null>(null);
+  const [exporting, setExporting] = useState<Exported | null>(null);
   const say = useListToasts();
 
   /** Do something to the shelf, and say so if it fails. */
@@ -150,6 +157,12 @@ export function PuzzleList({
       }),
       puzzle.id,
     );
+  };
+  const readForExport = async (puzzle: PuzzleSummary): Promise<void> => {
+    const stored = await repository.open(puzzle.id);
+    if (stored === null) return;
+    const document = migrate(stored.document);
+    setExporting({ document, view: derive(document) });
   };
   const remove = async (puzzle: PuzzleSummary): Promise<void> => {
     if (!(await attempt(() => repository.remove(puzzle.id)))) return;
@@ -247,6 +260,7 @@ export function PuzzleList({
                 onOpen: ({ id }) => navigate(studioHref(params, id)),
                 onRename: setRenaming,
                 onDuplicate: (puzzle) => void attempt(() => duplicate(puzzle)),
+                onExport: (puzzle) => void attempt(() => readForExport(puzzle)),
                 onDelete: (puzzle) =>
                   puzzle.published && publishing !== undefined
                     ? setAsking(puzzle)
@@ -281,6 +295,11 @@ export function PuzzleList({
           setMakeError(null);
         }}
         onCreate={(puzzle) => create(makePuzzle(puzzle))}
+      />
+      <ExportDialog
+        open={exporting !== null}
+        onOpenChange={(open) => !open && setExporting(null)}
+        puzzle={() => exporting!}
       />
       <RenameDialog
         key={renaming?.id}

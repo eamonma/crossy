@@ -139,6 +139,12 @@ describe("the room feed passes the replay through untouched", () => {
 
   it("§9a: sendPlayback puts the movePlayback on the wire exactly as given", () => {
     const { store, sent } = rig();
+    store.receive({
+      type: "welcome",
+      protocolVersion: 1,
+      self: { userId: "u1", role: "solver" },
+      board: board(),
+    });
     store.sendPlayback({
       type: "movePlayback",
       fp: "12-0a1b2c3d",

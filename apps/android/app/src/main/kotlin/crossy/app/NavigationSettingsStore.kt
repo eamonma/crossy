@@ -109,6 +109,17 @@ class NavigationSettingsStore(private val backend: NavigationPrefsBackend) {
      *  (design/solve/SALIENCE.md Y4), handed to the room as plain data. */
     val makesRoom: Boolean get() = solvingPrefs.makesRoom
 
+    /** Off (the default everywhere): what a maker had on the board is drawn (PROTOCOL.md section 12, "A picture on the
+     *  board"). On, it is left out, on this device alone. The switch is in the room, on the facts sheet of a puzzle that
+     *  has a picture, and not on the Solving page, so the registry does not name it. */
+    var plainGrid by mutableStateOf(backend.getBoolean(KEY_PLAIN_GRID, false))
+        private set
+
+    fun updatePlainGrid(value: Boolean) {
+        backend.putBoolean(KEY_PLAIN_GRID, value)
+        plainGrid = value
+    }
+
     fun updateSkipFilledInWord(value: Boolean) = update(solvingPrefs.copy(skipFilledInWord = value))
     fun updateEndOfWordIsNextClue(value: Boolean) = update(solvingPrefs.copy(endOfWordIsNextClue = value))
     fun updateBackspaceIntoPreviousWord(value: Boolean) = update(solvingPrefs.copy(backspaceIntoPreviousWord = value))
@@ -153,6 +164,9 @@ class NavigationSettingsStore(private val backend: NavigationPrefsBackend) {
         const val KEY_OUTLINED_MARKS = "board.outlinedMarks"
         /** iOS's key name too. */
         const val KEY_SKIP_FINISHED_CLUES = "nav.skipFinishedClues"
+
+        /** And this one. */
+        const val KEY_PLAIN_GRID = "board.plainGrid"
 
         /** The SharedPreferences file the production backend reads. */
         const val PREFS_NAME = "crossy.navigation.settings"

@@ -68,15 +68,18 @@ final class WebSocketTransportTests: XCTestCase {
         XCTAssertNil(next, "a spent transport's stream is finished")
     }
 
-    func test_throwingTokenProviderFoldsToSignedOut_PROTOCOL2() async throws {
+    func test_aTokenThatCouldNotBeReadIsAFailedDial_neverASignOut_INV11() async throws {
         let harness = makeTransport(tokenThrows: true)
         do {
             try await harness.transport.connect()
             XCTFail("connect must throw when the provider throws")
-        } catch WebSocketTransportError.signedOut {
-            // The web transport folds a throwing provider into signed-out; mirrored.
+        } catch WebSocketTransportError.dialFailed {
+            // Expected: the driver sleeps and dials again.
         }
         XCTAssertEqual(harness.probe.socketsMade, 0)
+        var frames = harness.transport.inbound.makeAsyncIterator()
+        let next = await frames.next()
+        XCTAssertNil(next, "a spent transport's stream is finished")
     }
 
     func test_helloSendFailureThrowsDialFailedAndFinishesTheStream_PROTOCOL7() async throws {
