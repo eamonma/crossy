@@ -6,6 +6,7 @@
 
 package crossy.ui
 
+import androidx.compose.ui.text.AnnotatedString
 import crossy.protocol.Direction
 import crossy.store.FlareEvent
 import kotlin.math.max
@@ -14,7 +15,10 @@ import kotlin.math.max
 data class FlareCaller(val userId: String, val cell: Int)
 
 /** The clue a flare names, read from the puzzle this phone holds (the wire carries no letters, INV-6). */
-data class FlareClue(val number: Int, val isAcross: Boolean, val text: String, val cells: List<Int>)
+data class FlareClue(val number: Int, val isAcross: Boolean, val prose: AnnotatedString, val cells: List<Int>) {
+    /** Its words alone, for TalkBack. */
+    val text: String get() = prose.text
+}
 
 /** What the shelf needs from the room to take a notice: who the viewer is, whether the game is on,
  *  whether the board is on screen, and the clue at a square in a direction (null for a black square,

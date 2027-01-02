@@ -6,6 +6,7 @@
 
 package crossy.ui
 
+import androidx.compose.ui.text.AnnotatedString
 import crossy.protocol.GameStatus
 import crossy.store.SyncState
 import crossy.ui.copy.Copy
@@ -141,13 +142,13 @@ class RoomCopyLogicTests {
 
     @Test
     fun theClueBarShowsTheShortTagAndSpeaksTheWholeName_copyCatalog() {
-        val across = ActiveClue(number = 12, isAcross = true, text = "Sprint")
+        val across = ActiveClue(number = 12, isAcross = true, prose = AnnotatedString("Sprint"))
         assertEquals(Copy.solve.clueTag(number = 12, direction = "across"), across.tag)
         assertEquals(
             Copy.solve.speech.clue(label = Copy.solve.clueName(number = 12, direction = "across"), clue = "Sprint"),
             clueBarSpeech(across),
         )
-        val down = ActiveClue(number = 7, isAcross = false, text = "Is it here?")
+        val down = ActiveClue(number = 7, isAcross = false, prose = AnnotatedString("Is it here?"))
         assertEquals(Copy.solve.clueTag(number = 7, direction = "down"), down.tag)
         assertEquals(
             Copy.solve.speech.clue(label = Copy.solve.clueName(number = 7, direction = "down"), clue = "Is it here?"),
@@ -158,7 +159,7 @@ class RoomCopyLogicTests {
     }
 
     private fun row(number: Int, isAcross: Boolean, current: Boolean = false, dimmed: Boolean = false) =
-        ClueBrowserRow(number, "Steady flame", isAcross, 0, current, isCrossing = false, isDimmed = dimmed, isReferenced = false)
+        ClueBrowserRow(number, AnnotatedString("Steady flame"), isAcross, 0, current, isCrossing = false, isDimmed = dimmed, isReferenced = false)
 
     @Test
     fun aClueListRowSpeaksItsDirectionAndItsState_copyCatalog() {
