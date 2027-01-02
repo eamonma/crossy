@@ -109,7 +109,11 @@
                 )
                 .background(Color(rgb: ground.tokens.canvas).ignoresSafeArea())
                 // There is no list for it to be at the top of.
-                .overlay(alignment: .topLeading) { account.padding(.horizontal, 16) }
+                .overlay(alignment: .topLeading) {
+                    if let you = ways.account {
+                        AccountButton(identity: you, ground: ground) { place.sheets.settings = true }.padding(.horizontal, 16)
+                    }
+                }
             } else {
                 NavigationSplitView(columnVisibility: $columns) {
                     list
@@ -133,19 +137,13 @@
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(removing: .sidebarToggle)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { account.padding(.leading, HomeBar.leading) }
+                AccountItem(identity: ways.account, ground: ground) { place.sheets.settings = true }
                 ToolbarItem(placement: .topBarTrailing) {
                     JoinButton(sheet: ways.joinZoom, room: ways.zoom) { place.sheets.join = true }
                 }
                 NewGameItem(isChosen: place.choice == .puzzles) { choose(.puzzles) }
             }
             .navigationSplitViewColumnWidth(min: 320, ideal: 350, max: 390)
-        }
-
-        @ViewBuilder private var account: some View {
-            if let account = ways.account {
-                AccountButton(identity: account, ground: ground) { place.sheets.settings = true }
-            }
         }
 
         private func choose(_ choice: Whereabouts.Choice) {
