@@ -95,7 +95,7 @@ data class ReactionFanModel(
      *  opening can never close a newer one. */
     fun idleExpired(now: Double): ReactionFanModel {
         val opened = openedAt
-        if (phase != Phase.TAP_OPEN || opened == null || now - opened < TAP_OPEN_IDLE_SECONDS) return this
+        if (phase != Phase.TAP_OPEN || opened == null || now < opened + TAP_OPEN_IDLE_SECONDS) return this
         return closed()
     }
 
