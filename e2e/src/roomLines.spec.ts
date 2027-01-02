@@ -88,9 +88,14 @@ const partsOf = async (page: Page, line: string) => {
         cut: Array.from(card.querySelectorAll(".truncate"))
           .filter((one) => inView(one) && one.scrollWidth > one.clientWidth)
           .map((one) => one.textContent ?? ""),
-        inside: parts.every(
-          (one) => one.left >= box.left - 0.5 && one.right <= box.right + 0.5,
-        ),
+        inside:
+          parts.every(
+            (one) => one.left >= box.left - 0.5 && one.right <= box.right + 0.5,
+          ) &&
+          // What is said holds in its own place, and is not cut off at the end of that.
+          Array.from(card.querySelectorAll(".overflow-hidden:not(.truncate)"))
+            .filter(inView)
+            .every((place) => place.scrollWidth <= place.clientWidth + 1),
       };
     });
 };
@@ -135,6 +140,8 @@ for (const viewport of SIZES)
         // phone of today on.
         const whole = name === USUAL || (name === LONG && viewport.width > 320);
         if (text === 100 && whole) expect(call.cut).not.toContain(name);
+        await page.locator("[data-flare-go]").click();
+        expectApart(await partsOf(page, "[data-flare-line]"));
         await page.locator("[data-flare-dismiss]").click();
 
         await page.evaluate(() => {

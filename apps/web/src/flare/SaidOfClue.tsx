@@ -60,9 +60,13 @@ export function SaidOfClue({
           {!(namesClue && i === 0) && tagged}
         </Row>
       ))}
+      {/* The reader is at the clue, and knows which it is. Beside the way back at the largest text the faces are
+          enough. */}
+      {clue === null && <Row>{line(shortest)}</Row>}
+      {clue === null && <Row>{line(shortest, true)}</Row>}
       <Row>
-        {line(shortest, true)}
-        {tagged}
+        {clue !== null && line(shortest, true)}
+        {clue !== null && tagged}
       </Row>
     </FirstThatFits>
   );
