@@ -23,7 +23,7 @@ import type { LiveActivityContentState } from "@crossy/protocol";
 import { assignRoomColors, colorForUser } from "@crossy/protocol";
 import { loadMembers } from "../repo";
 import type { RoomMembers } from "../repo";
-import { ApnsAdapter, createHttp2Transport } from "./apns";
+import { ApnsAdapter, createHttp2Transport, within } from "./apns";
 import type {
   ApnsCredentials,
   ApnsEnvironment,
@@ -93,8 +93,11 @@ export interface ActivityPushEmitter {
    * race (the welcome re-delivers current truth once the token exists).
    */
   onWelcome(gameId: string, userId: string, facts: BoardFacts): void;
-  /** Stop the debounce timers on drain, so nothing keeps the process alive after SIGTERM. */
-  stop(): void;
+  /**
+   * The server has stopped: take no more, and resolve once the pushes under way are done, so that the pool
+   * they read from can be ended. It waits `STOP_WAIT_MS` at most.
+   */
+  stop(): Promise<void>;
 }
 
 /** A no-op emitter: every hook does nothing. The inert path when the env is incomplete. */
@@ -105,7 +108,7 @@ export function createInertEmitter(): ActivityPushEmitter {
     onTerminal: () => {},
     onKick: () => {},
     onWelcome: () => {},
-    stop: () => {},
+    stop: async () => {},
   };
 }
 
@@ -147,6 +150,9 @@ export interface EmitterDeps {
   readonly setTimer?: (fn: () => void, ms: number) => { cancel: () => void };
 }
 
+/** The longest a stop waits for pushes under way. Apple has no deadline of its own, and a server must stop. */
+export const STOP_WAIT_MS = 5_000;
+
 /** How long Google has to answer one attempt. There are two at most, and nobody waits for them. */
 const ANDROID_WAIT_MS = 4_000;
 
@@ -173,6 +179,7 @@ interface GameChannel {
  */
 export class LiveActivityPushEmitter implements ActivityPushEmitter {
   private readonly channels = new Map<string, GameChannel>();
+  private stopped = false;
   /** Android phones Google said are gone, and when. A phone can come back with the same token, so one that
    *  has registered since is sent to again. */
   private readonly gone = new Map<string, number>();
@@ -214,11 +221,14 @@ export class LiveActivityPushEmitter implements ActivityPushEmitter {
     this.enqueue(gameId, { kind: "welcome", userId }, facts);
   }
 
-  stop(): void {
-    for (const channel of this.channels.values()) {
+  async stop(): Promise<void> {
+    this.stopped = true;
+    const channels = [...this.channels.values()];
+    for (const channel of channels) {
       channel.timer?.cancel();
       channel.timer = null;
     }
+    await within(STOP_WAIT_MS, Promise.all(channels.map(({ tail }) => tail)));
   }
 
   private channel(gameId: string): GameChannel {
@@ -245,6 +255,7 @@ export class LiveActivityPushEmitter implements ActivityPushEmitter {
     observation: Observation,
     facts: BoardFacts,
   ): void {
+    if (this.stopped) return;
     const channel = this.channel(gameId);
     channel.tail = channel.tail.then(() =>
       this.run(gameId, channel, observation, facts).catch((error: unknown) => {
@@ -292,7 +303,7 @@ export class LiveActivityPushEmitter implements ActivityPushEmitter {
   ): void {
     channel.timer?.cancel();
     channel.timer = null;
-    if (wakeAtMs === null) return;
+    if (wakeAtMs === null || this.stopped) return;
     const delay = Math.max(0, wakeAtMs - this.now());
     channel.timer = this.setTimer(() => {
       channel.tail = channel.tail.then(() =>

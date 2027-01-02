@@ -18,6 +18,7 @@ import type { DataMessage } from "./fcm";
 import {
   BUNDLE_ID,
   LiveActivityPushEmitter,
+  STOP_WAIT_MS,
   buildContentState,
   buildEnvelope,
   createInertEmitter,
@@ -773,6 +774,69 @@ describe("§12a emitter: fire-and-forget dispatch through the adapter", () => {
     const end = JSON.parse(sent[0]!.body);
     expect(end.aps.event).toBe("end");
     expect(end.aps.alert).toBeUndefined();
+  });
+});
+
+describe("§12a emitter: stopping, before the pool it reads from is ended", () => {
+  const fixture: Fixture = {
+    members: [member({ userId: "u1" })],
+    tokens: [{ token: "tok-1", userId: "u1", environment: "production" }],
+  };
+
+  it("is done once the pushes under way are, and reads nothing after", async () => {
+    const { adapter, sent } = fakeAdapter();
+    const query = vi.fn(fakePool(fixture).query);
+    const emitter = new LiveActivityPushEmitter({
+      pool: { query } as unknown as Pool,
+      adapter,
+    });
+    // What the last sockets to close say as a server stops, in two rooms.
+    emitter.onPresence("g1", facts());
+    emitter.onPresence("g2", facts());
+    await emitter.stop();
+    expect(sent).toHaveLength(2);
+    const reads = query.mock.calls.length;
+
+    emitter.onPresence("g1", facts({ filled: 11 }));
+    await settle();
+    expect(query).toHaveBeenCalledTimes(reads);
+  });
+
+  it("arms no timer for a push that was under way", async () => {
+    const { adapter } = fakeAdapter();
+    const armed = vi.fn(() => ({ cancel: () => {} }));
+    const emitter = new LiveActivityPushEmitter({
+      pool: fakePool(fixture) as unknown as Pool,
+      adapter,
+      setTimer: armed,
+    });
+    emitter.onFill("g1", facts());
+    emitter.onFill("g1", facts({ filled: 11 }));
+    await emitter.stop();
+    await settle();
+    expect(armed).not.toHaveBeenCalled();
+  });
+
+  it("waits no longer than it may for an Apple that never answers", async () => {
+    vi.useFakeTimers();
+    try {
+      const emitter = new LiveActivityPushEmitter({
+        pool: fakePool(fixture) as unknown as Pool,
+        adapter: {
+          isDead: () => false,
+          send: () => new Promise(() => {}),
+        } as unknown as ApnsAdapter,
+      });
+      emitter.onPresence("g1", facts());
+      const stopped = vi.fn();
+      void emitter.stop().then(stopped);
+      await vi.advanceTimersByTimeAsync(STOP_WAIT_MS - 1);
+      expect(stopped).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(stopped).toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
