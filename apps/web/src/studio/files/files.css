@@ -55,7 +55,7 @@
 .sf-drop {
   position: fixed;
   inset: var(--spacing-3);
-  z-index: 40;
+  z-index: var(--z-dropdown);
   display: grid;
   place-items: center;
   border: 2px dashed var(--color-focus-ring);
@@ -70,7 +70,8 @@
   background: var(--color-panel);
   color: var(--color-text);
   font-size: var(--text-lead);
-  font-weight: 600;
+  line-height: var(--text-lead--line-height);
+  font-weight: var(--font-weight-semibold);
   text-align: center;
 }
 
