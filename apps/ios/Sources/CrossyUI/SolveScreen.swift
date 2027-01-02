@@ -992,12 +992,7 @@ public struct SolveScreen: View {
     }
 
     private var penOnBoard: PenOnBoard {
-        PenOnBoard(pen: pen, writes: penWrites, comeBack: { around.close() }) { cell in
-            dismissTransients()
-            actInRoom()
-            model.tap(cell: cell)
-            tellKeys(.fingerOnBoard)
-        }
+        PenOnBoard(pen: pen, writes: penWrites, comeBack: { around.close() })
     }
 
     private func penObservers(_ content: some View) -> some View {
@@ -1015,10 +1010,7 @@ public struct SolveScreen: View {
             .onDisappear { pen.finish() }
             .onChange(of: store.status) { _, status in if status != .ongoing { pen.stop() } }
             .onChange(of: store.sync) { _, sync in if sync == .live, scenePhase == .active { pen.returns() } }
-            .onChange(of: isWide) { _, isWide in
-                pen.finish()
-                if !isWide { pen.putAway() }
-            }
+            .onChange(of: isWide) { _, _ in pen.finish() }
             .onChange(of: scenePhase) { _, phase in
                 switch phase {
                 case .active: pen.returns()
@@ -1247,6 +1239,7 @@ public struct SolveScreen: View {
                 actInRoom()
                 model.tap(cell: cell)
                 pen.ask(cell)
+                pen.fingerHasIt()
                 if isWide { tellKeys(.fingerOnBoard) }
             }
         )
