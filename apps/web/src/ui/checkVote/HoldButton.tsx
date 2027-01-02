@@ -99,7 +99,7 @@ export function HoldButton({
       title={Copy.check.hold.tooltip}
 
       className={`hold-btn relative isolate inline-flex items-center overflow-hidden rounded-3 border border-border bg-secondary px-3 text-caption font-medium text-text disabled:opacity-50 ${
-        cue === "under" ? "flex-col" : "h-[1.75rem] gap-2"
+        cue === "under" ? "flex-col py-0.75" : "h-[1.75rem] gap-2"
       } ${className}`}
       style={{ ["--hold-ms" as string]: `${holdMs}ms` }}
       onPointerDown={(e) => {

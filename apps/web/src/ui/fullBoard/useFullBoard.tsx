@@ -144,7 +144,7 @@ function FullBoardLine({
     <TrayCard
       ref={ref}
       data-part="full-board"
-      className="flare-line max-w-xl pr-1 pl-3"
+      className="flare-line h-auto min-h-10.5 max-w-xl py-0.75 pr-1 pl-3"
     >
       <FirstThatFits>
         {way(

@@ -65,6 +65,22 @@ test("the last letter says that the board is wrong, and the one that puts it rig
   await place(24, "Z");
   for (const page of pages) await expect(line(page)).toBeVisible();
 
+  // On the narrowest phone the line, with the two lines of its button, lies over no row of the board.
+  await friend.setViewportSize({ width: 320, height: 640 });
+  await expect
+    .poll(() =>
+      friend.evaluate(() => {
+        const box = (selector: string) =>
+          document.querySelector(selector)!.getBoundingClientRect();
+        return (
+          innerWidth === 320 &&
+          box("[data-part=full-board]").top >= box("[data-testid=grid]").bottom
+        );
+      }),
+    )
+    .toBe(true);
+  await expect(line(friend)).toBeVisible();
+
   await place(24, "E");
   for (const page of pages) {
     await expect
