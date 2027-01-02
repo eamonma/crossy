@@ -26,6 +26,17 @@ internal class Said(val text: String, val way: String? = null, val run: () -> Un
 internal fun DeskState.said(onWay: (String) -> Unit): Said? =
     says.firstOrNull { it.kind != DeskSaying.Kind.NOW }?.let { one -> Said(one.text, one.way) { onWay(one.key) } }
 
+/** What the phone did to the Studio's program. */
+internal enum class SystemSays { NO_DESK, SEARCH_ENDED }
+
+internal val DeskState.systemSays: SystemSays?
+    get() = if (trouble != null) SystemSays.NO_DESK else SystemSays.SEARCH_ENDED.takeIf { hasLostSearch }
+
+internal fun SystemSays.said(onAgain: () -> Unit): Said = when (this) {
+    SystemSays.NO_DESK -> Said(Copy.studioPhone.engine.stopped, Copy.studio.storage.retry, onAgain)
+    SystemSays.SEARCH_ENDED -> Said(Copy.studioPhone.engine.searchStopped)
+}
+
 /** The puzzle is not on the phone as it is on screen. It comes before anything else there is to say. */
 internal fun SaveState.said(onAgain: () -> Unit): Said? {
     val why = (this as? SaveState.Failed)?.why ?: return null

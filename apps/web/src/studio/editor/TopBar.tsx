@@ -37,12 +37,7 @@ import { cx } from "../../ui/primitives";
 import { isMacPlatform } from "../../shortcuts/chords";
 import { keyHint } from "../actions/rows";
 import { useStudio } from "../contracts";
-import type {
-  PuzzleOnline,
-  SaveState,
-  StudioStore,
-  SyncNotice,
-} from "../contracts";
+import type { PuzzleOnline, StudioStore } from "../contracts";
 import { Figures } from "../Figures";
 import type { DeskState, LayoutStore } from "../layout/layoutStore";
 import {
@@ -56,6 +51,9 @@ import { findingsOf, stepsLeft } from "@crossy/studio-desk";
 import type { StepsLeft } from "@crossy/studio-desk";
 import { FieldWithButton } from "../parts/FieldWithButton";
 import { PublishButton } from "../publishing/PublishButton";
+import type { PuzzleNotice } from "../store/openPuzzle";
+import { savedWhere } from "./savedWhere";
+import type { SavedWhere } from "./savedWhere";
 import { ToolSwitch } from "./ToolSwitch";
 
 const words = Copy.studio.editor;
@@ -64,7 +62,7 @@ const canHover = (): boolean => !window.matchMedia("(hover: none)").matches;
 
 export interface TopBarProps {
   studio: StudioStore;
-  account: SyncNotice | null;
+  notice: PuzzleNotice;
   /** What was published of it. Absent where nothing can be. */
   online: PuzzleOnline | undefined;
   /** The row of commands under the bar is showing, and has the switch for what a click does. */
@@ -131,7 +129,7 @@ export function TopBar(props: TopBarProps) {
       </IconButton>
       <PuzzleTitle
         studio={props.studio}
-        account={props.account}
+        notice={props.notice}
         field={props.title}
         list={props.savedList}
       />
@@ -194,30 +192,38 @@ export function IconButton({
   );
 }
 
-/** The device first, then the account. "Saved" is never said of work the account should have and
- * does not. */
-const saveWords = (save: SaveState, account: SyncNotice | null): string => {
-  if (save.status === "failed") return words.notSaved;
-  const there = account?.status.status ?? save.status;
-  if (save.status === "saving" || there === "saving") return words.saving;
-  return there === "saved" ? words.saved : words.savedHere;
+const SAYS: Record<SavedWhere, { says: string; inShort: string }> = {
+  account: { says: words.saved, inShort: words.savedShort },
+  browser: { says: words.savedHere, inShort: words.savedHereShort },
+  saving: { says: words.saving, inShort: words.saving },
+  nowhere: { says: words.notSaved, inShort: words.notSaved },
 };
+/** The widest of them needs 10.5rem. A bar with less to give has the short ones. */
+const SavedWords = ({ where }: { where: SavedWhere }) => (
+  <>
+    <span className="@max-[10.5rem]/st-title:hidden">{SAYS[where].says}</span>
+    <span className="hidden @max-[10.5rem]/st-title:inline">
+      {SAYS[where].inShort}
+    </span>
+  </>
+);
 
 function PuzzleTitle({
   studio,
-  account,
+  notice,
   field,
   list,
 }: {
   studio: StudioStore;
-  account: SyncNotice | null;
+  notice: PuzzleNotice;
   field: RefObject<HTMLInputElement | null>;
   list: TopBarProps["savedList"];
 }) {
   const title = useStudio(studio, (s) => s.document.meta.title);
   const editable = useStudio(studio, (s) => s.editable);
   const save = useStudio(studio, (s) => s.save);
-  const failed = save.status === "failed" || undefined;
+  const where = savedWhere(save, notice);
+  const failed = where === "nowhere" || undefined;
   return (
     <div className="st-title">
       <input
@@ -240,9 +246,12 @@ function PuzzleTitle({
         }}
       />
       <span className="st-title-facts">
-        {(editable || list?.open === true) &&
+        {where !== null &&
+          (editable || list?.open === true) &&
           (list === null ? (
-            <span data-failed={failed}>{saveWords(save, account)}</span>
+            <span data-failed={failed}>
+              <SavedWords where={where} />
+            </span>
           ) : (
             <button
               type="button"
@@ -251,8 +260,11 @@ function PuzzleTitle({
               aria-expanded={list.open}
               onClick={list.toggle}
             >
-              {saveWords(save, account)}
-              <ChevronDownIcon aria-hidden />
+              <SavedWords where={where} />
+              <ChevronDownIcon
+                className="@max-[7rem]/st-title:hidden"
+                aria-hidden
+              />
             </button>
           ))}
       </span>

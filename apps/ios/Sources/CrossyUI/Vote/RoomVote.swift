@@ -45,7 +45,7 @@ final class RoomVote {
     @ObservationIgnored var isStill = false
 
     @ObservationIgnored private let store: GameStore
-    @ObservationIgnored private let senses: VoteSenses
+    @ObservationIgnored private let senses: RoomSenses
     @ObservationIgnored private let sleep: @MainActor (Duration) async throws -> Void
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private var heard: News?
@@ -61,7 +61,7 @@ final class RoomVote {
     static let checkIsLost = 5.0
 
     init(
-        store: GameStore, senses: VoteSenses = VoteSenses(),
+        store: GameStore, senses: RoomSenses = RoomSenses(),
         sleep: (@MainActor (Duration) async throws -> Void)? = nil, now: @escaping () -> Date = { .now }
     ) {
         let sleep = sleep ?? { try await Task.sleep(for: $0) }

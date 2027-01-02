@@ -8637,6 +8637,18 @@ object Copy {
              * Note: In place of a puzzle. The button under it is Try again.
              */
             val broken: String get() = CopyRuntime.string(R.string.studio_phone_engine_broken)
+
+            /**
+             * The Studio stopped. What you typed is saved.
+             * Note: On the card of an open puzzle, when the phone ended the Studio's program and it did not start again. The button beside it is Try again.
+             */
+            val stopped: String get() = CopyRuntime.string(R.string.studio_phone_engine_stopped)
+
+            /**
+             * Your phone stopped autofill. The grid is as it was.
+             * Note: On the card, when the phone needed the memory and ended a search. Autofill can be pressed again.
+             */
+            val searchStopped: String get() = CopyRuntime.string(R.string.studio_phone_engine_search_stopped)
         }
 
         /**

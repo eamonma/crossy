@@ -22,7 +22,7 @@ final class WideHomeWalk: XCTestCase {
 
     private func launch(_ arguments: String) throws {
         app.launchArguments =
-            ["-i3Fixture", "-i3SignedIn", "-appearance", environment["CROSSY_STILLS_PASS"] ?? "light"]
+            ["-i3Fixture", "-i3SignedIn", "-appearance", environment["CROSSY_STILLS_PASS"] ?? "light"] + RoomRig.noKeyboard
             + arguments.split(separator: " ").map(String.init)
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
@@ -68,7 +68,9 @@ final class WideHomeWalk: XCTestCase {
     /// A room has the whole window: its letter keys are there, and can be pressed.
     private func inRoom(line: UInt = #line) {
         let key = app.buttons["Q"].firstMatch
-        sees(key, "no room", line: line)
+        guard key.waitForExistence(timeout: 25) else {
+            return XCTFail("no letter keys. On the screen: \(RoomRig.buttons(app))", line: line)
+        }
         let isUp = expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: key)
         XCTAssertEqual(XCTWaiter().wait(for: [isUp], timeout: 10), .completed, "the room is not in front", line: line)
     }
