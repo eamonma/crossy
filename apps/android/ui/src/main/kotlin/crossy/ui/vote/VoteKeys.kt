@@ -97,6 +97,9 @@ internal class VoteKeys(
     /** Sends one ballot. The command's id comes back in a refusal. */
     var cast: (vote: Int, approve: Boolean, commandId: String) -> Unit = { _, _, _ -> }
     var onFelt: (SolveHaptic) -> Unit = {}
+
+    /** The question's line has a word it did not have. */
+    var onWord: (Word) -> Unit = {}
     private var sent: String? = null
     private var lingering: Job? = null
     private var wording: Job? = null
@@ -244,6 +247,7 @@ internal class VoteKeys(
     val toLetters: (() -> Unit)? get() = if (!hasAnswerToGive || isOpened) ::putAway else null
 
     private fun say(next: Word) {
+        if (next != word) onWord(next)
         word = next
         if (next == Word.GIVEN) linger(WORD_STANDS)
         wording?.cancel()

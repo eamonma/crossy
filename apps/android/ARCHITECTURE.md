@@ -241,6 +241,19 @@ plain JVM test. Only `:ui` and `:app` need the Android toolchain.
 scalars, millisecond durations. `:ui` maps values to Compose types at the edge. This
 is what lets token twins be snapshot-tested against the iOS/web values headlessly.
 
+## A feature of a room
+
+`RoomScreen` says where a room's features stand, and no more. Each feature has an owner in a package of its own. It is
+given what it needs by name, has all of the feature's state, decides, and can be driven in a test with no screen. One
+layer reads the owner and draws. The check vote is the first: `vote/RoomVote.kt`, which `rememberRoomVote` ties to the
+screen's life, and `VoteLayer`.
+
+What else in the room cares about a feature reads a small value the owner publishes (`RoomVote.marks` for the board,
+`RoomVote.turn` for the keyboard). Who has the clue bar's words is decided in `DynamicClueBar`. A callback of the store
+that only one can listen to has one owner: the vote's five are set in `RoomVote.listen` and nowhere else.
+
+`scripts/room-screen-lines.mjs` has the number of lines `RoomScreen.kt` may have. It only goes down.
+
 ## Language and framework mapping
 
 | iOS                             | Android                                          |
