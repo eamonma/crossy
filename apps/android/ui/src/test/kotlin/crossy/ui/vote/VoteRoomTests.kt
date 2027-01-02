@@ -3,9 +3,16 @@
 
 package crossy.ui.vote
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.provider.Settings
+import android.view.View
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -39,13 +46,18 @@ import crossy.protocol.RoomColour
 import crossy.protocol.ServerMessage
 import crossy.protocol.WelcomeMessage
 import crossy.store.GameStore
+import crossy.ui.AmbientClock
+import crossy.ui.GridGround
 import crossy.ui.RoomNotice
 import crossy.ui.RoomNoticeModel
 import crossy.ui.RoomScreen
+import crossy.ui.SolveHaptic
+import crossy.ui.SolveHapticPlayer
 import crossy.ui.asks.AskSample
 import crossy.ui.copy.Copy
 import crossy.ui.copy.EnglishCopy
 import crossy.ui.inplace.Places
+import crossy.ui.toColor
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
@@ -62,6 +74,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import crossy.protocol.Role as SeatRole
 
 @RunWith(RobolectricTestRunner::class)
@@ -74,6 +87,9 @@ class VoteRoomTests {
     private lateinit var store: GameStore
     private lateinit var notices: RoomNoticeModel
     private var seq = 0
+
+    /** What the vote was felt as, in order. */
+    private val felt = mutableListOf<SolveHaptic>()
 
     @Before
     fun setUp() {
@@ -151,6 +167,60 @@ class VoteRoomTests {
         answer(CHECK).assertDoesNotExist()
         text(Copy.solve.direction.name(direction = "across")).assertExists()
         pair().assertExists()
+    }
+
+    @Test
+    fun whoeverIsInTheMiddleOfARebus_keepsIt() {
+        room()
+        letter(Copy.solve.rebus.start).performClick()
+        letter("Q").performClick()
+        letter("W").performClick()
+        step(1_200)
+        open()
+        step(1_500)
+        answer(CHECK).assertDoesNotExist()
+        pair().assertExists()
+        letter(Copy.solve.rebus.commit).performClick()
+        assertEquals("QW", store.render.value.renderValue(0))
+        step(1_200)
+        answer(CHECK).assertExists()
+    }
+
+    // MARK: Asking the room
+
+    /** The board is full, the hold is for the whole of its time, and one proposal goes. */
+    @Test
+    fun aHoldOnCheckPuzzle_asksTheRoom_U3() {
+        room(isFull = true)
+        facts().performClick()
+        step(1_000)
+        val check = compose.onNode(hasContentDescription(Copy.check.action))
+        check.performTouchInput { down(center) }
+        step(300)
+        check.performTouchInput { up() }
+        step(600)
+        assertEquals("let go of too soon", 0, proposals())
+        check.performTouchInput { down(center) }
+        step(700)
+        assertEquals(1, proposals())
+        step(1_000)
+        check.assertDoesNotExist()
+        open(by = "me")
+        step(1_000)
+        text(Copy.check.vote.waitingTwo(first = "Leon", second = MARA)).assertExists()
+        // The asker sees everybody's faces a moment, and has the letters back.
+        step(2_500)
+        letter("Q").assertExists()
+        pair().assertExists()
+    }
+
+    @Test
+    fun aBoardWithAnEmptySquare_hasNothingToAsk() {
+        room()
+        facts().performClick()
+        step(1_000)
+        compose.onNode(hasContentDescription(Copy.check.unavailable(count = 9))).assertExists()
+        compose.onNode(hasContentDescription(Copy.check.action)).assertDoesNotExist()
     }
 
     // MARK: Answering
@@ -267,6 +337,46 @@ class VoteRoomTests {
         shadowOf(access).setEnabled(false)
     }
 
+    /** Everything that is said of a vote to somebody who does not see it, in its order and once each. */
+    @Test
+    fun whatAScreenReaderHears_fromTheQuestionToWhatItCameTo_U10() {
+        isHeard()
+        val words = Copy.check.vote.announce
+        room()
+        val asked = open()
+        step(21_000)
+        assertEquals(listOf(words.elector(name = MARA), words.tenSeconds), spoken())
+        close(asked, "failed", "EXPIRED")
+        step(500)
+        assertEquals(listOf(words.closed(reason = "expired")), spoken())
+        val mine = open(by = "me")
+        step(500)
+        cast(mine, "leon", false)
+        close(mine, "failed", "REJECTED")
+        step(500)
+        assertEquals(listOf(words.proposed, words.closedTally(reason = "rejected", approvals = 1, needed = 2)), spoken())
+        val passed = open(of = listOf("leon", "mara", "ana"))
+        step(500)
+        close(passed, "passed", null)
+        marks(4)
+        step(2_500)
+        assertEquals(listOf(words.observer(name = MARA), Copy.check.vote.checking, words.toFix(count = 1)), spoken())
+    }
+
+    /** Whoever has answered is not hurried. */
+    @Test
+    fun nobodyWhoHasAnsweredIsToldOfTheTenSeconds() {
+        isHeard()
+        room()
+        val vote = open()
+        step(1_000)
+        answer(CHECK).performTouchInput { down(center); up() }
+        step(1_200)
+        cast(vote, "me", true)
+        step(20_000)
+        assertEquals(listOf(Copy.check.vote.announce.elector(name = MARA)), spoken())
+    }
+
     // MARK: What it came to
 
     @Test
@@ -325,7 +435,128 @@ class VoteRoomTests {
         text(Copy.check.vote.checking).assertDoesNotExist()
     }
 
+    /** The one vote from its question to its marks, as it is felt: one beat each, and the reader's own ballot once. */
+    @Test
+    fun whatAVoteIsFeltAs_U9() {
+        room()
+        val vote = open()
+        step(1_000)
+        assertEquals(listOf(SolveHaptic.VOTE_OPENED), beats())
+        answer(CHECK).performTouchInput { down(center); up() }
+        step(1_200)
+        assertEquals(listOf(SolveHaptic.VOTE_BALLOT), beats())
+        cast(vote, "me", true)
+        assertEquals("it was felt as it was given", emptyList<SolveHaptic>(), beats())
+        cast(vote, "leon", true)
+        assertEquals(listOf(SolveHaptic.VOTE_BALLOT), beats())
+        close(vote, "passed", null)
+        marks(0, 4)
+        assertEquals("a pass is felt as its marks come", emptyList<SolveHaptic>(), beats())
+        step(2_500)
+        assertEquals(listOf(SolveHaptic.VOTE_PASSED), beats())
+        val next = open()
+        step(500)
+        close(next, "failed", "EXPIRED")
+        step(500)
+        assertEquals(listOf(SolveHaptic.VOTE_OPENED, SolveHaptic.VOTE_FAILED), beats())
+        val over = open()
+        step(500)
+        close(over, "cancelled", "TERMINAL")
+        step(500)
+        assertEquals("completion has its own", listOf(SolveHaptic.VOTE_OPENED), beats())
+    }
+
+    /** The marks are held through the breath, and come in over the wash (U6). */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theMarksOfAPassWaitForTheBreath_thenWashIn() {
+        room(isFull = true)
+        pass()
+        marks(0, 4)
+        step(400)
+        assertEquals(0, coat())
+        step(500)
+        val coming = coat()
+        step(1_500)
+        assertTrue("$coming, then ${coat()}", coming < coat())
+        assertTrue(coat() > 1_000)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun withLessMotion_theMarksAndTheCountAreThereAtOnce() {
+        val resolver = ApplicationProvider.getApplicationContext<android.app.Application>().contentResolver
+        Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        room(isFull = true)
+        pass()
+        marks(0, 4)
+        step(200)
+        assertTrue(coat() > 1_000)
+        text(Copy.check.vote.toFix(count = 2)).assertExists()
+        assertEquals(listOf(SolveHaptic.VOTE_OPENED, SolveHaptic.VOTE_PASSED), beats())
+    }
+
+    /** The marks were lost with the connection, so the room's next check is no part of this vote. */
+    @Test
+    fun theConnectionDropsBetweenAPassAndItsMarks() {
+        room()
+        pass()
+        step(300)
+        text(Copy.check.vote.checking).assertExists()
+        compose.runOnIdle { store.connectionLost() }
+        step(900)
+        text(Copy.check.vote.checking).assertDoesNotExist()
+        welcome(null)
+        step(300)
+        beats()
+        marks(4)
+        step(2_500)
+        assertEquals(listOf(SolveHaptic.CHECK_LANDED), beats())
+        text(Copy.check.vote.toFix(count = 1)).assertDoesNotExist()
+    }
+
+    /** A new question stops the last one's reveal where it is. */
+    @Test
+    fun aVoteOpensWhileTheLastOnesMarksAreWashingIn() {
+        room()
+        pass()
+        marks(0, 4)
+        step(900)
+        beats()
+        open()
+        step(3_000)
+        assertEquals(listOf(SolveHaptic.VOTE_OPENED), beats())
+        answer(CHECK).assertExists()
+        text(Copy.check.vote.checking).assertDoesNotExist()
+        text(Copy.check.vote.toFix(count = 2)).assertDoesNotExist()
+    }
+
     // MARK: A real room
+
+    /** A vote that was there before the reader was is no beat and is not read out, and can be answered. */
+    @Test
+    fun somebodyArrivesInTheMiddleOfAVote() {
+        isHeard()
+        room(vote = CheckVoteSnapshot(7, "mara", listOf("leon", "mara", "me"), listOf("mara"), emptyList(), 2, time(20.0)))
+        answer(CHECK).assertExists()
+        text(Copy.check.vote.proposal(name = MARA)).assertExists()
+        assertEquals(emptyList<SolveHaptic>(), beats())
+        assertEquals(emptyList<String>(), spoken())
+        answer(CHECK).performTouchInput { down(center); up() }
+        step(1_200)
+        assertEquals(listOf("7 true"), ballots())
+    }
+
+    @Test
+    fun somebodyComesBackToAVoteTheyHaveAnswered() {
+        room(vote = CheckVoteSnapshot(7, "mara", listOf("leon", "mara", "me"), listOf("mara", "me"), emptyList(), 3, time(20.0)))
+        letter("Q").assertExists()
+        pair().performClick()
+        step(900)
+        answer(CHECK).assertIsSelected()
+        text(Copy.check.vote.waitingOne(name = "Leon")).assertExists()
+        assertEquals(emptyList<String>(), ballots())
+    }
 
     /** The electorate is of the vote's opening, so whoever comes or goes changes no key and no count. */
     @Test
@@ -504,13 +735,23 @@ class VoteRoomTests {
     private val people get() = VoteSample.people
     private var count = 3
 
-    private fun room(count: Int = 3) {
+    private var isFull = false
+    private val hand = object : SolveHapticPlayer {
+        override fun play(haptic: SolveHaptic) {
+            if (haptic in VOTES) felt += haptic
+        }
+
+        override fun keyTick() = Unit
+    }
+
+    private fun room(count: Int = 3, vote: CheckVoteSnapshot? = null, isFull: Boolean = false) {
         this.count = count
-        seq = 1
-        store = GameStore().also { it.receive(ServerMessage.Welcome(welcomeMessage(null))) }
+        this.isFull = isFull
+        seq = vote?.openedSeq ?: 1
+        store = GameStore().also { it.receive(ServerMessage.Welcome(welcomeMessage(vote))) }
         notices = RoomNoticeModel(Places(scope), "g1")
         scenario = ActivityScenario.launch(ComponentActivity::class.java).onActivity {
-            it.setContent { RoomScreen(store, AskSample.puzzle, "Voting", notices = notices, supportsRoomCheck = true) }
+            it.setContent { RoomScreen(store, AskSample.puzzle, "Voting", notices = notices, supportsRoomCheck = true, haptics = hand) }
         }
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
@@ -520,7 +761,7 @@ class VoteRoomTests {
     private fun welcomeMessage(vote: CheckVoteSnapshot?) = WelcomeMessage(
         1, WelcomeMessage.SelfIdentity("me", SeatRole.HOST),
         Board(
-            seq = seq, status = GameStatus.ONGOING, firstFillAt = null, completedAt = null, abandonedAt = null, cells = List(9) { Cell(null, null) }, checkedWrongCells = emptyList(), checkCount = 0,
+            seq = seq, status = GameStatus.ONGOING, firstFillAt = null, completedAt = null, abandonedAt = null, cells = List(9) { if (isFull) Cell("A", "leon") else Cell(null, null) }, checkedWrongCells = emptyList(), checkCount = 0,
             participants = people.take(count).mapIndexed { i, (id, name) -> Participant(id, name, RoomColour.wire(i % 12), if (i == 0) SeatRole.HOST else SeatRole.SOLVER, connected = true) },
             cursors = emptyList(), recentCommandIds = emptyList(), stats = null, checkVote = vote,
         ),
@@ -547,6 +788,44 @@ class VoteRoomTests {
 
     private fun close(vote: Int, outcome: String, reason: String?) = receive(ServerMessage.CheckVoteClosed(CheckVoteClosedMessage(next(), vote, outcome, time(0.0), reason)))
 
+    /** A vote that the room says yes to, short of its marks. */
+    private fun pass() {
+        val vote = open()
+        step(500)
+        close(vote, "passed", null)
+    }
+
+    private fun marks(vararg wrong: Int) = receive(ServerMessage.PuzzleChecked(PuzzleCheckedMessage(next(), wrong.toList(), 1, "c", time(0.0), by = "me")))
+
+    private fun proposals() = store.outbox.count { it is ClientMessage.CheckPuzzle }
+
+    /** The vote's beats since this was last asked. */
+    private fun beats() = felt.toList().also { felt.clear() }
+
+    private val access get() = shadowOf(ApplicationProvider.getApplicationContext<android.app.Application>().getSystemService(AccessibilityManager::class.java))
+
+    /** Somebody listens, whose hands are on the screen as anybody's are. */
+    private fun isHeard() = access.setEnabled(true)
+    private var heard = 0
+
+    /** What was said of the vote since this was last asked. */
+    private fun spoken(): List<String> {
+        val all = access.sentAccessibilityEvents.filter { it.eventType == AccessibilityEvent.TYPE_ANNOUNCEMENT }.flatMap { event -> event.text.map { it.toString() } }
+        return all.drop(heard).also { heard = all.size }
+    }
+
+    /** How much of the screen has a wrong square's own colour. */
+    private fun coat(): Int {
+        val colour = GridGround.STUDIO.board.check.toColor().toArgb()
+        lateinit var pixels: IntArray
+        scenario!!.onActivity {
+            val view = it.findViewById<View>(android.R.id.content)
+            val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { to -> view.draw(Canvas(to)) }
+            pixels = IntArray(picture.width * picture.height).also { to -> picture.getPixels(to, 0, picture.width, 0, 0, picture.width, picture.height) }
+        }
+        return pixels.count { it == colour }
+    }
+
     private fun ballots() = store.outbox.filterIsInstance<ClientMessage.CastCheckVote>().map { "${it.message.voteSeq} ${it.message.approve}" }
 
     private fun step(millis: Long) {
@@ -567,6 +846,9 @@ class VoteRoomTests {
 
     private fun letter(letter: String) = button(letter)
 
+    /** The time at the top, which opens the room's facts. */
+    private fun facts() = button(Copy.room.clock.live(connection = "live", time = AmbientClock.display(0)))
+
     private fun answer(name: String) = compose.onNode(hasContentDescription(name) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected))
 
     private fun pair() = compose.onNode(
@@ -582,6 +864,7 @@ class VoteRoomTests {
     private companion object {
         const val MARA = "Mara Lindqvist-Hughes"
         const val INVITING = "Inviting Sunday crew"
+        val VOTES = setOf(SolveHaptic.VOTE_OPENED, SolveHaptic.VOTE_BALLOT, SolveHaptic.VOTE_PASSED, SolveHaptic.VOTE_FAILED, SolveHaptic.CHECK_LANDED)
         val CHECK get() = Copy.check.vote.checkIt
         val KEEP get() = Copy.check.vote.keepSolving
     }
