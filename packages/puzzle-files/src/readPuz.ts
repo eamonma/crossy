@@ -19,7 +19,7 @@ import type {
   FileSquare,
   Room,
 } from "./file";
-import { checkSides, entriesOf, holdsNoAnswers } from "./grid";
+import { checkSides, entriesOf, holdsNoAnswers, isUnanswered } from "./grid";
 import { wordsOf, readName } from "./prose";
 import {
   BLOCK,
@@ -29,6 +29,7 @@ import {
   DIAGRAMLESS,
   DIAGRAMLESS_BLOCK,
   EMPTY,
+  GIVEN,
   HEADER_LENGTH,
   MAGIC,
   MAGIC_AT,
@@ -132,7 +133,8 @@ function parseRebusTable(text: string): Map<number, string> | null {
  *  6. DIAGRAMLESS         the kind of puzzle, or its black squares, say so
  *  7. FILE_DAMAGED        the grids and every string are in the file, with the whole clues there are
  *  8. FILE_DAMAGED        the checksums hold
- *  9. SOLUTION_MISSING    the file says it has no answers, or some square has none
+ *  9. SOLUTION_MISSING    the file says it has no answers, or some square has none and there is no room
+ *                         for that
  * 10. FILE_DAMAGED        the extra sections are whole and agree with the grid and each other
  * 11. SOLUTION_MISSING    every answer is a filler; then whatever the room says of the squares
  * 12. CLUES_MISMATCH      there is not one clue for each entry of the grid
@@ -211,7 +213,10 @@ export function readPuz(whole: Uint8Array, room: Room): FileRead {
     return damaged("the puz file's checksums do not verify");
 
   // 9.
-  if (state === NOT_PROVIDED || solution.includes(EMPTY.charCodeAt(0)))
+  if (
+    state === NOT_PROVIDED ||
+    (!room.emptySquares && solution.includes(EMPTY.charCodeAt(0)))
+  )
     return refusal("SOLUTION_MISSING", "the puz file has no complete solution");
 
   // 10. A GRBS entry at an open square replaces the one letter with the whole answer at its key.
@@ -236,21 +241,24 @@ export function readPuz(whole: Uint8Array, room: Room): FileRead {
       squares.push({ kind: "block" });
       continue;
     }
-    if (/[A-Za-z0-9]/.test(String.fromCharCode(player[i]!)))
-      beyond.add("letters");
     const key = grbs?.[i] ?? 0;
     const answer = key === 0 ? letter : rebuses.get(key - 1);
     if (answer === undefined)
       return damaged("a puz rebus cell has no answer in the table");
+    const marks = gext?.[i] ?? 0;
+    const shown = String.fromCharCode(player[i]!);
+    const given = (marks & GIVEN) !== 0 && shown === letter;
+    if (!given && /[A-Za-z0-9]/.test(shown)) beyond.add("letters");
     squares.push({
       kind: "open",
-      answers: [toAnswer(answer)],
-      ...(((gext?.[i] ?? 0) & CIRCLED) !== 0 && { circle: true }),
+      answers: answer === EMPTY ? [] : [toAnswer(answer)],
+      ...((marks & CIRCLED) !== 0 && { circle: true }),
+      ...(given && { given }),
     });
   }
 
   // 11.
-  if (holdsNoAnswers(squares))
+  if (isUnanswered(squares) || holdsNoAnswers(squares))
     return refusal("SOLUTION_MISSING", "the puz file has no complete solution");
   const refused = room.refuses(squares);
   if (refused !== null) return refused;

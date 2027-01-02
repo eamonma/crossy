@@ -99,11 +99,10 @@ import {
 import { SolvingNow, SolvingNowPlaceholder } from "./ui/SolvingNow";
 import { useBearer } from "./ui/useResource";
 import { useNavPrefs } from "./ui/useNavPrefs";
-import { emptyPlayableCount, visibleCheckMarks } from "./ui/roomActions";
-import { useCheckVote } from "./ui/checkVote/useCheckVote";
+import { useRoomVote } from "./ui/checkVote/useRoomVote";
 import { CheckVoteSurface } from "./ui/checkVote/CheckVoteSurface";
 import { VoteBoardOverlay } from "./ui/checkVote/VoteBoardOverlay";
-import { isSoloElector } from "./ui/checkVote/voteView";
+import { roomPlaces } from "./ui/roomPlaces";
 import { GROUP_PAST, buildRoster, cluePresence } from "./ui/roster";
 import type { SolverEntry } from "./ui/roster";
 import { referencedCells, referencedKeys } from "./ui/clueRefs";
@@ -1204,70 +1203,12 @@ export function LiveGame({
     return pencilCells(store, puzzle.cols * puzzle.rows, store.status);
   }, [store, version, puzzle]);
 
-  // The standing room-check marks, overlay-suppressed (PROTOCOL.md §10, R6): a cell with a
-  // pending optimistic entry renders the overlay, not the mark. Suppression is display only;
-  // the store's set is untouched and heals back if the pending command dies.
-  const checkMarks = useMemo(() => {
-    void version;
-    return visibleCheckMarks(store.checkedWrongCells, store.overlay);
-  }, [store, version]);
-  // The marked puzzle is built AFTER voteView below, so a passed reveal can hold each standing red
-  // mark back until its own gold wash lands (the spoil fix); see markedPuzzle.
-
-  // The check row's gate, derived from SEQUENCED state only (R9), matching the server's own
-  // grid-full gate: a just-typed optimistic letter leaves the row disabled for a beat.
-  const emptyCount = useMemo(() => {
-    void version;
-    return emptyPlayableCount(
-      puzzle.cols * puzzle.rows,
-      puzzle.blocks,
-      (cell) => store.sequencedValue(cell),
-    );
-  }, [store, version, puzzle]);
-
-  // The confirmed check (R2): re-derive fullness from the store at the confirm tap — not from
-  // the render-time prop — so a teammate emptying a cell between render and confirm falls back
-  // quietly (the dialog closes, the row is already disabled again). If the server still
-  // rejects, the store's rejection path is a silent no-op by design.
-  const requestCheck = useCallback((): boolean => {
-    const empty = emptyPlayableCount(
-      puzzle.cols * puzzle.rows,
-      puzzle.blocks,
-      (cell) => store.sequencedValue(cell),
-    );
-    if (empty > 0) return false;
-    store.checkPuzzle();
-    return true;
-  }, [store, puzzle]);
-
-  // The check-vote surface (PROTOCOL.md §6, §10; D32). The store owns the vote; this view owns the
-  // ceremony (the Proscenium, the chips, the reveal). Solo detection keeps the confirm dialog and
-  // suppresses all vote chrome for the auto-pass; a real vote drives the whole surface.
-  const voteView = useCheckVote({
-    store,
-    selfUserId: store.selfUserId,
-  });
-  const solo = useMemo(() => {
-    void version;
-    return isSoloElector(store.participants, store.selfUserId);
-  }, [store, version]);
-  // A real (non-solo) vote is open: gate the propose control (a fresh proposal needs a fresh hold).
-  const voteOpen = voteView.active && voteView.phase === "open";
-
-  // The grid's marks. During a passed reveal (non-reduced) the hook hands back the wrong cells that
-  // have washed in so far; the rest of the standing red is held so the gold wash never plays over
-  // already-red cells (the spoil fix). Otherwise the standing marks paint as usual. Only the grid
-  // takes the marked puzzle: other consumers key memos off `puzzle`, whose identity must not churn.
-  const displayMarks = useMemo(() => {
-    const revealed = voteView.revealedWrongCells;
-    if (revealed === null) return checkMarks;
-    const gated = new Set<number>();
-    for (const cell of checkMarks) if (revealed.has(cell)) gated.add(cell);
-    return gated;
-  }, [checkMarks, voteView.revealedWrongCells]);
+  // The check vote (ui/checkVote/). Only the grid takes the marked puzzle: other consumers key memos off
+  // `puzzle`, whose identity must not churn.
+  const vote = useRoomVote({ store, puzzle });
   const markedPuzzle = useMemo(
-    () => ({ ...puzzle, wrong: displayMarks }),
-    [puzzle, displayMarks],
+    () => ({ ...puzzle, wrong: vote.marks }),
+    [puzzle, vote.marks],
   );
 
   const presence = useMemo(() => {
@@ -1586,7 +1527,8 @@ export function LiveGame({
     [referenced, puzzle],
   );
 
-  // The people door's Go to: anyone with a live cursor, while the game is on (SolvingNow's rule).
+  // The people door's Go to: anyone with a live cursor, while the game is on. It goes by the room as it is then.
+  const go = useLatest(goToTeammate);
   const goTo = useMemo(() => {
     const targets = new Set<string>();
     if (store.status === "ongoing") {
@@ -1598,11 +1540,10 @@ export function LiveGame({
       targets,
       run: (userId: string) => {
         const entry = roster.solvers.find((s) => s.userId === userId);
-        if (entry !== undefined) goToTeammate(entry);
+        if (entry !== undefined) go.current(entry);
       },
     };
-    // goToTeammate reads only setSelection and the grid ref, both stable.
-  }, [roster, store.status]);
+  }, [roster, store.status, go]);
 
   const elapsed = useRoomClockSeconds({
     firstFillAt: store.firstFillAt,
@@ -1896,15 +1837,19 @@ export function LiveGame({
         : owners,
     [endgame, owners],
   );
+  const places = roomPlaces({
+    vote: vote.standing,
+    listOpen: sheetOpen,
+    completed: boardCompleted,
+    endgame: showEndgame,
+    titlesPlaying,
+  });
   const around = useStepBack({
     frame: frameRef,
     members,
     selfId: ready.selfId,
     live: !awaitingFirstSync,
-    // Not over the titles, nor over anything the panel of a room with no endgame draws on the board.
-    clear: boardCompleted
-      ? showEndgame && !titlesPlaying
-      : !sheetOpen && !voteView.active,
+    clear: places.stepBack,
     over: frozen,
     painted: boardCompleted,
     opens:
@@ -2164,11 +2109,7 @@ export function LiveGame({
             status: store.status,
             spectator: isSpectator,
             sync: store.sync,
-            emptyCount,
-            checkCount: store.checkCount,
-            onCheckPuzzle: requestCheck,
-            solo,
-            voteOpen,
+            ...vote.control,
           }}
           pencil={pencilShown ? pencilToggle : null}
           keys={
@@ -2223,9 +2164,6 @@ export function LiveGame({
           />
         )}
 
-        {/* The vote surface sits where the chrome strip does, above the grid: on desktop the
-            Proscenium replaces the clue strip (hidden while active); on mobile a slim strip docks
-            above the active-clue bar, which stays. It returns the chrome on close. */}
         {showEndgame ? (
           // The endgame takes the finished room's body from the first completed frame, in the
           // solving room's own frame, so nothing the solve placed moves (endgame/EndgameRoom.tsx).
@@ -2344,14 +2282,12 @@ export function LiveGame({
               data-bare={bare ? "" : undefined}
             >
               <div data-place="band">
-                <CheckVoteSurface view={voteView} />
+                <CheckVoteSurface view={vote.view} />
                 <ActiveClueHeader
                   clue={activeClue}
                   note={puzzle.note}
                   completed={boardCompleted}
-                  // Hide the ClueStrip for the surface's WHOLE life, not just the open phase, so the bar swap
-                  // is one-for-one across open -> resolution -> withdrawal and the board never lurches.
-                  hideStripOnDesktop={voteView.active}
+                  hideStripOnDesktop={places.band === "vote"}
                   // A finished room's entry lands on Analysis, the post-game default; Clues is one tap away.
                   onOpen={() => openSheetTo(sheetEntryTab(store.status))}
                   onPrev={() => stepClue("backward")}
@@ -2506,11 +2442,8 @@ export function LiveGame({
                           onDone={rebus.press}
                         />
                       )}
-                      {/* The reveal wash across the wrong cells on a passed vote. Decorative and
-                      pointer-transparent; the vote's state lives in the Proscenium text and the
-                      polite live region (PROTOCOL.md §6; D32; the UX spec). */}
                       <VoteBoardOverlay
-                        view={voteView}
+                        view={vote.view}
                         cols={puzzle.cols}
                         rows={puzzle.rows}
                       />

@@ -20,6 +20,9 @@ enum class LayerTier(val id: String) {
 enum class BoardLayer(val id: String, val tier: LayerTier) {
     BLACK_SQUARE("blackSquare", LayerTier.NEVER),
     PLAIN_SQUARE("plainSquare", LayerTier.NEVER),
+
+    /** What the maker had on the board, with the rims that keep what is written on it readable (pictures/). */
+    PICTURE("picture", LayerTier.NEVER),
     LINES("lines", LayerTier.NEVER),
     FRAME("frame", LayerTier.NEVER),
     LETTER("letter", LayerTier.NEVER),

@@ -93,6 +93,13 @@ export function apply(
       const meta = withMeta(document.meta, command.meta);
       return same(meta, document.meta) ? document : { ...document, meta };
     }
+    case "ownNames": {
+      const { bylineFrom, copyrightFrom } = document.meta;
+      if (bylineFrom === undefined && copyrightFrom === undefined)
+        return document;
+      const meta = omit(document.meta, "bylineFrom", "copyrightFrom");
+      return { ...document, meta };
+    }
     case "setLook":
       return withLook(document, command.look);
     case "setNotes": {
@@ -123,7 +130,10 @@ function withAutofill(
     : { ...document, autofill };
 }
 
-function withMeta(before: Meta, change: Partial<Meta>): Meta {
+function withMeta(
+  before: Meta,
+  change: Extract<Command, { type: "setMeta" }>["meta"],
+): Meta {
   const meta = { ...before };
   for (const key of ["title", "byline"] as const) {
     const line = change[key];
@@ -136,6 +146,8 @@ function withMeta(before: Meta, change: Partial<Meta>): Meta {
     if (kept === "") delete meta[key];
     else meta[key] = kept;
   }
+  if (meta.byline !== before.byline) delete meta.bylineFrom;
+  if (meta.copyright !== before.copyright) delete meta.copyrightFrom;
   return meta;
 }
 

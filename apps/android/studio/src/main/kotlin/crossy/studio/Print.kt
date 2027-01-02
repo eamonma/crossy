@@ -30,6 +30,8 @@ internal fun compiled(document: StudioDocument): JsonObject? {
         put("circles", places { it.isCircled })
         if (isShaded) put("shadedCircles", places { it.isShaded })
         put("clues", JsonObject(mapOf("across" to clues(Dir.ACROSS), "down" to clues(Dir.DOWN))))
+        noteOf(document.blurb).ifEmpty { null }?.let { put("note", JsonPrimitive(it)) }
+        oneLine(document.copyright).ifEmpty { null }?.let { put("copyright", JsonPrimitive(it)) }
         put("solution", JsonArray(squares.map { it.fill?.let(::JsonPrimitive) ?: JsonNull }))
     }
     val features = buildJsonObject {
@@ -44,6 +46,16 @@ internal fun compiled(document: StudioDocument): JsonObject? {
 
 private fun numbers(list: List<Int>) = JsonArray(list.map(::JsonPrimitive))
 private fun line(text: String): JsonElement = trimmed(text).ifEmpty { null }?.let(::JsonPrimitive) ?: JsonNull
+
+/** Any run of spaces is one, and none is at either end. */
+private fun oneLine(text: String): String = textOf(tidy(listOf(CluePart.Text(text, emptyList()))))
+
+/** The note as PROTOCOL.md section 12 has one: its own lines, with one empty line between them at most. */
+private fun noteOf(text: String): String =
+    text.split(LINE_END).joinToString("\n", transform = ::oneLine).replace(EMPTY_LINES, "\n\n").trim('\n')
+
+private val LINE_END = Regex("\r\n?|\n")
+private val EMPTY_LINES = Regex("\n{3,}")
 
 // MARK: A clue's text and runs, by the run laws of PROTOCOL.md section 12
 

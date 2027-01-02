@@ -65,6 +65,9 @@ const SettingsDialog = laterDialog(() =>
 const ShortcutsDialog = laterDialog(() =>
   import("./ShortcutsDialog").then((file) => file.ShortcutsDialog),
 );
+const ExportDialog = laterDialog(() =>
+  import("../files/ExportDialog").then((file) => file.ExportDialog),
+);
 const LayoutsDialog = laterDialog(() =>
   import("./LayoutsDialog").then((file) => file.LayoutsDialog),
 );
@@ -155,7 +158,7 @@ export function Editor({
   const main = useRef<HTMLDivElement>(null);
   const typing = useTyping(main, phone);
   const [dialog, setDialog] = useState<
-    "layouts" | "settings" | "autofill" | "shortcuts" | null
+    "layouts" | "settings" | "autofill" | "shortcuts" | "export" | null
   >(null);
   /** The menu on the grid. */
   const [asked, setAsked] = useState<MenuRequest | null>(null);
@@ -268,6 +271,8 @@ export function Editor({
         layouts.reset();
         says.news({ text: Copy.studio.said.reset, undo: true });
       },
+      openExport: () => setDialog("export"),
+      openSettings: () => setDialog("settings"),
       ...(hasLook && { openLook }),
     }),
     [layouts, studio, says, hasLook, openLook],
@@ -322,6 +327,7 @@ export function Editor({
         },
         allPuzzles: () => latestBack.current(),
         settings: () => setDialog("settings"),
+        exporting: () => setDialog("export"),
         autofillOptions: () => setDialog("autofill"),
         shortcuts: () => setDialog("shortcuts"),
       }),
@@ -620,6 +626,11 @@ export function Editor({
         open={dialog === "settings"}
         onOpenChange={(open) => !open && close()}
         studio={studio}
+      />
+      <ExportDialog
+        open={dialog === "export"}
+        onOpenChange={(open) => !open && close()}
+        puzzle={studio.read}
       />
       <AutofillOptions
         {...{ studio, services }}

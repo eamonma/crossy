@@ -289,10 +289,15 @@ const ABOUT_CLUES: ReadonlySet<string> = new Set([
   "ANSWER_FORM_GUESSED",
   "REFERENCE_CHANGED",
 ] satisfies (Problem | Warning)["code"][]);
+/** About the puzzle's own lines, which stand over the list of what there is to do. */
+const ABOUT_LINES: ReadonlySet<string> = new Set([
+  "TITLE_MISSING",
+  "NAME_FROM_FILE",
+] satisfies Problem["code"][]);
 /** The step where it is put right. */
 const aboutOf = (code: (Problem | Warning)["code"]): StepId =>
   // A look is put right in a step that an app does not have, so a press stays where it is.
-  code === "TITLE_MISSING" || code.startsWith("LOOK_")
+  ABOUT_LINES.has(code) || code.startsWith("LOOK_")
     ? "review"
     : code === "THEME_ENTRY_NOT_IN_GRID"
       ? "theme"

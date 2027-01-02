@@ -152,7 +152,12 @@ internal fun DrawScope.squareValueMeasure(measurer: TextMeasurer, color: Color, 
 
 /** The ladder on a platform canvas (the kiln's pictures): [paint] centres its text, and its size and
  *  tracking are set here per line, its colour and alpha left as the caller set them. */
-internal fun drawFace(canvas: android.graphics.Canvas, value: String, left: Float, top: Float, cell: Float, paint: android.graphics.Paint) {
+internal fun drawFace(canvas: android.graphics.Canvas, value: String, left: Float, top: Float, cell: Float, paint: android.graphics.Paint) =
+    setFace(value, cell, paint) { line, x, baseline -> canvas.drawText(line, left + x, top + baseline, paint) }
+
+/** Where each line of the ladder stands in a square [cell] wide, from the square's corner: its middle and its baseline.
+ *  [paint] has the line's size and tracking by then. */
+internal inline fun setFace(value: String, cell: Float, paint: android.graphics.Paint, set: (line: String, x: Float, baseline: Float) -> Unit) {
     val face = RebusFace.of(value, centre = RebusFace.BOARD_CENTRE)
     if (face.lines.isEmpty()) return
     val unit = cell / RebusFace.CELL
@@ -168,6 +173,6 @@ internal fun drawFace(canvas: android.graphics.Canvas, value: String, left: Floa
     for ((i, line) in face.lines.withIndex()) {
         val capMiddle = face.baselines[i] - face.size * RebusFace.CAP_HEIGHT / 2f
         val baseline = capMiddle + face.size * shrink * RebusFace.CAP_HEIGHT / 2f
-        canvas.drawText(line, left + face.x * unit, top + baseline * unit, paint)
+        set(line, face.x * unit, baseline * unit)
     }
 }

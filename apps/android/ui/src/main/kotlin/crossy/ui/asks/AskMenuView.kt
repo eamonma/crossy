@@ -83,7 +83,7 @@ internal fun AskMenuOnBoard(
     val cell = menu?.cell ?: return
     BoxWithConstraints(modifier) {
         val (w, h) = maxWidth.value to maxHeight.value
-        val cam = (camera ?: GridCamera.initial(w, h, geometry.rows, geometry.cols)).clamped(w, h, geometry.rows, geometry.cols)
+        val cam = camera ?: GridCamera.initial(w, h, geometry.rows, geometry.cols)
         val at = askMenuAnchor(cell, menu.clue.isAcross, cam, geometry.cols, w, h)
         Box(Modifier.offset(at.left.dp, at.top.dp).size(at.width.dp, at.height.dp)) {
             AskMenuView(menu, ground, avatars, reduceMotion, onChoose, onDismiss)

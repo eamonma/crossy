@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Copy } from "@crossy/copy/web";
 import { createMockIdentity } from "./identity";
 import { LiveApp } from "./LiveApp";
+import { identityColor } from "./ui/identityRoster";
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -209,64 +210,72 @@ describe("a guest watching", () => {
   });
 });
 
-describe("a rebus entry from the room's keyboard", () => {
-  const WELCOME = {
-    type: "welcome",
-    protocolVersion: 1,
-    self: { userId: "u1", role: "solver" },
-    board: {
-      seq: 0,
-      status: "ongoing",
-      firstFillAt: null,
-      completedAt: null,
-      abandonedAt: null,
-      cells: [
-        { v: null, by: null },
-        { v: null, by: null },
-      ],
-      checkedWrongCells: [],
-      checkCount: 0,
-      participants: [
-        {
-          userId: "u1",
-          displayName: "Ada",
-          color: "#3e63dd",
-          role: "solver",
-          avatarUrl: null,
-          connected: true,
-        },
-      ],
-      cursors: [],
-      recentCommandIds: [],
-      stats: null,
-    },
-  };
-  /** Real key events, from the board up through everything in the room that listens. */
-  const type = async (...keys: string[]) => {
-    const board = host.querySelector("svg.board")!;
-    for (const key of keys)
-      await act(async () => {
-        board.dispatchEvent(
-          new KeyboardEvent("keydown", {
-            key,
-            bubbles: true,
-            cancelable: true,
-          }),
-        );
-      });
-  };
-  const placed = () =>
-    Socket.all[0]!.sent.filter((frame) => frame.type === "placeLetter").map(
-      ({ cell, value }) => ({ cell, value }),
-    );
+const WELCOME = {
+  type: "welcome",
+  protocolVersion: 1,
+  self: { userId: "u1", role: "solver" },
+  board: {
+    seq: 0,
+    status: "ongoing",
+    firstFillAt: null,
+    completedAt: null,
+    abandonedAt: null,
+    cells: [
+      { v: null, by: null },
+      { v: null, by: null },
+    ],
+    checkedWrongCells: [],
+    checkCount: 0,
+    participants: [
+      {
+        userId: "u1",
+        displayName: "Ada",
+        color: "#3e63dd",
+        role: "solver",
+        avatarUrl: null,
+        connected: true,
+      },
+    ],
+    cursors: [],
+    recentCommandIds: [],
+    stats: null,
+  },
+};
 
-  it("REBUS R12: Escape opens an entry, then writes it and steps on", async () => {
-    await open("solver", false, seated());
+/** Her room, solved in by her, once its socket has said what is on the board and who is here. */
+async function openWelcomed(board: object = {}) {
+  await open("solver", false, seated());
+  await act(async () => {
+    Socket.all[0]!.readyState = Socket.OPEN;
+    Socket.all[0]!.onopen?.();
+  });
+  await act(async () =>
+    Socket.all[0]!.say({ ...WELCOME, board: { ...WELCOME.board, ...board } }),
+  );
+}
+
+/** Real key events, from the board up through everything in the room that listens. */
+const type = async (...keys: string[]) => {
+  const board = host.querySelector("svg.board")!;
+  for (const key of keys)
     await act(async () => {
-      Socket.all[0]!.readyState = Socket.OPEN;
-      Socket.all[0]!.onopen?.();
-      Socket.all[0]!.say(WELCOME);
+      board.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
     });
+};
+const placed = () =>
+  Socket.all[0]!.sent.filter((frame) => frame.type === "placeLetter").map(
+    ({ cell, value }) => ({ cell, value }),
+  );
+
+describe("a rebus entry from the room's keyboard", () => {
+  it("REBUS R12: Escape opens an entry, then writes it and steps on", async () => {
+    await openWelcomed();
     await type("Escape", "h", "i");
     expect(placed()).toEqual([]);
     await type("Escape");
@@ -276,6 +285,60 @@ describe("a rebus entry from the room's keyboard", () => {
       { cell: 0, value: "HI" },
       { cell: 1, value: "A" },
     ]);
+  });
+});
+
+const BO = {
+  ...WELCOME.board.participants[0]!,
+  userId: "u2",
+  displayName: "Bo",
+  color: "#d6409f",
+};
+/** The room with Bo in it, on the second square. */
+const WITH_BO = {
+  participants: [...WELCOME.board.participants, BO],
+  cursors: [{ userId: BO.userId, cell: 1, direction: "across" }],
+};
+
+describe("going to a friend", () => {
+  it("REBUS R13: writes an entry that is open first", async () => {
+    await openWelcomed(WITH_BO);
+    await type("Escape", "h", "i");
+    await act(async () =>
+      host.querySelector<HTMLElement>('[data-part="presence"]')!.click(),
+    );
+    const goTo = [...document.querySelectorAll("button")].find((button) =>
+      button.textContent!.includes(Copy.room.roster.goTo),
+    );
+    await act(async () => goTo!.click());
+    expect(placed()).toEqual([{ cell: 0, value: "HI" }]);
+  });
+});
+
+describe("a friend changes your letter (PROTOCOL.md section 8, D02)", () => {
+  const flashes = () => [...host.querySelectorAll(".conflict-flash")];
+  const write = (seq: number, by: string, value: string) =>
+    act(async () =>
+      Socket.all[0]!.say({
+        type: "cellSet",
+        seq,
+        cell: 0,
+        value,
+        by,
+        commandId: `c${seq}`,
+        at: "2026-01-01T00:00:00Z",
+      }),
+    );
+
+  it("the square flashes in the friend's colour, and only for the friend", async () => {
+    await openWelcomed(WITH_BO);
+    await write(1, "u1", "A");
+    expect(flashes()).toEqual([]);
+    await write(2, BO.userId, "B");
+    expect(flashes()).toHaveLength(1);
+    expect(flashes()[0]!.getAttribute("fill")).toBe(
+      identityColor(BO.color, false),
+    );
   });
 });
 
