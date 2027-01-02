@@ -713,6 +713,11 @@ export const check = {
      */
     proposal: (args: { name: string }): string => args.name + " wants to check the puzzle",
     /**
+     * {name} wants to check
+     * Note: check.vote.proposal where there is no room for all of its words, beside the faces and the two answers. name is the asker's name. Where there is no room for this either, the name stands alone.
+     */
+    proposalShort: (args: { name: string }): string => args.name + " wants to check",
+    /**
      * A teammate wants to check the puzzle
      * Note: The question on the vote when the asker left the room or has no name.
      */

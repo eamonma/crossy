@@ -3,6 +3,8 @@
 import type { VoteStanding } from "./checkVote/useRoomVote";
 
 export interface RoomNow {
+  /** The connection has been gone for long enough to say so. */
+  readonly lost: boolean;
   readonly vote: VoteStanding;
   /** Somebody calls the room, or asked the reader about a clue, and the line about it is whole. */
   readonly called: boolean;
@@ -19,8 +21,9 @@ export interface RoomNow {
 
 export interface RoomPlaces {
   /** What lies over the reactions, or nothing. None of it ever has the clue's place (design/solve/ASKING.md A27).
-   * A call is gone soonest and goes first. A vote has its time, until its last word is gone, and an ask waits. */
-  readonly overReactions: "call" | "vote" | "ask" | null;
+   * Without a connection nothing that is pressed there arrives, so that is said before anything. A call is gone
+   * soonest and goes next. A vote has its time, until its last word is gone, and an ask waits. */
+  readonly overReactions: "connection" | "call" | "vote" | "ask" | null;
   /** Whether everyone may come up round the board (around/). Not over a vote or the list, nor over the titles of
    * a finished room or anything the panel draws on its board. */
   readonly stepBack: boolean;
@@ -29,13 +32,15 @@ export interface RoomPlaces {
 export function roomPlaces(now: RoomNow): RoomPlaces {
   const voteStands = now.vote !== "none";
   return {
-    overReactions: now.called
-      ? "call"
-      : voteStands && now.desk
-        ? "vote"
-        : now.asked
-          ? "ask"
-          : null,
+    overReactions: now.lost
+      ? "connection"
+      : now.called
+        ? "call"
+        : voteStands && now.desk
+          ? "vote"
+          : now.asked
+            ? "ask"
+            : null,
     stepBack: now.completed
       ? now.endgame && !now.titlesPlaying
       : !now.listOpen && !voteStands,

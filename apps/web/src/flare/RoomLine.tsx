@@ -7,6 +7,7 @@ import { useEffect, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { ArrowLeftIcon, Cross2Icon } from "@radix-ui/react-icons";
 import { cn } from "@/lib/utils";
+import { TrayCard } from "../ui/TrayCard";
 
 export interface LineAct {
   readonly label: string;
@@ -52,15 +53,12 @@ export function RoomLine({
   );
   const mark = (part: string) => ({ [`data-${about}-${part}`]: "" });
   return (
-    <div
+    <TrayCard
       ref={ref}
       {...mark("line")}
       data-phase={phase}
       data-reduced={reduced ? "true" : undefined}
-      className={cn(
-        "flare-line pointer-events-auto flex h-10.5 w-full max-w-xl items-center gap-1 rounded-3 border border-border bg-panel px-1 text-ui shadow-sm",
-        className,
-      )}
+      className={cn("flare-line max-w-xl gap-1 px-1", className)}
       style={{ "--who": who } as CSSProperties}
     >
       {go !== null ? (
@@ -83,12 +81,12 @@ export function RoomLine({
         <button
           type="button"
           {...mark("back")}
-          className="flex h-8 shrink-0 items-center gap-1 rounded-2 px-2 text-caption font-semibold text-text hover:bg-fill-quiet focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="flex h-8 min-w-0 items-center gap-1 rounded-2 px-2 text-caption font-semibold text-text hover:bg-fill-quiet focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           onMouseDown={(e) => e.preventDefault()}
           onClick={back.run}
         >
-          <ArrowLeftIcon className="size-3.5" aria-hidden />
-          <span>{back.label}</span>
+          <ArrowLeftIcon className="size-3.5 shrink-0" aria-hidden />
+          <span className="truncate">{back.label}</span>
         </button>
       )}
       <button
@@ -101,6 +99,6 @@ export function RoomLine({
       >
         <Cross2Icon className="size-3.5" aria-hidden />
       </button>
-    </div>
+    </TrayCard>
   );
 }

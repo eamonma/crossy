@@ -151,7 +151,7 @@ import {
 } from "./ui/terminalRoom";
 import { roomName } from "./domain/roomName";
 import { roomTitle } from "./ui/roomLines";
-import { ConnectionPill } from "./ui/ConnectionPill";
+import { LostOnTray, LostPill, useConnectionLost } from "./ui/LostConnection";
 import { RoomTray } from "./ui/RoomTray";
 
 import { AbandonedNotice } from "./ui/AbandonedNotice";
@@ -1828,7 +1828,9 @@ export function LiveGame({
     [endgame, owners],
   );
   const desk = useDesk();
+  const lost = useConnectionLost(store.sync);
   const places = roomPlaces({
+    lost,
     vote: vote.standing,
     called: flare.line !== null,
     asked: asks.line !== null,
@@ -2477,18 +2479,19 @@ export function LiveGame({
                   line={
                     places.overReactions &&
                     {
+                      connection: <LostOnTray sync={store.sync} />,
                       call: flare.line,
                       vote: <Proscenium view={vote.view} />,
                       ask: asks.line,
                     }[places.overReactions]
                   }
                   covered={
+                    places.overReactions === "connection" ||
                     places.overReactions === "vote" ||
                     flare.covered ||
                     asks.covered
                   }
                   small={asks.small}
-                  sync={store.sync}
                 >
                   <ReactionTray
                     options={reactionSet.options}
@@ -2563,12 +2566,7 @@ export function LiveGame({
         <RemoveDialog remove={remove} />
         {inviteCrew.dialog}
 
-        {showEndgame && (
-          <ConnectionPill
-            sync={store.sync}
-            className="top-12 z-[var(--z-toast)]"
-          />
-        )}
+        {showEndgame && lost && <LostPill sync={store.sync} />}
       </div>
 
       <RoomPrint puzzle={puzzle} words={printed} />

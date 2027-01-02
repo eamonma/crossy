@@ -35,6 +35,9 @@ export interface RoomStore {
     hand?: string,
   ): void;
   clearCell(cell: number): void;
+  /** A frame as the server would send it, to this page alone. */
+  receive(frame: object): void;
+  connectionLost(): void;
   react(emoji: string, cell: number): void;
   /** Tells what was last said of the room at once, then all that follows. */
   subscribeRoomFeed(listener: (frame: RoomFrame) => void): () => void;

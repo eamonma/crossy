@@ -83,12 +83,11 @@ function view(o: Partial<CheckVoteView> = {}): CheckVoteView {
   };
 }
 
-/** The proposal line's spans, in order, as [class, text] for each leaf span. */
+/** The fullest way the proposal is said, as [class, text] for each of its spans. */
 function proposalSpans(html: string): [string, string][] {
-  const desktop = html.split('class="vote-surface-enter')[1] ?? "";
   const line =
-    /<span class="flex min-w-0 shrink items-baseline[^"]*">(.*?)<\/span><\/span>/.exec(
-      desktop,
+    /<span class="flex items-baseline whitespace-pre[^"]*">(.*?)<\/span><\/span>/.exec(
+      html,
     );
   return [
     ...(line?.[1] ?? "")
@@ -119,34 +118,37 @@ describe("the Proscenium offers the ballot to a not-yet-voted elector (the UX sp
     }
   });
 
-  it("truncates only the NAME span, never the verb phrase (Wave 15.7)", () => {
-    const html = renderToStaticMarkup(
-      <Surfaces
-        view={view({
-          proposal: { self: false, name: "A very long teammate name here" },
-        })}
-      />,
-    );
-    // The name rides its own truncate span; the rest of the message is a separate, un-truncated
-    // span so a long name can never swallow it.
-    const spans = proposalSpans(html);
-    const name = spans.find(([, t]) => t === "A very long teammate name here");
-    expect(name?.[0]).toContain("max-w-[14ch] truncate");
-    const rest = spans.filter(([, t]) => t !== name?.[1]);
-    expect(rest.length).toBeGreaterThan(0);
-    for (const [cls] of rest) {
-      expect(cls).toContain("whitespace-nowrap");
-      expect(cls).not.toContain("truncate");
-    }
-  });
+  /** Each way the row is said, the fullest first: its words, and how its name is held. */
+  const ways = (html: string) =>
+    [
+      ...html.matchAll(
+        /<span class="flex items-baseline whitespace-pre[^"]*">(.*?)<\/span><\/span>/g,
+      ),
+    ].map(([, line]) => ({
+      words: line!.replace(/<[^>]*>/g, ""),
+      spans: [...`${line}</span>`.matchAll(/<span class="([^"]*)">/g)].map(
+        ([, cls]) => cls!,
+      ),
+    }));
 
-  it("the mobile strip hides the words around the name below sm, never the name (U1, U8)", () => {
-    const html = renderToStaticMarkup(<Surfaces view={view()} />);
-    const strip = html.split('class="vote-surface-enter md:hidden')[1] ?? "";
-    expect(strip).toContain(
-      '<span class="min-w-0 max-w-[14ch] truncate">Ana</span>',
+  it("gets shorter by whole words, and only the last way may cut the name (U1, U8, Wave 15.7)", () => {
+    const name = "Wilhelmina Featherstonehaugh-Cholmondeley";
+    const all = ways(
+      renderToStaticMarkup(
+        <Proscenium view={view({ proposal: { self: false, name } })} />,
+      ),
     );
-    expect(strip).toMatch(/class="[^"]*hidden sm:inline[^"]*">[^<]+<\/span>/);
+    expect(all.map(({ words }) => words)).toEqual([
+      Copy.check.vote.proposal({ name }),
+      Copy.check.vote.proposalShort({ name }),
+      name,
+      name,
+      name,
+      name,
+    ]);
+    const cuts = all.map(({ spans }) => spans.map((c) => /truncate/.test(c)));
+    expect(cuts.slice(0, -1).flat()).not.toContain(true);
+    expect(cuts.at(-1)).toEqual([true]);
   });
 
   it("follows the message when a translation moves the name last", () => {
@@ -154,8 +156,7 @@ describe("the Proscenium offers the ballot to a not-yet-voted elector (the UX sp
     const spans = proposalSpans(
       renderToStaticMarkup(<Surfaces view={view()} />),
     );
-    expect(spans.map(([, t]) => t)).toEqual(["Asked by", "Ana"]);
-    expect(spans[1]?.[0]).toContain("truncate");
+    expect(spans.map(([, t]) => t)).toEqual(["Asked by ", "Ana"]);
   });
 
   it("follows the message when a translation moves the name first", () => {
@@ -174,12 +175,13 @@ describe("the Proscenium offers the ballot to a not-yet-voted elector (the UX sp
     expect(proposalSpans(html).map(([, t]) => t)).toContain(name);
   });
 
-  it("an unknown asker reads check.vote.proposalUnknown as one line", () => {
+  it("an unknown asker is check.vote.proposalUnknown, and someone where that is too long", () => {
     const html = renderToStaticMarkup(
       <Surfaces view={view({ proposal: { self: false, name: null } })} />,
     );
-    expect(html).toContain(
-      `truncate font-medium text-text text-ui">${Copy.check.vote.proposalUnknown}</span>`,
+    expect(html).toContain(Copy.check.vote.proposalUnknown);
+    expect(ways(html)[0]!.words).toBe(
+      Copy.check.vote.proposalShort({ name: Copy.common.someone }),
     );
   });
 

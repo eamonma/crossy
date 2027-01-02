@@ -10,8 +10,10 @@
 // signal, and expiry reads as the calm "The vote lapsed" line.
 import { Copy } from "@crossy/copy/web";
 import { proposalLine } from "./voteView";
-import type { ProposalSubject } from "./voteView";
-import { richParts } from "../richText";
+import type { ReactNode } from "react";
+import { FirstThatFits } from "../FirstThatFits";
+import { NamedLine } from "../NamedLine";
+import { TrayCard } from "../TrayCard";
 import type { CheckVoteView } from "./useCheckVote";
 import { VoteChips } from "./VoteChips";
 import { identityColor } from "../identityRoster";
@@ -19,57 +21,8 @@ import { useTheme } from "../useTheme";
 import { PersonAvatar } from "../PersonAvatar";
 import { Button } from "@/components/ui/button";
 
-// The strip caps the chip row so the verbs are never pushed off a 390px screen (U8 mobile; the verb
-// must never be unreachable). Over the reactions of a desk there is room to show every face.
-const STRIP_CHIP_CAP = 3;
-
-/** The proposal line. One message, check.vote.proposal, split at the name (richText.ts): the NAME
- * rides its own truncate span; the words around it are separate, un-truncated spans, so a long name
- * can never swallow the verb (Wave 15.7), wherever a translation puts it. The proposer sees
- * check.vote.waiting with no self-echo (owner ruling), and an unknown asker the whole
- * check.vote.proposalUnknown sentence, each one truncating line. Where it is narrow the words around the name
- * go, keeping the name and the chips and verbs on one line: `dense`, the phone's strip, below `sm`, and else
- * in a place under 32rem. */
-function ProposalLine({
-  proposal,
-  dense,
-}: {
-  proposal: ProposalSubject;
-  dense: boolean;
-}) {
-  const nameSize = dense ? "text-caption" : "text-ui";
-  if (proposal.self || proposal.name === null) {
-    return (
-      <span
-        className={`min-w-0 shrink truncate font-medium text-text ${nameSize}`}
-      >
-        {proposalLine(proposal)}
-      </span>
-    );
-  }
-  const name = proposal.name;
-  return (
-    <span
-      className={`flex min-w-0 shrink items-baseline gap-1 font-medium text-text ${nameSize}`}
-    >
-      {richParts(Copy.check.vote.proposal, ["name"]).map((part, i) =>
-        "arg" in part ? (
-          <span key="name" className="min-w-0 max-w-[14ch] truncate">
-            {name}
-          </span>
-        ) : (
-          // The flex gap spaces the pieces, so the text's own edge spaces go.
-          <span
-            key={i}
-            className={`shrink-0 whitespace-nowrap text-text-muted hidden ${dense ? "sm:inline" : "@lg:inline"}`}
-          >
-            {part.text.trim()}
-          </span>
-        ),
-      )}
-    </span>
-  );
-}
+/** Where the faces are more than their place holds, one and how many more. */
+const FOLDED = 2;
 
 function ProposerAvatar({ view }: { view: CheckVoteView }) {
   const isDark = useTheme().theme === "dark";
@@ -78,7 +31,7 @@ function ProposerAvatar({ view }: { view: CheckVoteView }) {
   const color = identityColor(proposer.color, isDark);
   return (
     <PersonAvatar
-      className="hidden shrink-0 ring-2 ring-panel @lg:inline-flex"
+      className="shrink-0 ring-2 ring-panel"
       initial={proposer.initial}
       avatarUrl={proposer.avatarUrl}
       color={color}
@@ -94,7 +47,7 @@ function ProposerAvatar({ view }: { view: CheckVoteView }) {
 function Verbs({ view, size }: { view: CheckVoteView; size: "sm" | "xs" }) {
   return (
     <div
-      className={`flex shrink-0 items-center gap-2 transition-opacity duration-200 motion-reduce:transition-none ${
+      className={`flex flex-wrap items-center justify-end gap-2 transition-opacity duration-200 motion-reduce:transition-none ${
         view.verbsDisabled ? "opacity-60" : ""
       }`}
     >
@@ -134,30 +87,82 @@ function Resolution({ view }: { view: CheckVoteView }) {
   );
 }
 
+/** Who asks for the check, who has answered, and the two answers, which are always whole. The words get shorter
+ * before anything touches or is cut (ui/FirstThatFits.tsx): first the sentence, then the faces fold, and then they
+ * go, and only a name too long for what is left is cut. The proposer sees check.vote.waiting with no self-echo
+ * (owner ruling). */
+function Ballot({ view, size }: { view: CheckVoteView; size: "sm" | "xs" }) {
+  const { proposal } = view;
+  const look = `font-medium text-text ${size === "xs" ? "text-caption" : "text-ui"}`;
+  const whole = (
+    <span className={`shrink-0 whitespace-nowrap ${look}`}>
+      {proposalLine(proposal)}
+    </span>
+  );
+  const name = proposal.self ? null : (proposal.name ?? Copy.common.someone);
+  const named = (format: (args: { name: string }) => string, cut = false) =>
+    name === null ? (
+      whole
+    ) : (
+      <NamedLine
+        format={format}
+        name={name}
+        cut={cut}
+        className={look}
+        quiet="text-text-muted"
+      />
+    );
+  const alone = (args: { name: string }): string => args.name;
+  const faces = <VoteChips chips={view.chips} />;
+  const folded = <VoteChips chips={view.chips} max={FOLDED} />;
+  const said = (
+    words: ReactNode,
+    beside?: ReactNode,
+    { withFace = false, cut = false } = {},
+  ) => (
+    <div className="flex items-center gap-4 px-0.5 py-1">
+      <div
+        className={`flex items-center gap-2 ${cut ? "min-w-0" : "shrink-0"}`}
+      >
+        {withFace && <ProposerAvatar view={view} />}
+        {words}
+      </div>
+      {beside !== undefined && <div className="ml-auto shrink-0">{beside}</div>}
+    </div>
+  );
+  return (
+    <>
+      {/* At the largest text a phone's answers have a line of their own. */}
+      <FirstThatFits className="min-w-9">
+        {said(
+          proposal.self || proposal.name === null
+            ? whole
+            : named(Copy.check.vote.proposal),
+          faces,
+          { withFace: true },
+        )}
+        {said(named(Copy.check.vote.proposalShort), faces, { withFace: true })}
+        {said(named(alone), faces)}
+        {said(named(alone), folded)}
+        {said(named(alone))}
+        {said(named(alone, true), undefined, { cut: true })}
+      </FirstThatFits>
+      {view.showVerbs && <Verbs view={view} size={size} />}
+    </>
+  );
+}
+
 /** The Proscenium: over the reactions of the solve page's frame (solveLayout/SolveFrame.tsx), as wide as their
  * row. */
 export function Proscenium({ view }: { view: CheckVoteView }) {
   return (
-    <div className="@container w-full max-w-3xl">
-      <div className="vote-surface-enter pointer-events-auto flex h-10.5 items-center gap-3 rounded-3 border border-border bg-panel px-3 shadow-sm">
-        {view.phase === "open" ? (
-          <>
-            <ProposerAvatar view={view} />
-            <ProposalLine proposal={view.proposal} dense={false} />
-            <div className="hidden min-w-0 flex-1 items-center justify-center @lg:flex">
-              <VoteChips chips={view.chips} />
-            </div>
-            {/* Beside the board of a low window there is a phone's width, and a phone's faces. */}
-            <div className="ml-auto shrink-0 @lg:hidden">
-              <VoteChips chips={view.chips} max={STRIP_CHIP_CAP} />
-            </div>
-            {view.showVerbs && <Verbs view={view} size="sm" />}
-          </>
-        ) : (
-          <Resolution view={view} />
-        )}
-      </div>
-    </div>
+    <TrayCard className="vote-surface-enter max-w-3xl gap-4 px-3">
+      {view.phase === "open" ? (
+        <Ballot view={view} size="sm" />
+      ) : (
+        <Resolution view={view} />
+      )}
+    </TrayCard>
   );
 }
 
@@ -165,19 +170,12 @@ export function Proscenium({ view }: { view: CheckVoteView }) {
 const STRIP_MIN_H = "min-h-[calc(1.75rem+0.75rem+1px)]";
 
 function VoteStrip({ view }: { view: CheckVoteView }) {
-  const open = view.phase === "open";
   return (
     <div
-      className={`vote-surface-enter md:hidden flex items-center gap-2 px-3 py-1.5 border-b border-dashed border-border-dashed bg-panel ${STRIP_MIN_H}`}
+      className={`vote-surface-enter md:hidden flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1 border-b border-dashed border-border-dashed bg-panel ${STRIP_MIN_H}`}
     >
-      {open ? (
-        <>
-          <ProposalLine proposal={view.proposal} dense />
-          <div className="ml-auto shrink-0">
-            <VoteChips chips={view.chips} max={STRIP_CHIP_CAP} />
-          </div>
-          {view.showVerbs && <Verbs view={view} size="xs" />}
-        </>
+      {view.phase === "open" ? (
+        <Ballot view={view} size="xs" />
       ) : (
         <Resolution view={view} />
       )}

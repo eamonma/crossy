@@ -5,6 +5,7 @@ import type { RoomNow } from "./roomPlaces";
 
 const places = (over: Partial<RoomNow> = {}) =>
   roomPlaces({
+    lost: false,
     vote: "none",
     called: false,
     asked: false,
@@ -24,8 +25,9 @@ describe("what lies over the reactions (design/solve/ASKING.md A27)", () => {
     expect(places({ vote: "open", desk: false }).overReactions).toBeNull();
   });
 
-  it("is a call before a vote, and a vote before an ask", () => {
+  it("is a lost connection before a call, a call before a vote, and a vote before an ask", () => {
     const all = { called: true, asked: true, vote: "open" } as const;
+    expect(places({ ...all, lost: true }).overReactions).toBe("connection");
     expect(places(all).overReactions).toBe("call");
     expect(places({ ...all, called: false }).overReactions).toBe("vote");
     expect(places({ asked: true }).overReactions).toBe("ask");
