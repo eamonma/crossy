@@ -499,7 +499,7 @@ public struct SolveScreen: View {
             guard fired != nil else { return }
             SolveHaptics.shared.play(.completion)
             finishSound.begin(
-                puzzle, heardLive: store.finalCell != nil,
+                puzzle, heardLive: completion.lastLetter != nil,
                 finishedAt: store.completedAt.flatMap(AmbientClock.parse))
             // With no analysis fetch wired (labs, previews), keep the old instant
             // bloom: last-writer colors. With a fetch, the bloom waits for the bundle
@@ -516,10 +516,9 @@ public struct SolveScreen: View {
         // absent bundle falls back to the last-writer bloom. A reconnect into a
         // completed room never blooms (the celebration is a live-edge moment,
         // INV-3), but the terminal board WEARS the settled field once the bundle
-        // lands (standMosaic): the record
-        // stands on every visit, it does not exist only inside the one bloom (the
-        // flash-then-disappear fix's revisit half). An absent bundle stands nothing:
-        // the wash is first-correct truth, and without the bundle there is none.
+        // lands (standMosaic): the record stands on every visit. An absent bundle stands nothing. A finish
+        // seen live that has still to begin blooms by itself once it does, which may be in this very pass:
+        // its ending's wait can be over and not yet heard.
         .onChange(of: answers.analysis.phase) { _, phase in
             if completion.celebrationFiredAt != nil {
                 switch phase {
@@ -528,7 +527,7 @@ public struct SolveScreen: View {
                 case .idle, .loading:
                     break
                 }
-            } else if roomStatus == .completed, !finishWaits, case .ready = phase {
+            } else if roomStatus == .completed, !completion.sawSolve, case .ready = phase {
                 completion.standMosaic()
             }
         }
@@ -580,7 +579,8 @@ public struct SolveScreen: View {
         .modifier(FlareListens(flare: flare, sight: flareSight))
         .modifier(
             WakeListens(
-                wake: finishWake, store: store, puzzle: puzzle, game: inviteCode, finishedAt: completion.celebrationFiredAt))
+                wake: finishWake, store: store, puzzle: puzzle, game: inviteCode, finishedAt: completion.celebrationFiredAt,
+                lastLetter: completion.lastLetter))
         .modifier(ReactionListens(reactions: reactions, puzzle: puzzle, sets: reactionSets))
         .modifier(
             AskListens(asking: asking, sight: askSight, avatars: avatarCache) {
@@ -1175,7 +1175,7 @@ public struct SolveScreen: View {
             // plays none by itself.
             titles: answers.titles,
             liveFinishAt: EndgameTitlesReveal.finishClock(
-                firedAt: completion.celebrationFiredAt.map { roomEnding?.titlesCount(from: $0) ?? $0 }, heardLive: store.finalCell != nil,
+                firedAt: completion.celebrationFiredAt.map { roomEnding?.titlesCount(from: $0) ?? $0 }, heardLive: completion.lastLetter != nil,
                 completedAt: store.completedAt),
             // A later joiner's finished board wears its solvers' colours, as the share card does.
             owners: answers.owners,
@@ -1259,10 +1259,9 @@ public struct SolveScreen: View {
             released: endgameKilnReleased)
     }
 
-    /// The stage holds back while a live finish blooms on the uncovered board.
-    private var endgameTakesBoard: Bool {
-        !finishWaits && (completion.celebrationFiredAt == nil || completion.mosaicSettled)
-    }
+    /// The stage holds back until a finish this phone watched has bloomed on the uncovered board: from the last letter,
+    /// and not from when it begins, or the titles would be said before they are given.
+    private var endgameTakesBoard: Bool { !completion.sawSolve || completion.mosaicSettled }
 
     /// The puzzle's ending plays, or the room has not said yet whether it has one: the finish follows it.
     private var finishWaits: Bool {
@@ -1274,7 +1273,7 @@ public struct SolveScreen: View {
     /// This phone heard the last letter of a room it saw being solved, and its finish has not begun.
     private var sawLastLetterLand: Bool {
         roomStatus == .completed && postGame.showsEndgame && completion.sawSolve
-            && completion.celebrationFiredAt == nil && store.finalCell != nil
+            && completion.celebrationFiredAt == nil && (completion.lastLetter ?? store.finalCell) != nil
     }
 
     /// Ask what the puzzle ends with, once, when it is solved and never before (INV-6). It plays by itself for
@@ -1424,6 +1423,7 @@ public struct SolveScreen: View {
             // The share menu is the system's now: it dismisses on any touch,
             // Mail's own behavior, so there is nothing here to pour back.
         }
+        completion.hears(store)
         askForEnding()
         if !finishWaits {
             completion.observe(

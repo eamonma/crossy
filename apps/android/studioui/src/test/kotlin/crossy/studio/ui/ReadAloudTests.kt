@@ -168,6 +168,8 @@ class ReadAloudTests {
             compose.onNodeWithContentDescription("Options for Untitled").performClick()
             compose.onNodeWithText(Copy.studio.list.delete).performClick()
             compose.waitUntil(WAIT) { compose.onAllNodes(hasText("Untitled was deleted.")).fetchSemanticsNodes().isNotEmpty() && spoken().any { "Recently deleted" in it.words } }
+            // The two shelves are read one after the other, and a puzzle on its way is on both for a moment.
+            compose.waitUntil(WAIT) { home.listing.value.kept.isEmpty() && spoken().none { it.words.startsWith("Options for") } }
             compose.waitForIdle()
             val said = spoken()
             fun at(words: String) = said.firstOrNull { words in it.words }?.at

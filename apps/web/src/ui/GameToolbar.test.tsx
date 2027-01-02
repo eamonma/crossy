@@ -181,9 +181,25 @@ describe("the clock's door: the game (design doc §5)", () => {
     );
     const hold = /<button[^>]*class="hold-btn[^>]*>/.exec(html)?.[0] ?? "";
     expect(hold).toContain(`aria-label="${Copy.check.action}"`);
-    expect(hold).toContain(`aria-description="${Copy.check.hold.tooltip}"`);
+    expect(hold).toContain(`aria-description="${Copy.check.hold.spoken}"`);
     expect(hold).toContain(`title="${Copy.check.hold.tooltip}"`);
-    expect(html).toMatch(new RegExp(`</span>${Copy.check.action}</button>`));
+  });
+
+  it("says Hold beside Check puzzle only where a press is not enough, and never aloud", () => {
+    const panel = (over: Partial<RoomActions>): string =>
+      renderToStaticMarkup(
+        <ClockPanel
+          timer="12:36"
+          actions={actions(over)}
+          admin={admin}
+          hostHere={false}
+        />,
+      );
+    const cue = new RegExp(`aria-hidden="true"[^>]*>${Copy.check.hold.cue}<`);
+    expect(panel({ solo: false })).toMatch(cue);
+    // Alone a press asks to confirm. Before the board is full, what is missing is said instead.
+    for (const over of [{ solo: true }, { solo: false, emptyCount: 3 }])
+      expect(panel(over)).not.toContain(`>${Copy.check.hold.cue}<`);
   });
 
   it("shows the neutral checked-count record once checks exist (R10)", () => {

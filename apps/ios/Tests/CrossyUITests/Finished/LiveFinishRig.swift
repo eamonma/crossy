@@ -4,7 +4,9 @@
 #if canImport(AppKit)
     import AppKit
     import CrossyCrews
+    import CrossyFinishSound
     import CrossyProtocol
+    import CrossyStage
     import CrossyStore
     import SwiftUI
     import XCTest
@@ -27,6 +29,21 @@
             }
         }
 
+        /// How often the finish's piece has been played.
+        private final class Speaker: FinishPlaying {
+            var plays = 0
+            func ready() {}
+            func wake() {}
+            func rest() {}
+            func play(_ puzzle: FinishGrid, loud: Float, within: Double) { plays += 1 }
+            func stop() {}
+            func make(_ show: StageShow) {}
+            func play(_ show: StageShow, from: TimeInterval, began: @escaping @MainActor @Sendable () -> Void) {}
+            func end(rings: Bool) {}
+        }
+        private let speaker = Speaker()
+        var plays: Int { speaker.plays }
+
         let fixture = EndgameFixtures.room("five")
         let store = GameStore()
         private let chrome = RoomChromeModel()
@@ -34,9 +51,13 @@
         var hasOffer: Bool { chrome.endgamePage.hasNext }
         let reads = Gate()
         let answer = Gate()
+        /// Who was right first, where the room asks for it.
+        let analysis = Gate()
         private(set) var readsGiven = 0
+        /// When the last letter landed, by the server.
+        private var finishedAt: String?
         /// How often each of the finish's answers has been asked for.
-        private(set) var asked = (log: 0, picks: 0, analysis: 0)
+        private(set) var asked = (log: 0, picks: 0, analysis: 0, ending: 0)
         /// The titles as the room's clue list would have them, and whether their ceremony holds the room.
         private(set) var credits: EndgameTitlesReveal.Credits?
         private(set) var hasCeremony = false
@@ -46,18 +67,21 @@
         private let host: NSView
 
         /// `hasEnding`: the room is asked what its puzzle ends with, as a room of the app is. It ends with nothing.
-        /// `hasAnalysis`: it waits for who was right first, which never comes.
+        /// `hasAnalysis`: it asks who was right first, too.
         /// `crews`: the reader's, and the one the room is of.
         /// `isSaidToBeOver`: what led into the room said that it is solved, before `welcome`, which says that it is not.
         init(
             hasEnding: Bool, hasAnalysis: Bool = false, crews: (CrewsModel, RoomCrew)? = nil, isSaidToBeOver: Bool = false
         ) {
             let phone = FinishedRoomRig.Phone.proMax
-            let (reads, answer) = (reads, answer)
+            FinishSound.speaker = { [speaker] in speaker }
+            let (reads, answer, analysis) = (reads, answer, analysis)
+            let owners = Dictionary(
+                fixture.keystrokes.events.filter(\.first).map { ($0.cell, $0.userId) }, uniquingKeysWith: { a, _ in a })
             let keystrokes = FinishedRoomRig.json(fixture.keystrokes)
             let picks = FinishedRoomRig.json(fixture.picks, titles: fixture.titles, people: fixture.personalities)
             var given: @MainActor () -> Void = {}
-            var asks: @MainActor (WritableKeyPath<(log: Int, picks: Int, analysis: Int), Int>) -> Void = { _ in }
+            var asks: @MainActor (WritableKeyPath<(log: Int, picks: Int, analysis: Int, ending: Int), Int>) -> Void = { _ in }
             if isSaidToBeOver {
                 store.seed(.completed(at: FinishedRoomRig.completedAt))
             } else {
@@ -69,8 +93,8 @@
                 fetchAnalysis: hasAnalysis
                     ? {
                         await MainActor.run { asks(\.analysis) }
-                        try? await Task.sleep(for: .seconds(600))
-                        return nil
+                        await analysis.pass()
+                        return RoomAnalysis(owners: owners)
                     } : nil,
                 endgame: EndgameSource(
                     keystrokes: {
@@ -91,6 +115,7 @@
                     ? PuzzleEnding(
                         source: .init(
                             ask: {
+                                await MainActor.run { asks(\.ending) }
                                 await answer.pass()
                                 return nil
                             }, read: { _ in nil }),
@@ -135,17 +160,22 @@
             var fired: (Bool) -> Void = { _ in }
         }
 
-        func close() { window.contentView = nil }
+        func close() {
+            window.contentView = nil
+            FinishSound.speaker = { nil }
+        }
 
         /// The socket's first word: the room is being solved, and its last letter is to come.
         func welcome(isFinished: Bool = false) {
-            store.receive(.welcome(FinishedRoomRig.welcome(fixture, here: .max, finished: isFinished)))
+            let at = finishedAt ?? FinishedRoomRig.completedAt
+            store.receive(.welcome(FinishedRoomRig.welcome(fixture, here: .max, finished: isFinished, at: at)))
         }
 
         /// The last letter lands, and with it the game is completed.
         func finish() {
             guard let last = fixture.keystrokes.events.last, let letter = fixture.letters[last.cell] else { return }
             let at = Date().ISO8601Format(.init(includingFractionalSeconds: true))
+            finishedAt = at
             store.receive(
                 .cellSet(
                     CellSetMessage(
@@ -155,6 +185,22 @@
                     GameCompletedMessage(
                         seq: store.seq + 1, at: at,
                         stats: Stats(solveTimeSeconds: 60, totalEvents: 1, participantCount: 5, checkCount: 0))))
+        }
+
+        /// Two things said so close together that the room hears both before it is drawn again: this thread is busy
+        /// while they come, as a phone's is.
+        func together(_ one: @escaping @Sendable () async -> Void, and other: @escaping @Sendable () async -> Void) {
+            let said = DispatchGroup()
+            for say in [one, other] {
+                said.enter()
+                Task.detached {
+                    await say()
+                    said.leave()
+                }
+            }
+            said.wait()
+            // What waited for them is on its way to this thread, and has nothing else to do.
+            Thread.sleep(forTimeInterval: 0.2)
         }
 
         func until(_ what: String, _ isSo: () -> Bool) async {

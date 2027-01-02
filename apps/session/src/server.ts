@@ -15,8 +15,9 @@
 // uncompressed, and `serverNoContextTakeover` keeps no standing per-connection zlib
 // context (SP4's ~220 KB/conn concern).
 //
-// Drain (DESIGN.md §6, INV-5): SIGTERM stops accepting connections, flushes every live
-// actor, then closes all sockets with 1001 (clients reconnect on 1001, PROTOCOL.md §2).
+// Drain (DESIGN.md §6, INV-5): SIGTERM stops accepting connections and hellos, then flushes every
+// live actor and closes its sockets in one step, all with 1001 (clients reconnect on 1001,
+// PROTOCOL.md §2).
 //
 // Presence (PROTOCOL.md §6, §9): a socket going live broadcasts `playerConnected` to the
 // others when it is the user's first live socket; its close broadcasts `playerDisconnected`
@@ -77,6 +78,7 @@ import type {
 import type { Pool } from "pg";
 import { WebSocketServer } from "ws";
 import type { RawData, WebSocket } from "ws";
+import { COME_BACK_CLOSE_CODE } from "./actor";
 import type {
   ActorOptions,
   Connection,
@@ -287,7 +289,7 @@ export interface SessionServer {
   readonly url: string;
   /**
    * Graceful shutdown (SIGTERM, INV-5): stop accepting connections, flush every live
-   * actor, then close all sockets with 1001. Resolves once everything is durable.
+   * actor and close its sockets with 1001. Resolves once everything is durable.
    */
   drain(): Promise<void>;
   /** Hard teardown for tests: terminate sockets without a drain. */
@@ -524,6 +526,7 @@ export function createSessionServer(
           grace,
           seatGuard,
           scheduleGraceCheck,
+          isDraining: () => draining,
           seatRereadIntervalMs:
             config.seatRereadIntervalMs ?? SEAT_REREAD_INTERVAL_MS,
           livenessTimeoutMs: config.livenessTimeoutMs ?? LIVENESS_TIMEOUT_MS,
@@ -549,18 +552,18 @@ export function createSessionServer(
     const actors = await registry.liveActors();
     for (const actor of actors) {
       try {
-        await actor.drain();
+        await actor.retire();
       } catch (error) {
-        // One actor's flush fault must not abort draining the rest. Logged because the
-        // drain window is where a second writer (deploy overlap) surfaces as a
-        // SnapshotRegressionError; a silent catch here would hide the tripwire.
+        // One actor's flush fault must not abort draining the rest. Logged, because letters are lost
+        // here, and because a deploy is when another process can have saved the game (INV-7).
         console.error(`drain flush fault for game ${actor.gameId}:`, error);
       }
     }
-    // Every room's letters are down. Now end the stays of everyone still here (D41), before their sockets
-    // close, and wait for the writes only once they have.
+    // Every room's letters are down. Now end the stays of everyone whose socket is not closed yet (D41),
+    // close those who never came in to a room, and wait for the writes only then.
     const stays = actors.map((actor) => actor.endStays());
-    for (const client of wss.clients) client.close(1001, "server shutdown");
+    for (const client of wss.clients)
+      client.close(COME_BACK_CLOSE_CODE, "server shutdown");
     await new Promise<void>((resolve) => wss.close(() => resolve()));
     await Promise.all(stays);
   }
@@ -608,6 +611,8 @@ interface ConnectionDeps {
   readonly seatGuard: SeatHandshakeGuard;
   /** Re-arm the game's idle-grace timer after its moment moved. */
   readonly scheduleGraceCheck: (gameId: string) => void;
+  /** Whether the server has begun to stop. */
+  readonly isDraining: () => boolean;
   readonly seatRereadIntervalMs: number;
   readonly livenessTimeoutMs: number;
   /** Fed at the presence sites (connect/disconnect) when configured; absent means inert. */
@@ -714,6 +719,17 @@ function handleConnection(
     seat !== null
       ? `seat=${seat.conn.seatId}`
       : `user=${connection?.userId ?? "pre-handshake"}`;
+
+  /**
+   * Send this socket to the next server if this one has begun to stop. Asked in the same turn as the
+   * attach: rooms are saved once as the server stops, so a letter taken by one that is joined later
+   * would be lost (INV-5).
+   */
+  const sentOn = (): boolean => {
+    if (!deps.isDraining()) return false;
+    ws.close(COME_BACK_CLOSE_CODE, "server shutdown");
+    return true;
+  };
 
   ws.on("message", (data: RawData) => {
     // Any inbound frame resets liveness (PROTOCOL.md §9), heartbeat included, before routing.
@@ -830,7 +846,7 @@ function handleConnection(
       }
       // Gone while the handshake read: their close has already been handled, so a connection attached now
       // would never be taken off again, and its person would read as here for as long as the actor lives.
-      if (ws.readyState !== ws.OPEN) return;
+      if (ws.readyState !== ws.OPEN || sentOn()) return;
       conn = {
         userId: result.userId,
         role: result.role,
@@ -917,9 +933,9 @@ function handleConnection(
           // submit -> mailbox.post propagates a rejection: handleMutation awaits the write-behind
           // flush (afterMutationFlush/completeGame), which rejects on any Postgres fault. Without
           // this catch the rejection is unhandled and Node exits by default, killing every other
-          // game on the process. Catch it here, mirroring the timed-flush catch in actor.ts
-          // ("never crash the actor"): the actor and socket stay alive, the buffer is retained,
-          // and the fault is logged with ids only, never cell values (INV-6).
+          // game on the process. Catch it here, as actor.ts does for the timed flush: after a fault
+          // the actor and socket stay alive and the buffer is retained (a refusal ends the actor,
+          // INV-7), and either is logged with ids only, never cell values (INV-6).
           actor.submit(connection, message).catch((error: unknown) => {
             console.error(
               `submit fault for game ${gameId} (${message.type} ${message.commandId}):`,
@@ -1093,6 +1109,7 @@ function handleConnection(
         ws.close(1008, error.code);
         return;
       }
+      if (sentOn()) return;
       if (resolved.addSeat(socket.conn, outcome.admit.entitled)) {
         attached = resolved;
       }

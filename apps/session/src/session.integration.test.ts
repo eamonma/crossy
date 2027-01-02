@@ -36,7 +36,7 @@ import type { SessionServer } from "./server";
 import type { Analytics, AnalyticsEvent } from "./analytics/analytics";
 import { createInertEmitter } from "./push/emitter";
 import type { ActivityPushEmitter, BoardFacts } from "./push/emitter";
-import { flushToPostgres, SnapshotRegressionError } from "./writer";
+import { AnotherWriterError, flushToPostgres, newWriter } from "./writer";
 import type { StateSnapshot } from "./writer";
 import { hydrateGame } from "./hydrate";
 import { loadGameRow, loadGameState, loadReactionCounts } from "./repo";
@@ -1053,7 +1053,15 @@ describe("write-behind flush atomicity and rehydrate (INV-5; DESIGN.md §6)", ()
     } as unknown as StateSnapshot;
 
     await expect(
-      flushToPostgres(sessionPool, gameId, events, [], [], poisoned),
+      flushToPostgres(
+        sessionPool,
+        newWriter(null),
+        gameId,
+        events,
+        [],
+        [],
+        poisoned,
+      ),
     ).rejects.toThrow();
 
     // Neither the event nor the snapshot landed: the transaction was all-or-nothing.
@@ -1097,7 +1105,15 @@ describe("write-behind flush atomicity and rehydrate (INV-5; DESIGN.md §6)", ()
       stats: null,
       recentCommandIds: ["c-1", "c-2"],
     };
-    await flushToPostgres(sessionPool, gameId, events, [], [], snap);
+    await flushToPostgres(
+      sessionPool,
+      newWriter(null),
+      gameId,
+      events,
+      [],
+      [],
+      snap,
+    );
 
     // Rehydrate via the same read path the actor uses on first connect.
     const loadedRow = await loadGameRow(adminPool, gameId);
@@ -1357,6 +1373,9 @@ describe("passivation: idle actors drain and evict (DESIGN.md §6)", () => {
 });
 
 describe("snapshot guard: a stale writer cannot clobber a newer game_state (INV-7, INV-4)", () => {
+  /** A writer that loaded its game when the stored row was at this `seq`. */
+  const loadedAt = (lastSeq: number) => newWriter({ lastSeq, savedBy: null });
+
   // Read the stored game_state row exactly as Postgres holds it, so a test can assert the
   // guarded fields (board, status, last_seq) are byte-identical after a rejected flush.
   interface StoredRow {
@@ -1393,7 +1412,7 @@ describe("snapshot guard: a stale writer cannot clobber a newer game_state (INV-
     };
   }
 
-  it("INV-7: a lower-last_seq flush throws SnapshotRegressionError and leaves the row intact", async () => {
+  it("INV-7: a lower-last_seq flush throws AnotherWriterError and leaves the row intact", async () => {
     const userId = randomUUID();
     // Seed a stored row already at seq 5 with a specific board and events log.
     const stored: RawCell[] = [
@@ -1425,8 +1444,8 @@ describe("snapshot guard: a stale writer cannot clobber a newer game_state (INV-
     const events = [makeCellSet(3, 0, "X", userId)];
 
     await expect(
-      flushToPostgres(sessionPool, gameId, events, [], [], stale),
-    ).rejects.toBeInstanceOf(SnapshotRegressionError);
+      flushToPostgres(sessionPool, loadedAt(2), gameId, events, [], [], stale),
+    ).rejects.toBeInstanceOf(AnotherWriterError);
 
     // The stored row is byte-identical: the stale board, status, and seq never landed.
     expect(await storedRow(gameId)).toEqual(before);
@@ -1462,8 +1481,8 @@ describe("snapshot guard: a stale writer cannot clobber a newer game_state (INV-
     const events = [makeCellSet(3, 0, "X", userId)];
 
     await expect(
-      flushToPostgres(sessionPool, gameId, events, [], [], stale),
-    ).rejects.toBeInstanceOf(SnapshotRegressionError);
+      flushToPostgres(sessionPool, loadedAt(2), gameId, events, [], [], stale),
+    ).rejects.toBeInstanceOf(AnotherWriterError);
 
     const ev = await adminPool.query(
       "select 1 from cell_events where game_id = $1",
@@ -1506,8 +1525,16 @@ describe("snapshot guard: a stale writer cannot clobber a newer game_state (INV-
     const events = [makeCellSet(9, 0, "Z", userId)];
 
     await expect(
-      flushToPostgres(sessionPool, gameId, events, [], [], regressing),
-    ).rejects.toBeInstanceOf(SnapshotRegressionError);
+      flushToPostgres(
+        sessionPool,
+        loadedAt(5),
+        gameId,
+        events,
+        [],
+        [],
+        regressing,
+      ),
+    ).rejects.toBeInstanceOf(AnotherWriterError);
 
     expect(await storedRow(gameId)).toEqual(before);
   });
@@ -1544,8 +1571,16 @@ describe("snapshot guard: a stale writer cannot clobber a newer game_state (INV-
     const events = [makeCellSet(9, 0, "Z", userId)];
 
     await expect(
-      flushToPostgres(sessionPool, gameId, events, [], [], regressing),
-    ).rejects.toBeInstanceOf(SnapshotRegressionError);
+      flushToPostgres(
+        sessionPool,
+        loadedAt(5),
+        gameId,
+        events,
+        [],
+        [],
+        regressing,
+      ),
+    ).rejects.toBeInstanceOf(AnotherWriterError);
 
     expect(await storedRow(gameId)).toEqual(before);
   });
@@ -1572,7 +1607,7 @@ describe("snapshot guard: a stale writer cannot clobber a newer game_state (INV-
 
     // A second writer flushes an abandoned snapshot with a HIGHER seq. Terminal is final
     // (INV-4): completed never becomes abandoned, so the guard refuses even the newer seq.
-    // Only a same-status reflush is allowed, so this must trip the tripwire.
+    // Only a same-status reflush is allowed.
     const switching = snapshot(
       "abandoned",
       [
@@ -1584,8 +1619,8 @@ describe("snapshot guard: a stale writer cannot clobber a newer game_state (INV-
     );
 
     await expect(
-      flushToPostgres(sessionPool, gameId, [], [], [], switching),
-    ).rejects.toBeInstanceOf(SnapshotRegressionError);
+      flushToPostgres(sessionPool, loadedAt(5), gameId, [], [], [], switching),
+    ).rejects.toBeInstanceOf(AnotherWriterError);
 
     expect(await storedRow(gameId)).toEqual(before);
   });
@@ -1610,8 +1645,8 @@ describe("snapshot guard: a stale writer cannot clobber a newer game_state (INV-
     const before = await storedRow(gameId);
 
     // The retry after a partially-observed terminal flush re-sends the same terminal
-    // snapshot at the same seq. >= (not >) keeps this from being refused (INV-4 still holds:
-    // completed stays completed). No events (the terminal seq is never appended, §9).
+    // snapshot at the same seq, and it is not refused (INV-4 still holds: completed stays
+    // completed). No events (the terminal seq is never appended, §9).
     const retry = snapshot("completed", stored, 6, {
       solveTimeSeconds: 42,
       totalEvents: 5,
@@ -1619,7 +1654,7 @@ describe("snapshot guard: a stale writer cannot clobber a newer game_state (INV-
     });
 
     await expect(
-      flushToPostgres(sessionPool, gameId, [], [], [], retry),
+      flushToPostgres(sessionPool, loadedAt(6), gameId, [], [], [], retry),
     ).resolves.toBeUndefined();
 
     const after = await storedRow(gameId);
@@ -1629,6 +1664,7 @@ describe("snapshot guard: a stale writer cannot clobber a newer game_state (INV-
       cells: stored,
       checkedWrongCells: [],
       checkCount: 0,
+      savedBy: expect.any(String),
     });
   });
 
@@ -1661,7 +1697,15 @@ describe("snapshot guard: a stale writer cannot clobber a newer game_state (INV-
     const events = [makeCellSet(2, 1, "B", userId)];
 
     await expect(
-      flushToPostgres(sessionPool, gameId, events, [], [], advanced),
+      flushToPostgres(
+        sessionPool,
+        loadedAt(1),
+        gameId,
+        events,
+        [],
+        [],
+        advanced,
+      ),
     ).resolves.toBeUndefined();
 
     const after = await storedRow(gameId);
@@ -1675,6 +1719,7 @@ describe("snapshot guard: a stale writer cannot clobber a newer game_state (INV-
       ],
       checkedWrongCells: [],
       checkCount: 0,
+      savedBy: expect.any(String),
     });
     // The advancing event landed too: the pair is consistent.
     const ev = await adminPool.query<{ seq: string }>(
@@ -5056,24 +5101,15 @@ describe("Track D observability: socket closes are logged and a flush fault neve
       // Connect first, so the actor hydrates at seq 0 (no game_state row yet).
       const { client } = await connectAndHelloOn(faultServer, gameId, userId);
 
-      // Now plant a NEWER game_state row (last_seq 100). The actor's flush of seq 1 will trip the
-      // single-writer guard (SnapshotRegressionError), the same shape as a stale-writer fault.
+      // Now a fault of the database for this game alone. (A refused save is no fault: it ends the
+      // actor, one-writer.integration.test.ts.)
       await adminPool.query(
-        `insert into game_state (game_id, status, board, last_seq, first_fill_at)
-         values ($1, 'ongoing', $2::jsonb, 100, $3)`,
-        [
-          gameId,
-          JSON.stringify({
-            cells: [
-              { v: null, by: null },
-              { v: null, by: null },
-              { v: null, by: null },
-            ],
-            checkedWrongCells: [],
-            checkCount: 0,
-          }),
-          "2026-07-08T00:00:00.000Z",
-        ],
+        `create function fault_for_test() returns trigger language plpgsql as
+         $$ begin raise exception 'a fault of the database'; end $$`,
+      );
+      await adminPool.query(
+        `create trigger fault_for_test before insert on game_state for each row
+         when (new.game_id = '${gameId}') execute function fault_for_test()`,
       );
 
       // First mutation: applied and broadcast, then its flush rejects behind the broadcast.
@@ -5098,6 +5134,7 @@ describe("Track D observability: socket closes are logged and a flush fault neve
       client.close();
     } finally {
       errSpy.mockRestore();
+      await adminPool.query("drop function if exists fault_for_test cascade");
       await faultServer.close();
     }
   });
