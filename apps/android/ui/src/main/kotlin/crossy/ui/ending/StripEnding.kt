@@ -132,10 +132,14 @@ private class StripScene(
         val frame = first.frame.rect
         val pixels = frame.width() * frame.height() / (GridModule.UNIT * GridModule.UNIT) * closest * closest
         if (!stays || first.strength < 1 || still.isEmpty() || pixels > MOST_PIXELS) return listOf(thing)
-        val picture = SquareCanvas(frame, closest).also { ShapePainter().paint(it.canvas, read.with(still), 0.0, ground.colors(first.colors), frame) }.bitmap
+        val picture = SquareCanvas(frame, closest).also {
+            // Cut to its squares here, once, and not at every frame.
+            thing.on?.let { on -> it.canvas.clipPath(squares.path(on)) }
+            ShapePainter().paint(it.canvas, read.with(still), 0.0, ground.colors(first.colors), frame)
+        }.bitmap
         picture.prepareToDraw()
         val rest = marks.drop(still.size)
-        return listOf(thing.copy(body = DressedThing.Body.Picture(picture))) +
+        return listOf(thing.copy(body = DressedThing.Body.Picture(picture), on = null)) +
             listOf(thing.copy(body = DressedThing.Body.Drawn(read.with(rest)))).filter { rest.isNotEmpty() }
     }
 

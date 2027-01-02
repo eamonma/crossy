@@ -60,6 +60,11 @@ internal class Shot(val pixels: Bitmap, private val density: Float) {
 internal fun RGBColor.isNear(other: RGBColor, by: Int = 3): Boolean =
     abs(red - other.red) <= by && abs(green - other.green) <= by && abs(blue - other.blue) <= by
 
+/** How many of its points, every other one each way and over [bottom], are in one of these colours (`0xRRGGBB`). */
+internal fun Shot.count(colors: List<Int>, bottom: Int = pixels.height): Int = (0 until bottom step 2).sumOf { y ->
+    (0 until pixels.width step 2).count { x -> RGBColor(pixels.getPixel(x, y)).let { seen -> colors.any { RGBColor(it).isNear(seen) } } }
+}
+
 /** Where somebody looks at them: a still is kept when `DRESSED_STILLS` names a folder. */
 internal fun Shot.keep(name: String) {
     val folder = System.getenv("DRESSED_STILLS")?.let(::File) ?: return

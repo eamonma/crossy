@@ -4,16 +4,21 @@
 package crossy.ui.ending
 
 import android.content.ComponentName
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import crossy.boards.ArtLayer
 import crossy.finishsound.FinishGrid
 import crossy.protocol.Board
 import crossy.protocol.Cell
@@ -36,12 +41,18 @@ import crossy.ui.copy.Copy
 import crossy.ui.copy.EnglishCopy
 import crossy.ui.finishsound.FinishPlaying
 import crossy.ui.finishsound.LocalFinishPlayer
+import crossy.ui.pictures.DressedSample
 import crossy.ui.pictures.RoomDressing
+import crossy.ui.pictures.Shot
+import crossy.ui.pictures.colors
+import crossy.ui.pictures.count
+import crossy.ui.pictures.keep
 import java.time.Instant
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -58,9 +69,10 @@ class RoomEndingTests {
     @get:Rule val compose = createEmptyComposeRule()
 
     private var scenario: ActivityScenario<ComponentActivity>? = null
-    private val store = GameStore()
+    private var store = GameStore()
     private var asked = 0
     private var finishes = 0
+    private var last = 8
     private val player = object : FinishPlaying {
         override fun ready() = Unit
         override fun play(puzzle: FinishGrid, loud: Float, withinMs: Long) {
@@ -81,11 +93,15 @@ class RoomEndingTests {
         scenario?.close()
     }
 
-    private fun open(ending: JsonElement?, isPlain: Boolean = false, status: GameStatus = GameStatus.ONGOING) {
+    private fun open(
+        ending: JsonElement?, isPlain: Boolean = false, status: GameStatus = GameStatus.ONGOING, puzzle: ClientPuzzle = PUZZLE, letters: Map<Int, String> = NINE,
+        ground: GridGround = GridGround.STUDIO,
+    ) {
+        last = letters.keys.max()
         val isOver = status == GameStatus.COMPLETED
         val board = Board(
             seq = 1, status = status, firstFillAt = null, completedAt = if (isOver) "2026-12-31T20:00:00.000Z" else null, abandonedAt = null,
-            cells = List(9) { if (it < 8 || isOver) Cell("A", "ann") else Cell(null, null) }, checkedWrongCells = emptyList(), checkCount = 0,
+            cells = List(puzzle.rows * puzzle.cols) { i -> letters[i]?.takeIf { i != last || isOver }?.let { Cell(it, "ann") } ?: Cell(null, null) }, checkedWrongCells = emptyList(), checkCount = 0,
             participants = listOf(Participant("ann", "Ann", "#000001", Role.SOLVER, connected = true)),
             cursors = emptyList(), recentCommandIds = emptyList(), stats = null,
         )
@@ -94,7 +110,7 @@ class RoomEndingTests {
         scenario = ActivityScenario.launch(ComponentActivity::class.java).onActivity {
             it.setContent {
                 CompositionLocalProvider(LocalFinishPlayer provides { player }) {
-                    CrossyTheme(GridGround.STUDIO) { RoomScreen(store = store, puzzle = PUZZLE, roomName = "Room", dressing = dressing) }
+                    CrossyTheme(ground) { RoomScreen(store = store, puzzle = puzzle, roomName = "Room", dressing = dressing) }
                 }
             }
         }
@@ -105,7 +121,7 @@ class RoomEndingTests {
 
     private fun finish() {
         val at = Instant.now().toString()
-        store.receive(ServerMessage.CellSet(CellSetMessage(2, 8, "A", "ann", "last", at)))
+        store.receive(ServerMessage.CellSet(CellSetMessage(2, last, "T", "ann", "last", at)))
         store.receive(ServerMessage.GameCompleted(GameCompletedMessage(3, at, Stats(60, 9, 1, 0))))
     }
 
@@ -129,6 +145,38 @@ class RoomEndingTests {
         until { finishes == 1 }
         until { !isThere(Copy.solve.ending.skip) }
         assertEquals(1, asked)
+    }
+
+    /** What is on the screen while it plays: the whole board stepped back with its flowers over it, all of it under the
+     *  room's bar. */
+    @Test
+    fun theWholeEndingIsOnTheScreen_underTheRoomsBar_PROTOCOL12() {
+        val sample = DressedSample.windowBox
+        for (ground in listOf(GridGround.STUDIO, GridGround.OBSERVATORY)) {
+            val name = "room-ending-window-box-$ground"
+            open(sample.ending, puzzle = sample.puzzle, letters = sample.letters, ground = ground)
+            val (leaves, all) = sample.layers.map { ground.colors((it as ArtLayer.Drawn).colors) }
+            val flowers = all - leaves.toSet()
+            val bar = compose.onNode(hasContentDescription(Copy.room.back)).fetchSemanticsNode().boundsInRoot.bottom.toInt()
+            finish()
+            waitFor(Copy.solve.ending.skip)
+            until { shot().count(flowers) > 600 }
+            val plays = shot().also { it.keep(name) }
+            assertEquals("none of it lies over the bar", 0, plays.count(flowers + leaves, bottom = bar))
+            assertTrue("the board is there", plays.count(leaves) > 400)
+            assertTrue("with its letters", plays.count(listOf(ground.tokens.ink.rgb24)) > 400)
+            scenario!!.close()
+            store = GameStore()
+        }
+    }
+
+    private fun shot(): Shot {
+        var shot: Shot? = null
+        scenario!!.onActivity {
+            val view = it.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
+            shot = Shot(Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { pixels -> view.draw(Canvas(pixels)) }, density = 1f)
+        }
+        return shot!!
     }
 
     @Test
@@ -168,6 +216,7 @@ class RoomEndingTests {
         val LIT = Json.parseToJsonElement(
             """{"art":[],"strip":{"things":[],"boards":[{},{"ms":6000,"hold":4000,"lit":{"cells":[0,1,2],"line":"AAA"}}]}}""",
         )
+        val NINE = (0 until 9).associateWith { "A" }
         val PUZZLE = ClientPuzzle(
             rows = 3, cols = 3, blocks = emptyList(), circles = emptyList(),
             clues = Clues(
