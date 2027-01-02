@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.studio.desk.DeskAutofill
@@ -54,8 +55,12 @@ internal fun WordList(state: DeskState, paint: StudioPaint, onPress: (DeskPress)
     var showsBad by rememberSaveable { mutableStateOf(false) }
     val list = rememberLazyListState()
     LaunchedEffect(words?.entry) { list.scrollToItem(0) }
+    // Fixes that were asked for, or came with the end of a search, are over the words. A list keeps its place when something comes in
+    // over it, and would hide them.
+    LaunchedEffect(state.hasFixes) { if (state.hasFixes) list.scrollToItem(0) }
+    LaunchedEffect(state.whyStuck) { if (state.whyStuck != null && list.firstVisibleItemIndex <= 1) list.scrollToItem(0) }
     Column(modifier.fillMaxSize().background(paint.canvas)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp, end = if (onClose == null) 16.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) {
             val name = state.entry?.let { Copy.studioWords.fill.wordsLabel(it.name) } ?: Copy.studioPhone.noEntry
             PanelHead(name, paint, Modifier.weight(1f), fact = words?.heading, isOneLine = onClose != null)
             if (onClose != null) TextButton(onClose) { Text(Copy.studioControls.bar.done, color = paint.ink, fontWeight = FontWeight.SemiBold) }
@@ -101,7 +106,7 @@ private fun WordRow(word: DeskWords.Word, isIn: Boolean, paint: StudioPaint, onP
             if (works) Text(Copy.studioWords.fill.works, color = paint.works, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             Text("${word.score}", color = paint.quiet, fontSize = 13.sp)
         }
-        DropdownMenu(isHeld, { isHeld = false }) {
+        DropdownMenu(isHeld, { isHeld = false }, offset = DpOffset(16.dp, 0.dp)) {
             DropdownMenuItem({ Text(exclude, color = paint.trouble, fontSize = 16.sp) }, {
                 isHeld = false
                 onPress(DeskPress.excludeWord(word.word))
@@ -118,11 +123,13 @@ internal val DeskState.cannotFill: String? get() = says.firstOrNull { it.kind ==
 /** Something can be looked for, is being looked for, or was. */
 internal val DeskState.hasFixes: Boolean get() = (autofill?.fixes?.status ?: DeskAutofill.Fixes.Status.IDLE) != DeskAutofill.Fixes.Status.IDLE
 
+/** What the list says over its fixes. Autofill said why as it ended, and looked for fixes by itself. */
+internal val DeskState.whyStuck: String?
+    get() = cannotFill ?: if (hasFixes) says.firstOrNull { it.kind == DeskSaying.Kind.NEWS }?.text else null
+
 private fun LazyListScope.trouble(state: DeskState, paint: StudioPaint, onPress: (DeskPress) -> Unit) {
     val fixes = state.autofill?.fixes ?: return
-    // Autofill said why as it ended, and looked for fixes by itself.
-    val ended = state.says.firstOrNull { it.kind == DeskSaying.Kind.NEWS }?.text
-    val why: String? = state.cannotFill ?: if (state.hasFixes) ended else null
+    val why = state.whyStuck
     if (why == null && !state.hasFixes) return
     item(key = "trouble") {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.spacedBy(10.dp)) {

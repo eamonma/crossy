@@ -58,28 +58,30 @@ import crossy.ui.layoutFrame
 /** What the card is about, by what the maker is at. */
 private enum class Face { WORKING, REBUS, BLACK, AREA, ENDED, ENTRY }
 
-private val DeskState.face: Face
-    get() {
-        val run = autofill?.run
-        val accepts = commands["fill.acceptAll"]?.reason == null && "fill.acceptAll" in commands
-        return when {
-            run?.status == DeskAutofill.Run.Status.WORKING || run?.isArriving == true -> Face.WORKING
-            place?.rebus != null -> Face.REBUS
-            place?.tool == DeskPlace.Tool.BLACK_SQUARES -> Face.BLACK
-            place?.area != null || place?.selecting == true -> Face.AREA
-            run?.hasEnded == true && (accepts || "autofill.longer" in commands || hasFixes) -> Face.ENDED
-            else -> Face.ENTRY
-        }
+private fun DeskState.face(isListing: Boolean): Face {
+    val run = autofill?.run
+    val accepts = commands["fill.acceptAll"]?.reason == null && "fill.acceptAll" in commands
+    return when {
+        run?.status == DeskAutofill.Run.Status.WORKING || run?.isArriving == true -> Face.WORKING
+        place?.rebus != null -> Face.REBUS
+        place?.tool == DeskPlace.Tool.BLACK_SQUARES -> Face.BLACK
+        place?.area != null || place?.selecting == true -> Face.AREA
+        run?.hasEnded == true && (accepts || "autofill.longer" in commands || hasFixes && !isListing) -> Face.ENDED
+        else -> Face.ENTRY
     }
+}
 
 /** Two lines: what is in hand, and what can be done with it. What is said takes the first, which is words. */
 @Composable
 internal fun FillCard(
-    state: DeskState, said: Said?, layout: StudioLayout, paint: StudioPaint, onAsk: suspend (List<String>) -> List<DeskCommand>, onPress: (DeskPress) -> Unit,
+    state: DeskState, news: Said?, layout: StudioLayout, paint: StudioPaint, onAsk: suspend (List<String>) -> List<DeskCommand>, onPress: (DeskPress) -> Unit,
     /** Null: every word is on screen already. */
     onWords: (() -> Unit)?,
 ) {
-    val face = state.face
+    val isListing = onWords == null
+    val face = state.face(isListing)
+    // The list says it too, over what could be done about it.
+    val said = news?.takeUnless { isListing && it.text == state.whyStuck }
     val onRun = { id: String -> onPress(DeskPress.command(id)) }
     Column(Modifier.layoutFrame(layout.card).clip(CARD).background(paint.surface).border(1.dp, paint.line, CARD)) {
         Row(Modifier.fillMaxWidth().weight(1f).padding(start = 14.dp, end = if (face == Face.BLACK) 4.dp else 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -140,7 +142,7 @@ private fun EndedRow(state: DeskState, paint: StudioPaint, onRun: (String) -> Un
     val accepts = state.commands["fill.acceptAll"]?.takeIf { it.reason == null }
     val longer = state.commands["autofill.longer"]
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp),
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 4.dp), Arrangement.spacedBy(8.dp),
         Alignment.CenterVertically,
     ) {
         if (accepts != null) {
@@ -202,6 +204,8 @@ private fun WordsThatFit(state: DeskState, paint: StudioPaint, onPress: (DeskPre
     }
     val list = rememberLazyListState()
     LaunchedEffect(words?.entry) { list.scrollToItem(0) }
+    // A word that comes into the grid is first in the row, and a row that was at its start goes on showing that.
+    LaunchedEffect(here) { if (list.firstVisibleItemIndex <= 1) list.scrollToItem(0) }
     LazyRow(state = list, modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (here != null) item(key = "here") { first() }
         items(good, key = { it.word }) { word ->
@@ -276,8 +280,10 @@ private fun AreaHead(state: DeskState, paint: StudioPaint) {
 @Composable
 private fun AreaRow(state: DeskState, paint: StudioPaint, onAsk: suspend (List<String>) -> List<DeskCommand>, onRun: (String) -> Unit) {
     var isOpen by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 2.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        CommandButton(state.commands["autofill.area"], paint, onRun, isFilled = true)
+    Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 2.dp, bottom = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        val accepts = state.commands["fill.acceptArea"]?.takeIf { it.reason == null }
+        CommandButton(accepts, paint, onRun, isFilled = true)
+        CommandButton(state.commands["autofill.area"], paint, onRun, isFilled = accepts == null)
         CommandButton(state.commands["fill.clearArea"], paint, onRun)
         Box(Modifier.weight(1f))
         Box {

@@ -269,7 +269,7 @@ class StudioPuzzle internal constructor(
         val ALWAYS = setOf("history.undo", "history.redo", "autofill.stop", "fill.acceptAll", "fill.clearAll", "autofill.longer")
         val OWN = mapOf(
             DeskStep.THEME to setOf("autofill.build", "hand.cancel", "hand.turn", "hand.place"),
-            DeskStep.FILL to setOf("autofill.grid", "fill.accept", "autofill.area", "fill.clearArea", "select.none", "fill.rebus"),
+            DeskStep.FILL to setOf("autofill.grid", "fill.accept", "autofill.area", "fill.acceptArea", "fill.clearArea", "select.none", "fill.rebus"),
         )
     }
 }
