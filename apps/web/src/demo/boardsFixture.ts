@@ -125,15 +125,22 @@ const FIFTEEN = read(
   },
 );
 const FIVE = read(["#CAB#", "HARES", "OVERT", "PESTO", "#ROE#"]);
-/** The heaviest there is, for measuring: no words in it. */
-const TWENTY_FIVE = read(
-  Array.from({ length: 25 }, (_, r) =>
-    Array.from({ length: 25 }, (_, c) =>
-      (r * 7 + c * 3) % 11 < 2 ? "#" : "ETAOINSHRDLU"[(r * 5 + c) % 12]!,
-    ).join(""),
-  ),
-);
-export const GRIDS = { 5: FIVE, 15: FIFTEEN, 25: TWENTY_FIVE } as const;
+/** For measuring: no words in it. */
+const wordless = (side: number): Solved =>
+  read(
+    Array.from({ length: side }, (_, r) =>
+      Array.from({ length: side }, (_, c) =>
+        (r * 7 + c * 3) % 11 < 2 ? "#" : "ETAOINSHRDLU"[(r * 5 + c) % 12]!,
+      ).join(""),
+    ),
+  );
+export const GRIDS = {
+  5: FIVE,
+  15: FIFTEEN,
+  21: wordless(21),
+  /** The heaviest there is. */
+  25: wordless(25),
+} as const;
 export type GridName = keyof typeof GRIDS;
 
 // ---- Lanterns: the sun goes down over the squares, the lamps in the black ones are lit, and eight letters with them

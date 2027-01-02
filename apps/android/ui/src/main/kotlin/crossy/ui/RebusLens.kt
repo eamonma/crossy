@@ -189,7 +189,7 @@ internal fun RebusLensLayer(
         // board's squares and centres it) until anything moves the board, then the live one.
         val vw = maxWidth.value
         val vh = maxHeight.value
-        val cam = (camera ?: GridCamera.initial(vw, vh, geometry.rows, cols)).clamped(vw, vh, geometry.rows, cols)
+        val cam = camera ?: GridCamera.initial(vw, vh, geometry.rows, cols)
         val unitPx = cam.scale * d
         val originX = cam.offsetX * d
         val originY = cam.offsetY * d
