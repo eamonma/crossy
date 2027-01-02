@@ -190,8 +190,12 @@
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   /* Round the cap, in the gap between two. */
-  border-radius: var(--radius-4);
   outline-offset: calc(var(--key-gap) / -2);
+}
+/* The ring takes the cap's corners. Only while it is there: a round corner takes no touch, and between two rows
+   that would be a place where a touch does nothing. */
+.key:focus-visible {
+  border-radius: var(--radius-4);
 }
 
 .key-cap {
