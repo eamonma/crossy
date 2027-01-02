@@ -18,6 +18,7 @@ zxing = "3.5.3"
 coreSplashscreen = "1.0.1"
 firebaseMessaging = "26.0.3"
 androidxCore = "1.17.0"
+sqlite = "2.6.2"
 androidxTestRunner = "1.6.2"
 androidxTestJunit = "1.2.1"
 
@@ -59,6 +60,10 @@ zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "coreSplashscreen" }
 # Live Updates (NotificationCompat.ProgressStyle and a promoted notification) come with 1.17; :app alone.
 androidx-core = { module = "androidx.core:core", version.ref = "androidxCore" }
+# The maker's puzzles on the phone (:studioaccount). SQLite comes with the app and is not the phone's own: undo steps run to
+# megabytes, and the phone's reads no row past two. It is also one SQLite for every phone, and the one the tests run.
+sqlite = { module = "androidx.sqlite:sqlite", version.ref = "sqlite" }
+sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }
 # Messages from the server while the app is closed (:app only, notifications/). Set up in code: no
 # Google-services plugin and no Analytics. It needs Google Play services on the phone, and does nothing without.
 firebase-messaging = { module = "com.google.firebase:firebase-messaging", version.ref = "firebaseMessaging" }

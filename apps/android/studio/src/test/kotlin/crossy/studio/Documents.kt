@@ -7,12 +7,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.Assertions.assertTrue
 
-fun opened(json: JsonElement?): StudioDocument = when (val opened = openDocument(json)) {
-    is Opened.Document -> opened.document
-    is Opened.Damaged -> error("not a sound document: ${opened.broken.map { "${it.rule} ${it.at}" }}")
-    Opened.MadeByNewer -> error("a newer document")
-}
-
 fun VectorCase.document(): StudioDocument = opened(drawn)
 
 fun assertSame(expected: JsonElement?, actual: JsonElement?) =

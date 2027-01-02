@@ -82,6 +82,13 @@ fun draw(drawn: JsonObject): JsonObject {
 
 fun draw(text: String): JsonObject = draw(Json.parseToJsonElement(text).jsonObject)
 
+/** A sound document, or a failure that says what is wrong with it: a test may print what the app may not. */
+fun opened(json: JsonElement?): StudioDocument = when (val opened = openDocument(json)) {
+    is Opened.Document -> opened.document
+    is Opened.Damaged -> error("not a sound document: ${opened.broken.map { "${it.rule} ${it.at}" }}")
+    Opened.MadeByNewer -> error("a newer document")
+}
+
 /** The document's grid as `draw` reads it. A rebus shows its first letter. */
 fun drawing(document: JsonObject): List<String> {
     val grid = document.getValue("grid").jsonObject
