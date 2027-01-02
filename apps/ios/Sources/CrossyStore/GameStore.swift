@@ -223,7 +223,7 @@ public final class GameStore {
 
     /// A live fill: one sequenced `cellSet` applied (PROTOCOL.md §6), never a snapshot, with the
     /// sequenced squares that held a letter just before it. The milestone glance reads these
-    /// (CrosstopherMilestone.swift). Set by the composition root.
+    /// (CrosstopherMilestone.swift). One listener (CrossyUI's CrosstopherInRoom.swift).
     @ObservationIgnored public var onLiveFill:
         (@MainActor (_ cell: Int, _ filled: Bool, _ before: Set<Int>) -> Void)?
 

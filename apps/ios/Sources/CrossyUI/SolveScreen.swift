@@ -126,8 +126,7 @@ public struct SolveScreen: View {
     @State private var model: SelectionModel
     @State private var chrome: RoomChromeModel
     @State private var completion = CompletionModel()
-    /// Crosstopher's finish wake: once per game, at the live completion edge, the block beside
-    /// the finishing square opens its eyes and looks at it (CrosstopherWakeLayer.swift).
+    /// Crosstopher on the board, at milestones and at the finish (CrosstopherWakeLayer.swift).
     @State private var finishWake = FinishWakeModel()
     @State private var finishSound = FinishSound()
     @State private var analysis = AnalysisModel()
@@ -508,11 +507,6 @@ public struct SolveScreen: View {
             finishSound.begin(
                 puzzle, heardLive: store.finalCell != nil,
                 finishedAt: store.completedAt.flatMap(AmbientClock.parse))
-            // The finish wake rides the same one firing (INV-3): the store's finishing square
-            // names the block; a finish learned by snapshot names none, and he stays asleep.
-            finishWake.observeEdge(
-                finalCell: store.finalCell, reduceMotion: reduceMotion, cols: puzzle.cols,
-                blocks: puzzle.blocks)
             // With no analysis fetch wired (labs, previews), keep the old instant
             // bloom: last-writer colors. With a fetch, the bloom waits for the bundle
             // (observed on analysis.phase below), so the color is first-correct truth
@@ -591,6 +585,9 @@ public struct SolveScreen: View {
         }
         .modifier(VoteListens(vote: vote))
         .modifier(FlareListens(flare: flare, sight: flareSight))
+        .modifier(
+            WakeListens(
+                wake: finishWake, store: store, puzzle: puzzle, game: inviteCode, finishedAt: completion.celebrationFiredAt))
         .modifier(ReactionListens(reactions: reactions, puzzle: puzzle, sets: reactionSets))
         .modifier(
             AskListens(asking: asking, sight: askSight, avatars: avatarCache) {
@@ -605,10 +602,7 @@ public struct SolveScreen: View {
             // keep the generators warm (the KeyHaptics discipline).
             observeHaptics()
             SolveHaptics.shared.prepare()
-            wireMilestones()
         }
-        // The milestone glance reads the grid, and a live room stands before its puzzle has loaded.
-        .onChange(of: puzzle) { _, _ in wireMilestones() }
         .onDisappear {
             finishOffer?.hasLeft = true
             relayTrailing?.cancel()
@@ -1971,21 +1965,6 @@ public struct SolveScreen: View {
     private func sendCursor(_ selection: GridSelection) {
         store.moveCursor(
             cell: selection.cell, direction: selection.isAcross ? .across : .down)
-    }
-
-    /// The milestone glance (CrosstopherMilestone.swift): each live fill goes to the board's wake
-    /// model, which glances at half and three quarters of the fill, once per milestone per game in
-    /// the session (keyed by the room's code), and never while the finish wake is up.
-    private func wireMilestones() {
-        let puzzle = self.puzzle
-        let finishWake = self.finishWake
-        let reduce = reduceMotion
-        let key = inviteCode
-        store.onLiveFill = { cell, filled, before in
-            finishWake.observeFill(
-                cell: cell, filled: filled, before: before, reduceMotion: reduce,
-                cols: puzzle.cols, rows: puzzle.rows, blocks: puzzle.blocks, memoryKey: key)
-        }
     }
 
     // MARK: - Calls to the room (Flare/)
