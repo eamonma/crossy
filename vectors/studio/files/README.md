@@ -6,7 +6,8 @@ status: normative
 
 What a document keeps of the file it was opened from (`design/studio/ARCHITECTURE.md`, section 6.4): the parts the
 Studio has no use for, and whose names are on the puzzle. `packages/studio` runs every file. The phones open no file
-yet and run none of these: a field they do not know goes through them as it is (INV-S15).
+yet. The Android app's own rules run `document.json` and `check.json`. The iPhone's run none of these: a field they do
+not know goes through them as it is (INV-S15).
 
 | File            | Pins                                                                               |
 | --------------- | ---------------------------------------------------------------------------------- |

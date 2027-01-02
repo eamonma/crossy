@@ -1,5 +1,6 @@
 package crossy.studio
 
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -20,6 +21,20 @@ class PrintTests {
         assertEquals(website, here)
     }
 
+    /** As the program says it, which the server does too: a difference here would call a published puzzle changed for ever. */
+    @Test
+    fun theNoteAndTheCopyrightLineAreTheWebsites() {
+        val notes = listOf("", " \n\n ", "one", "\n\none\r\n\r\n\r\ntwo\rthree \n", "a\u3000b\u00a0 c", "a\n \n\t\nb", "a\nb\n\nc")
+        for (note in notes) {
+            val (blurb, copyright) = JsonPrimitive(note) to JsonPrimitive(note.take(5))
+            val puzzle = draw(
+                """{"grid":["CAT"],"meta":{"title":"Pets","blurb":$blurb,"copyright":$copyright},
+                    "answers":{"CAT":{"clues":[{"id":"c","parts":[{"t":"Pet"}],"source":"maker","accepted":true}]}}}""",
+            )
+            assertSame(StudioRules.ask("compile", "document" to puzzle), compiled(opened(puzzle)))
+        }
+    }
+
     @Test
     fun aNoteIsNotAChange_andAClueOrATitleIs_INVS12() {
         val puzzle = draw(
@@ -33,6 +48,8 @@ class PrintTests {
         assertEquals(print, after("""{"type":"setAnswer","letters":"CAT","fields":{"note":"private"}}"""))
         assertNotEquals(print, after("""{"type":"editClue","letters":"CAT","clueId":"c","parts":[{"t":"Moggy"}]}"""))
         assertNotEquals(print, after("""{"type":"setMeta","meta":{"title":"Cats"}}"""))
+        assertNotEquals(print, after("""{"type":"setMeta","meta":{"copyright":"© 2026 A. Maker"}}"""))
+        assertNotEquals(print, after("""{"type":"setMeta","meta":{"blurb":"Mind the gap."}}"""))
         assertEquals(null, after("""{"type":"clear","squares":[0]}"""))
     }
 }
