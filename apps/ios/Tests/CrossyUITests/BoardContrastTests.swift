@@ -4,7 +4,7 @@ import XCTest
 @testable import CrossyUI
 
 // The solving board must read by shape and by tone on both grounds (owner direction
-// 2026-12-05, "cursor by shape, dark board contrast"; the tint default restored the same
+// 2026-12-05; the tint default restored the same
 // day). Three parts:
 //
 // 1. The paper. Open squares separate from blocks, grid lines read as lines, glyph ink

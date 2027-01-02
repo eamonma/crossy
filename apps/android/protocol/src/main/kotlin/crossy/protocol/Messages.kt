@@ -457,7 +457,7 @@ public sealed class ClientMessage {
         override val type: String get() = ReactMessage.WIRE_TYPE
     }
 
-    /** "I am here, look at me" (§9), presence family: no seq, no commandId, no error reply. */
+    /** A call to the room to come and look (§9), presence family: no seq, no commandId, no error reply. */
     public data class Flare(val message: FlareMessage) : ClientMessage() {
         override val type: String get() = FlareMessage.WIRE_TYPE
     }

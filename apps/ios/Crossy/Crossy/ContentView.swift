@@ -347,7 +347,7 @@ struct RealRoomView: View {
     /// The push's settle beat (the mid-transition paint finding, DESIGN.md §4): bar
     /// item content hosted or re-hosted while the zoom push is in flight is measured
     /// but never composited — the capsules stand hollow until the next whole-bar
-    /// rebuild (the owner's "empty pills", both eras) — and even a settled host SWAP
+    /// rebuild (the blank capsules the owner saw, both eras) — and even a settled host SWAP
     /// blanks every item for a beat (the owner's flash). The room therefore mounts
     /// ONE SolveScreen with the push (one toolbar host for the room's whole life)
     /// and freezes the bar's ITEM SET (SolveScreen.barSettled) until the transition

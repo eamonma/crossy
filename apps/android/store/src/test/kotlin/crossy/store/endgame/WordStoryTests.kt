@@ -255,7 +255,7 @@ class WordStoryTests {
         assertEquals(plain.position(0.6 + 0.25, clock, 6), d.position(0.6 + 0.125, clock, 6), 1e-9)
     }
 
-    // ---- A row's go (the owner's pick, 2026-12-12: "tap plays the go, Play continues")
+    // ---- A row's go (the owner's pick, 2026-12-12): a tap plays it, and Play goes on from its end
 
     private val rowStory = story(
         listOf(

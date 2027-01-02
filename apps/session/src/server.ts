@@ -981,7 +981,7 @@ function handleConnection(
         }
         return;
       case "flare":
-        // "I am here, look at me" (PROTOCOL.md §9): posted to the actor's mailbox, which runs the
+        // A call to the room to come and look (PROTOCOL.md §9): posted to the actor's mailbox, which runs the
         // step (an ongoing game, a host or solver, a playable square, one per user per 5 s) and
         // fans the notice out to every other connection and every seat. Presence family: no seq,
         // no write, no cursor moved, and every drop is silent. Not awaited, like setScreenOptions.

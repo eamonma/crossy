@@ -136,7 +136,7 @@ every row (2.3).
 
 Why this is written down: the first web prototype moved the log through a 0.22 s follow
 while the board ran on the schedule's clock, so the board led the log by about 0.21 s on
-every row. The owner saw it as "somewhat out of sync".
+every row. The owner noticed that the two did not keep time.
 
 ### 2.3 The clock: Metronome
 
@@ -264,7 +264,7 @@ frame, so in forward play the flash (section 4) always plays.
 - **A tap on the board opens a word, play running or not** (owner ruling 2026-12-13), by
   the rule of 2.7. Play pauses where it stood, and closing the word resumes it. A tap never
   moves play on: tap-to-skip had no mark of its own, and taps at the edge of a caption's
-  read went either way ("undefined behavior").
+  read went either way.
 - **A still press on the board** from HOLD_AFTER is the hold for 2× during play or a word's
   replay (2.6), and its lift is no tap. At rest it opens the reaction fan over the square
   (on the web a right click does too), and a ring marks the square the reaction will land
@@ -846,7 +846,7 @@ exactly as a board tap or a log row does, play pausing and resuming as they do.
 - **iOS:** a pill in the room's bar opens the list as a sheet; the word open in Story is the
   current row, and the sheet opens on it, else at the top (`EndgameClueList.rows`).
 - **The web:** a third page of the column, after Paper and Story, in their frame (owner,
-  2026-12-14: "page is good"; `CluePage.tsx`). A circle ends the bar, as react leads it,
+  2026-12-14; `CluePage.tsx`). A circle ends the bar, as react leads it,
   and toggles the page; on a phone the clue bar toggles it too. Story's header line holds
   Across and Down where Story keeps its pager, and the close where Story keeps its own.
   Each row hangs the time its word was finished, then its tag and clue, the word on its
@@ -1018,7 +1018,7 @@ and the web's since 2026-12-16, and Android's since 2026-12-18.
 **The web** shows one moment at a time since 2026-12-16 (2.8, rule 6); the two rules below
 are iOS's and the record of how the web played before.
 
-**Two captions at a time** (owner ruling 2026-12-13: "b and a is good"). A caption due
+**Two captions at a time** (owner ruling 2026-12-13, options B and A together). A caption due
 while one other is read appears beside it, on time: both rows lit, outlined together, and
 the board keeps pace. The caption room is two fixed halves, SLOT_GAP apart. A caption
 takes the top half unless the one before it is still up as it appears, then the other, and
@@ -1033,16 +1033,16 @@ HOLD_CAP. Past that, the older read is cut short and the third takes its half. A
 again (a change of speed, a roster landing) keeps both captions' ages and halves, and a
 wait under way keeps only what is left of HOLD_CAP.
 
-**The opening is one row** (same ruling: "the first keystroke is good"). A device renders
+**The opening is one row** (same ruling, for the first keystroke). A device renders
 the opening pick as sent: one row lighting its square. It splits no first-word sentence
 into a second row, and it computes no opening of its own: which keystroke opens is the
 server's (`ENDGAME.md` section 5). A pick from an older server that still carries the
 first-word sentence stays one row. The opening reads under a moving board as any pair does:
-a caption due during its read appears beside it. Earlier (device review 2026-12-13: "the
-start was extremely slow") the opening's two rows collided in the first seconds and the
+a caption due during its read appears beside it. Earlier (device review 2026-12-13, which
+found the start far too slow) the opening's two rows collided in the first seconds and the
 board stood still for about 2.5 s in the first 3; OPEN_STEP's slow-down began there.
 
-**The end lands** (same review: "the ending was extremely abrupt"; iOS and Android). The
+**The end lands** (the same review found that play cut off; iOS and Android). The
 last RIT_KEYS keystrokes slow, each a little more, to RIT_STEP. The finish caption arrives
 with the last letter; a finish due while another caption is read appears beside it. The
 finished board then holds, the finish's squares lit, until the captions up have been read
@@ -1346,8 +1346,8 @@ log's height.
 
 Measured on the 37 real games with this rule: median 0:55, a tenth over 1:13, longest
 1:20; the largest log (1,871 keystrokes, 21 by 21) plays in 0:45. Rows: median 73, most 134. At a flat WORD_DWELL the routine rows were up to 78 percent of a 21 by 21's play,
-which is why they shared a budget. The owner rejected the uniform clock before it ("its
-pacing was horrible because it skipped the important things"); Metronome answers that with
+which is why they shared a budget. The owner flatly rejected the uniform clock before it,
+for passing over what mattered; Metronome answers that with
 captions that stay until read.
 
 ### A.3 Controls, head and screen reader (Android)
