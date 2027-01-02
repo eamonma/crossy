@@ -1,6 +1,6 @@
 // One theme entry: a line with its length and where it is. Pressed, it opens in its place, with its
 // spelling to correct, places to put it, and what a maker sets now and then.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode, Ref } from "react";
 import { ChevronDownIcon, ChevronUpIcon } from "@radix-ui/react-icons";
 import { Copy } from "@crossy/copy/studio";
@@ -149,17 +149,22 @@ function Opened({
 }: ThemeEntryProps) {
   const editable = useStudio(studio, (s) => s.editable);
   const { letters, at, tooLong } = row;
+  const head = useRef<HTMLDivElement>(null);
+  // What opens under a line near the foot comes up into sight.
+  useEffect(() => {
+    head.current?.parentElement?.scrollIntoView?.({ block: "nearest" });
+  }, []);
   return (
     <li
       ref={ref}
-      className="-mx-2 my-1 flex flex-col gap-3 rounded-4 bg-fill-quiet p-2 text-ui"
+      className="-mx-2 my-1 scroll-mb-9 flex flex-col gap-3 rounded-4 bg-fill-quiet p-2 text-ui"
       onKeyDown={(e) => {
         if (e.key !== "Escape" || e.defaultPrevented) return;
         e.stopPropagation();
         onOpen(false);
       }}
     >
-      <div className="flex items-baseline gap-2">
+      <div ref={head} className="flex items-baseline gap-2">
         <Where at={at} />
         <Spelling {...{ studio, row, editable }} />
         <Length of={row} />

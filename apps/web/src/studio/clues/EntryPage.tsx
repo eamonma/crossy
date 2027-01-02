@@ -391,11 +391,15 @@ function DifficultyChoice() {
   const { act, clue, editable } = useClueDesk();
   const label = useId();
   return (
-    <div className="flex items-center justify-between gap-2">
+    <div className="flex flex-wrap items-center justify-between gap-2">
       <span id={label} className="text-ui font-medium">
         {text.difficulty.label}
       </span>
-      <SegmentedTrack role="group" aria-labelledby={label}>
+      <SegmentedTrack
+        role="group"
+        aria-labelledby={label}
+        className="flex-wrap"
+      >
         {([1, 2, 3] as const).map((level) => {
           const on = clue?.difficulty === level;
           return (
@@ -683,7 +687,7 @@ export function EntrySteps({ list }: { list?: ReactNode }) {
     <nav
       aria-label={text.list.label}
       onMouseDown={keepField}
-      className="sc-steps flex items-center gap-2 border-t border-border bg-panel px-4 py-2"
+      className="sc-steps flex flex-wrap items-center gap-2 border-t border-border bg-panel px-4 py-2"
     >
       {list}
       <Button

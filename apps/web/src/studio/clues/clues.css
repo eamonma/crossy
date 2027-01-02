@@ -182,6 +182,7 @@
 
 .sc-about {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem 1.5rem;
 }
 @container page (min-width: 38rem) {

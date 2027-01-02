@@ -94,6 +94,7 @@ export function ClueReview({
               { value: "noClue", label: text.review.noClue({ count: noClue }) },
             ]}
             onChange={filters.set}
+            wrap
           />
           <Label htmlFor={switchId}>
             <Switch
