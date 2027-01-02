@@ -12,26 +12,52 @@
 // DISTINCT user_id over cell_events, computed inside the terminal flush transaction after
 // the completing events are appended, so it survives passivation and counts every writer.
 
+import { randomUUID } from "node:crypto";
 import type { CellSet } from "@crossy/engine";
 import type { Stats } from "@crossy/protocol";
 import type { Pool, PoolClient } from "pg";
 import type { Stay } from "./stays/recorder";
 
 /**
- * A snapshot flush the game_state guard refused (§9): the stored row already holds a newer
- * seq or a terminal status, so this writer is not the sole writer of the row (INV-7). Carries
- * the gameId and the attempted lastSeq for the log. The refusal rolls back the whole flush,
- * so the events that would have ridden the snapshot never land either (INV-5).
+ * One actor as the writer of its game (INV-7). Every save leaves `id` in the stored row, so the row says who
+ * saved it last, and a save passes only when the row is as this writer left it or, until it has saved, as it
+ * found it. Anything else is another writer's.
+ *
+ * The id is what tells a save that is tried again from another writer. When the answer to a save is lost,
+ * the row is either as it was before or has this id, and both pass. Nobody else has the id, while two
+ * processes can easily reach the same `seq`, and even with the same command, sent again to the second.
  */
-export class SnapshotRegressionError extends Error {
+export interface Writer {
+  readonly id: string;
+  /** The row the game was loaded from, or null when it had none. */
+  readonly found: SavedRow | null;
+}
+
+/** Which save a stored row is from: where the game had got to, and who saved it. */
+export interface SavedRow {
+  readonly lastSeq: number;
+  /** Null on a row from before writers left their id. */
+  readonly savedBy: string | null;
+}
+
+/** A writer for a game that was loaded from this row. */
+export function newWriter(found: SavedRow | null): Writer {
+  return { id: randomUUID(), found };
+}
+
+/**
+ * A save that was refused because another process has saved the game since this one loaded it, or has ended
+ * it (INV-7, INV-4). Nothing of the save is stored (INV-5), and no later one of this writer can pass.
+ */
+export class AnotherWriterError extends Error {
   constructor(
     readonly gameId: string,
-    readonly attemptedLastSeq: number,
+    readonly lastSeq: number,
   ) {
     super(
-      `snapshot flush for game ${gameId} at last_seq ${attemptedLastSeq} lost single-writer status: a newer or terminal game_state row exists (INV-7)`,
+      `the save of game ${gameId} at seq ${lastSeq} was refused: another process has saved the game (INV-7)`,
     );
-    this.name = "SnapshotRegressionError";
+    this.name = "AnotherWriterError";
   }
 }
 
@@ -150,8 +176,9 @@ async function insertEvents(
   events: readonly CellSet[],
 ): Promise<void> {
   for (const event of events) {
-    // ON CONFLICT DO NOTHING guards a retry after a partially-observed flush; it is still
-    // an INSERT (no UPDATE privilege needed), so cell_events stays append-only.
+    // ON CONFLICT DO NOTHING is for a save tried again after its answer was lost, whose rows are
+    // there already. They are never another writer's: `upsertSnapshot` refuses the whole save then.
+    // It is still an INSERT (no UPDATE privilege needed), so cell_events stays append-only.
     await client.query(
       `insert into cell_events (game_id, seq, cell, user_id, value, pencil, at)
        values ($1, $2, $3, $4, $5, $6, $7)
@@ -267,20 +294,18 @@ async function insertVoteEvents(
 }
 
 /**
- * Upsert the board snapshot. game_state is full DML for the session role (§9). The DO UPDATE
- * WHERE is a single-writer tripwire (INV-7), not a coordination mechanism: an update only
- * applies when the stored row is still ongoing, or the incoming snapshot repeats the stored
- * terminal status, AND the incoming seq is at least the stored seq. So seq never regresses, and
- * a terminal row is final (INV-4): it is never rolled back to ongoing, nor switched between
- * completed and abandoned, even by a snapshot carrying a higher seq. A terminal row accepts only
- * an identical-status reflush, and the bound is >= not >, so re-flushing the same terminal
- * snapshot at the same seq still applies (the idempotent retry after a partially-observed flush).
- * A rejected update leaves rowCount 0: for INSERT ... ON CONFLICT DO UPDATE a fresh insert and an
- * applied update both report 1, so 0 means only the guard refused, and this writer has lost the
- * row to a newer or terminal writer.
+ * Upsert the board snapshot, or refuse the save (`AnotherWriterError`). game_state is full DML for the
+ * session role (§9). The DO UPDATE applies only to a row that this writer saved last or found (`Writer`),
+ * and that is not over: a terminal row is final (INV-4), so only the same ending may be written over it,
+ * which a save tried again does. An insert and an update both report one row, so none is a refusal.
+ *
+ * Letters, checks and votes are in three tables and share one count, so their rows cannot show that two
+ * writers took one `seq`. This row can, and it takes one save at a time: a second waits here for the first
+ * to commit and is then judged by what that one left.
  */
 async function upsertSnapshot(
   client: PoolClient,
+  writer: Writer,
   gameId: string,
   snap: StateSnapshot,
 ): Promise<void> {
@@ -299,21 +324,26 @@ async function upsertSnapshot(
        stats = excluded.stats,
        recent_command_ids = excluded.recent_command_ids
      where (game_state.status = 'ongoing' or excluded.status = game_state.status)
-       and excluded.last_seq >= game_state.last_seq`,
+       and (game_state.board->>'savedBy' = $10
+            or (game_state.last_seq = $11
+                and game_state.board->>'savedBy' is not distinct from $12))`,
     [
       gameId,
       snap.status,
-      JSON.stringify(snap.board),
+      JSON.stringify({ ...snap.board, savedBy: writer.id }),
       snap.lastSeq,
       snap.firstFillAt,
       snap.completedAt,
       snap.abandonedAt,
       JSON.stringify(snap.stats ?? {}),
       JSON.stringify(snap.recentCommandIds),
+      writer.id,
+      writer.found?.lastSeq ?? null,
+      writer.found?.savedBy ?? null,
     ],
   );
   if (result.rowCount === 0) {
-    throw new SnapshotRegressionError(gameId, snap.lastSeq);
+    throw new AnotherWriterError(gameId, snap.lastSeq);
   }
 }
 
@@ -378,6 +408,7 @@ async function inTransaction<T>(
  */
 export async function flushToPostgres(
   pool: Pool,
+  writer: Writer,
   gameId: string,
   events: readonly CellSet[],
   checks: readonly CheckEventRow[],
@@ -389,7 +420,7 @@ export async function flushToPostgres(
     await insertHands(client, gameId, events);
     await insertCheckEvents(client, gameId, checks);
     await insertVoteEvents(client, gameId, voteEvents);
-    await upsertSnapshot(client, gameId, snap);
+    await upsertSnapshot(client, writer, gameId, snap);
   });
 }
 
@@ -403,6 +434,7 @@ export async function flushToPostgres(
  */
 export async function flushTerminalToPostgres(
   pool: Pool,
+  writer: Writer,
   gameId: string,
   events: readonly CellSet[],
   checks: readonly CheckEventRow[],
@@ -423,7 +455,7 @@ export async function flushTerminalToPostgres(
     const participantCount = await countDistinctWriters(client, gameId);
     const eventAtMs = await selectEventTimesAsc(client, gameId);
     const { snap, stats } = buildSnapshot(participantCount, eventAtMs);
-    await upsertSnapshot(client, gameId, snap);
+    await upsertSnapshot(client, writer, gameId, snap);
     return stats;
   });
 }
@@ -493,7 +525,8 @@ export async function upsertStays(
 /**
  * The actor's persistence port (DESIGN.md §4 application ring depends on a port, the
  * adapter binds it to Postgres). The actor holds this, never a `Pool`, so its flush logic
- * stays testable and IO stays at the boundary.
+ * stays testable and IO stays at the boundary. Both flushes reject with `AnotherWriterError`
+ * once another process has saved the game, and the actor is then over (INV-7).
  */
 export interface GamePersistence {
   /**
@@ -541,13 +574,28 @@ export interface GamePersistence {
   writeStays?(gameId: string, stays: readonly Stay[]): Promise<void>;
 }
 
-/** Bind the persistence port to a `pg` Pool (the crossy_session-role connection, §9). */
-export function createPgPersistence(pool: Pool): GamePersistence {
+/**
+ * Bind the persistence port to a `pg` Pool (the crossy_session-role connection, §9), for one actor: the one
+ * that loaded its game from this row.
+ */
+export function createPgPersistence(
+  pool: Pool,
+  found: SavedRow | null,
+): GamePersistence {
+  const writer = newWriter(found);
   return {
     flush: (gameId, events, checks, voteEvents, snap) =>
-      flushToPostgres(pool, gameId, events, checks, voteEvents, snap),
+      flushToPostgres(pool, writer, gameId, events, checks, voteEvents, snap),
     flushTerminal: (gameId, events, checks, voteEvents, build) =>
-      flushTerminalToPostgres(pool, gameId, events, checks, voteEvents, build),
+      flushTerminalToPostgres(
+        pool,
+        writer,
+        gameId,
+        events,
+        checks,
+        voteEvents,
+        build,
+      ),
     writeReactions: (gameId, records) =>
       insertReactionRecords(pool, gameId, records),
     writeStays: (gameId, stays) => upsertStays(pool, gameId, stays),

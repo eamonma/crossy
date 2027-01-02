@@ -5,8 +5,8 @@
 # The services have no compile/emit step: workspace packages export TypeScript source
 # directly (e.g. @crossy/db -> ./src/index.ts) and the app source uses extensionless,
 # bundler-style imports, so plain `node` cannot run them. `tsx` is the settled TS runtime
-# (it is what the harness and dev:stack already spawn). The final stage therefore ships a
-# pinned tsx plus a prod-only dependency tree produced by `pnpm deploy --prod`.
+# (it is what the harness and dev:stack already spawn). It is a dependency of the service, so
+# the prod-only tree that `pnpm deploy --prod` makes has it at the lockfile's version.
 
 # --- deps + prune -----------------------------------------------------------------------
 # Node 24 honors .node-version (repo pins "24"). bookworm-slim (glibc) keeps native deps
@@ -25,7 +25,7 @@ COPY . .
 RUN pnpm install --frozen-lockfile
 
 # Prune to a self-contained, prod-only tree: app source, its workspace deps' source
-# (@crossy/*), and only production external deps (hono, @hono/node-server, pg, drizzle-orm).
+# (@crossy/*), and only production external deps (hono, @hono/node-server, pg, tsx, drizzle-orm).
 # --legacy copies from the content-addressable store, which the frozen install populated.
 RUN pnpm --filter @crossy/api deploy --prod --legacy /prod/api
 
@@ -35,10 +35,6 @@ ENV NODE_ENV=production
 # The core API listens on PORT (code default 8080). Railway overrides PORT at deploy time.
 ENV PORT=8080
 
-# Pin the TS runtime to the lockfile version so the image matches local + CI exactly.
-# Installed as root before dropping privileges; its bin lands on PATH at /usr/local/bin.
-RUN npm install -g tsx@4.23.0 && npm cache clean --force
-
 WORKDIR /app
 # Copy the pruned tree owned by the unprivileged `node` user baked into the base image.
 COPY --from=build --chown=node:node /prod/api ./
@@ -46,4 +42,6 @@ COPY --from=build --chown=node:node /prod/api ./
 USER node
 EXPOSE 8080
 # Entry is the runtime composition root (apps/api/src/server.ts -> src/server.ts here).
-CMD ["tsx", "src/server.ts"]
+# tsx as a loader and not as a command: the command is a process of its own in front of the service, and kills one
+# that is busy for 30 ms when it is told to stop (deploy/README.md).
+CMD ["node", "--import", "tsx", "src/server.ts"]

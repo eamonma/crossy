@@ -15,12 +15,15 @@
 // through `getOrHydrate`, hydrating fresh from the row the drain just flushed. Nothing is
 // lost, because an evicted actor by construction held zero sockets and an empty buffer at
 // the moment it was dropped.
+//
+// An actor can also find, as it saves, that another process has saved its game (INV-7). It is then over,
+// and dropped at once, so that whoever comes back loads what is stored.
 
 import type { Pool } from "pg";
 import { GameActor } from "./actor";
 import type { ActorOptions } from "./actor";
 import type { Analytics } from "./analytics/analytics";
-import { handSeqsOf, hydrateGame } from "./hydrate";
+import { handSeqsOf, hydrateGame, savedRowOf } from "./hydrate";
 import type { ActivityPushEmitter, BoardFacts } from "./push/emitter";
 import {
   loadGameRow,
@@ -30,14 +33,12 @@ import {
   whoIsGone,
 } from "./repo";
 import { createPgPersistence, eraseHands } from "./writer";
-import type { GamePersistence } from "./writer";
 
 /** DESIGN.md §15: the passivation delay, a guess to tune with real traffic. */
 export const PASSIVATE_AFTER_MS_DEFAULT = 30 * 60_000;
 
 export class ActorRegistry {
   private readonly actors = new Map<string, Promise<GameActor | null>>();
-  private readonly persistence: GamePersistence;
   /** Re-entrancy guard: a slow sweep (many drains) must not overlap the next tick's. */
   private sweeping = false;
 
@@ -59,24 +60,28 @@ export class ActorRegistry {
     private readonly analytics?: Analytics,
     /** Idle window before an actor with zero sockets is evicted (DESIGN.md §6, §15). */
     private readonly passivateAfterMs: number = PASSIVATE_AFTER_MS_DEFAULT,
-  ) {
-    this.persistence = createPgPersistence(pool);
-  }
+  ) {}
 
   /** Get the actor for `gameId`, hydrating once on first use; `null` if the game is unknown. */
   getOrHydrate(gameId: string): Promise<GameActor | null> {
     const existing = this.actors.get(gameId);
     if (existing !== undefined) return existing;
 
-    const created = this.hydrate(gameId);
+    const forget = (): void => this.forget(gameId, created);
+    const created: Promise<GameActor | null> = this.hydrate(gameId, forget);
     this.actors.set(gameId, created);
     // Do not cache a miss or a failure: drop it so a later create-then-connect works.
     created
       .then((actor) => {
-        if (actor === null) this.actors.delete(gameId);
+        if (actor === null) forget();
       })
-      .catch(() => this.actors.delete(gameId));
+      .catch(forget);
     return created;
+  }
+
+  /** Drop this entry, and never the one that may have taken its place. */
+  private forget(gameId: string, entry: Promise<GameActor | null>): void {
+    if (this.actors.get(gameId) === entry) this.actors.delete(gameId);
   }
 
   /**
@@ -178,8 +183,8 @@ export class ActorRegistry {
   /**
    * Evict one idle actor, preserving the single writer (INV-7): drain the pending tail
    * through the mailbox first (a flush fault aborts and leaves the actor for the next
-   * sweep, buffer intact), then SYNCHRONOUSLY recheck that no socket attached during the
-   * drain, mark the actor evicted, and drop the map entry. No await separates the recheck
+   * sweep, buffer intact), then SYNCHRONOUSLY recheck that nobody came during the drain, or came,
+   * typed and left, mark the actor evicted, and drop the map entry. No await separates the recheck
    * from the delete, so an attach can land before it (aborting the eviction) or after the
    * mark (refused, and the handshake re-resolves), never between.
    */
@@ -196,14 +201,17 @@ export class ActorRegistry {
     }
     // Any stay still waiting (D41). It never faults, and an open one stays open: somebody may have come in.
     await actor.writeStays();
-    if (actor.connectionCount > 0) return false;
+    if (actor.connectionCount > 0 || actor.pendingFlushCount > 0) return false;
     if (this.actors.get(gameId) !== entry) return false;
     actor.markEvicted();
     this.actors.delete(gameId);
     return true;
   }
 
-  private async hydrate(gameId: string): Promise<GameActor | null> {
+  private async hydrate(
+    gameId: string,
+    onAnotherWriter: () => void,
+  ): Promise<GameActor | null> {
     const gameRow = await loadGameRow(this.pool, gameId);
     if (gameRow === null) return null;
     const state = await loadGameState(this.pool, gameId);
@@ -224,11 +232,12 @@ export class ActorRegistry {
         ),
         inviteCode: gameRow.inviteCode,
       },
-      this.persistence,
+      createPgPersistence(this.pool, savedRowOf(state)),
       this.now,
       this.actorOptions,
       this.pushEmitter,
       this.analytics,
+      onAnotherWriter,
     );
   }
 }
