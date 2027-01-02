@@ -6,6 +6,7 @@
 # After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
 # sentence case; a progress label ends in … and its entry says inProgress: true.
 surface: studio
+feature: studio
 platforms: [web, ios, android]
 banned:
   slot: Say entry. A slot is a word inside autofill's code.

@@ -5,6 +5,7 @@
 # Read from another surface: an entry's name is solve.clueName.
 # After an edit, run `pnpm copy:gen` and commit the outputs.
 surface: studioGrid
+feature: studio
 platforms: [web, ios, android]
 banned:
   slot: Say entry. A slot is a word inside autofill's code.

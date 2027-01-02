@@ -8,6 +8,7 @@
 # Read from other surfaces: an entry's name is solve.clueName and its short form solve.clueTag;
 # lists of names are common.list.
 surface: studioClues
+feature: studio
 platforms: [web, ios, android]
 banned:
   slot: Say entry. A slot is the filler's word.
