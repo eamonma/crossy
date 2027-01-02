@@ -60,9 +60,12 @@ internal fun EndingStage(ending: PuzzleEnding, geometry: GridGeometry, ground: G
         val stepped = motion?.stepped(now) ?: 0.0
         val away = EndingMotion.steppedBack(home, geometry.rows, geometry.cols, piece.reach, room)
         val camera = home.interpolated(away, stepped.toFloat())
+        // Taken here, since a platform canvas has a density of its own.
+        val unit = camera.scale * density
+        val (left, top) = camera.offsetX * density to camera.offsetY * density
         drawContext.canvas.nativeCanvas.saved {
-            translate(camera.offsetX * density, camera.offsetY * density)
-            scale(camera.scale * density, camera.scale * density)
+            translate(left, top)
+            scale(unit, unit)
             piece.draw(this, EndingFrame(motion?.ms(now) ?: 0.0, motion?.play?.isStill == true, seen(camera)))
         }
         motion?.edge(now)?.let { edge -> goesFrom(edge, home, geometry) }
