@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { apply, migrate } from "@crossy/studio";
+import { apply, derive, migrate } from "@crossy/studio";
 import { studioHref, studioNewHref } from "../../nav";
 import type { Navigate } from "../../nav";
 import { ErrorLine } from "../../ui/ErrorLine";
@@ -28,6 +28,9 @@ import type {
   PuzzleSummary,
   StudioDocument,
 } from "../contracts";
+import type { Exported } from "../files/ExportDialog";
+import { useOpenFile } from "../files/useOpenFile";
+import { laterDialog } from "../later";
 import { DeletePublished } from "../publishing/DeletePublished";
 import { useKeptFocus } from "../useKeptFocus";
 import { DeletedPuzzles } from "./DeletedPuzzles";
@@ -39,6 +42,10 @@ import { PuzzleRows, PuzzleRowsLoading, titleOf } from "./PuzzleRows";
 import { reasonOf } from "./reasons";
 import { startPuzzle } from "./startGrids";
 import { StartPage } from "./StartPage";
+
+const ExportDialog = laterDialog(() =>
+  import("../files/ExportDialog").then((file) => file.ExportDialog),
+);
 
 const words = Copy.studio.list;
 /** Lines drawn before the list is here: last visit's count, and a screenful at most. */
@@ -89,6 +96,7 @@ export function PuzzleList({
   navigate,
   starting,
   now,
+  newId,
 }: {
   repository: PuzzleRepository;
   account?: MakerPuzzles | undefined;
@@ -98,6 +106,7 @@ export function PuzzleList({
   /** The page New puzzle opens. */
   starting: boolean;
   now: () => number;
+  newId: () => string;
 }) {
   const [shelf, load] = useShelf(repository, account);
   const kept = useKeptFocus<HTMLDivElement>({ lines: true });
@@ -111,6 +120,7 @@ export function PuzzleList({
   const [renaming, setRenaming] = useState<PuzzleSummary | null>(null);
   /** A published puzzle whose deletion has a question first. */
   const [asking, setAsking] = useState<PuzzleSummary | null>(null);
+  const [exporting, setExporting] = useState<Exported | null>(null);
   const say = useListToasts();
 
   /** Do something to the shelf, and say so if it fails. */
@@ -151,6 +161,12 @@ export function PuzzleList({
       puzzle.id,
     );
   };
+  const readForExport = async (puzzle: PuzzleSummary): Promise<void> => {
+    const stored = await repository.open(puzzle.id);
+    if (stored === null) return;
+    const document = migrate(stored.document);
+    setExporting({ document, view: derive(document) });
+  };
   const remove = async (puzzle: PuzzleSummary): Promise<void> => {
     if (!(await attempt(() => repository.remove(puzzle.id)))) return;
     say.deleted(
@@ -159,13 +175,20 @@ export function PuzzleList({
     );
   };
 
+  const putIn = async (document: StudioDocument): Promise<void> => {
+    const id = await repository.create(document);
+    // Going back from a puzzle made on the page for one skips that page.
+    navigate(studioHref(params, id), { replace: starting });
+  };
+  const fromFile = useOpenFile({
+    newId,
+    onOpen: async (document) => void (await attempt(() => putIn(document))),
+  });
   /** Make the puzzle and open it, or say why not. */
   const create = async (document: StudioDocument): Promise<void> => {
     setMakeError(null);
     try {
-      const id = await repository.create(document);
-      // Going back from a puzzle made on the page for one skips that page.
-      navigate(studioHref(params, id), { replace: starting });
+      await putIn(document);
     } catch (error) {
       setMakeError(reasonOf(error));
     }
@@ -200,10 +223,15 @@ export function PuzzleList({
       action={
         ready !== null &&
         !waits && (
-          <Button size="lg" onClick={() => navigate(studioNewHref(params))}>
-            <PlusIcon />
-            {words.new}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button size="lg" variant="secondary" onClick={fromFile.choose}>
+              {Copy.studioFiles.opening.show}
+            </Button>
+            <Button size="lg" onClick={() => navigate(studioNewHref(params))}>
+              <PlusIcon />
+              {words.new}
+            </Button>
+          </div>
         )
       }
     >
@@ -216,6 +244,7 @@ export function PuzzleList({
             setMakeError(null);
             setMaking({ word });
           }}
+          onOpenFile={fromFile.choose}
           error={making === null ? makeError : null}
         >
           {isEmpty && deleted}
@@ -247,6 +276,7 @@ export function PuzzleList({
                 onOpen: ({ id }) => navigate(studioHref(params, id)),
                 onRename: setRenaming,
                 onDuplicate: (puzzle) => void attempt(() => duplicate(puzzle)),
+                onExport: (puzzle) => void attempt(() => readForExport(puzzle)),
                 onDelete: (puzzle) =>
                   puzzle.published && publishing !== undefined
                     ? setAsking(puzzle)
@@ -281,6 +311,12 @@ export function PuzzleList({
           setMakeError(null);
         }}
         onCreate={(puzzle) => create(makePuzzle(puzzle))}
+      />
+      {fromFile.boxes}
+      <ExportDialog
+        open={exporting !== null}
+        onOpenChange={(open) => !open && setExporting(null)}
+        puzzle={() => exporting!}
       />
       <RenameDialog
         key={renaming?.id}

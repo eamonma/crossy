@@ -32,6 +32,7 @@
     "@crossy/stage": "workspace:*",
     "@crossy/studio": "workspace:*",
     "@crossy/studio-desk": "workspace:*",
+    "@crossy/studio-formats": "workspace:*",
     "@crossy/typing": "workspace:*",
     "@fontsource/anton": "^5.3.1",
     "@fontsource/bowlby-one": "^5.3.1",

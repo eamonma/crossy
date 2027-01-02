@@ -1,6 +1,7 @@
 // The print options, before the browser's own print window: the pages themselves drawn small, the styles
 // to choose from, and a button that says how many sheets will print. A sheet at the side of a desk, and up
-// from the foot of a phone. The blank puzzle is all there is to print (RoomPrint.tsx).
+// from the foot of a phone. A room has its blank puzzle to print and nothing else (RoomPrint.tsx); the
+// Studio has more, and says so in its own words.
 import {
   useCallback,
   useEffect,
@@ -9,6 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
+import type { ReactNode } from "react";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,26 +20,53 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
+import type { Puzzle } from "../domain/types";
 import { sheetCount } from "./layOut";
 import { PrintedPages } from "./PrintedPages";
 import type { PaperName, Plan } from "./plan";
-import { printIn, usePlans } from "./RoomPrint";
-import type { Printable } from "./RoomPrint";
+import type { PageWords, Printable } from "./PrintedPages";
+import { plansOf, printIn, useRoomPages } from "./RoomPrint";
 import { PAGE_STYLES, keepStyle, lastStyle } from "./styles";
 import type { PageStyle } from "./styles";
 import "./options.css";
 
-export function PrintOptions({
-  open,
-  onOpenChange,
-  returnTo,
-  ...printable
-}: Printable & {
+interface Sheeted {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Where the keyboard goes once the options close. */
   returnTo: () => HTMLElement | null;
-}) {
+}
+
+/** A room's. */
+export const PrintOptions = ({
+  puzzle,
+  words,
+  ...sheet
+}: Sheeted & { puzzle: Puzzle; words: PageWords }) => (
+  <PageOptions
+    {...sheet}
+    title={Copy.print.title({ title: words.title })}
+    pages={useRoomPages({ puzzle, words })}
+    says={Copy.print.paper}
+  />
+);
+
+interface Choices {
+  title: string;
+  /** What prints, one thing after another. */
+  pages: readonly Printable[];
+  /** Over the button. */
+  says: string;
+  /** What else there is to choose. */
+  children?: ReactNode;
+}
+
+export function PageOptions({
+  open,
+  onOpenChange,
+  returnTo,
+  ...choices
+}: Sheeted & Choices) {
   const phone = useIsMobile();
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -49,45 +78,66 @@ export function PrintOptions({
           returnTo()?.focus();
         }}
       >
-        <Options {...printable} onDone={() => onOpenChange(false)} />
+        <Options {...choices} onDone={() => onOpenChange(false)} />
       </SheetContent>
     </Sheet>
   );
 }
 
-function Options({ onDone, ...printable }: Printable & { onDone: () => void }) {
-  const { puzzle, words } = printable;
-  const plansOf = usePlans(printable);
-  const [plans, setPlans] = useState<readonly Plan[]>([]);
+function Options({
+  title,
+  pages,
+  says,
+  children,
+  onDone,
+}: Choices & { onDone: () => void }) {
+  /** Everything that prints, for each paper. */
+  const [laid, setLaid] = useState<{
+    readonly pages: readonly Printable[];
+    readonly plans: readonly Plan[];
+  }>({ pages: [], plans: [] });
   useEffect(() => {
     let live = true;
     // Laying out draws, which React allows only once it has finished drawing this.
-    queueMicrotask(() => live && setPlans(plansOf()));
+    queueMicrotask(() => {
+      if (!live) return;
+      const all = pages.map(plansOf);
+      setLaid({
+        pages,
+        plans: (all[0] ?? []).map((plan, i) => ({
+          ...plan,
+          sheets: all.flatMap((plans) => plans[i]!.sheets),
+        })),
+      });
+    });
     return () => {
       live = false;
     };
-  }, [plansOf]);
+  }, [pages]);
+  const { plans } = laid;
   const [style, setStyle] = useState<PageStyle>(lastStyle);
   const heading = useId();
-  const pages = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   const count = sheetCount(plans);
   const near = paperNear(navigator.languages);
   const plan = plans.find(({ paper }) => paper.name === near) ?? plans[0];
   return (
-    <div ref={pages} className="po">
+    <div ref={root} className="po">
       <SheetHeader>
-        <SheetTitle>{Copy.print.title({ title: words.title })}</SheetTitle>
+        <SheetTitle>{title}</SheetTitle>
       </SheetHeader>
       {plan === undefined ? (
         <div className="po-preview" />
       ) : (
         <Preview plan={plan}>
-          <PrintedPages
-            puzzle={puzzle}
-            plan={plan}
-            words={words}
-            ink={style.ink}
-          />
+          {laid.pages.map((one, i) => (
+            <PrintedPages
+              key={i}
+              {...one}
+              plan={plansOf(one)[plans.indexOf(plan)]!}
+              ink={style.ink}
+            />
+          ))}
         </Preview>
       )}
       <fieldset className="po-styles" aria-labelledby={heading}>
@@ -104,7 +154,7 @@ function Options({ onDone, ...printable }: Printable & { onDone: () => void }) {
                   setStyle(one);
                   keepStyle(one);
                   // Where the styles differ, which is not the first of several sheets.
-                  pages.current
+                  root.current
                     ?.querySelector(".pp-grid")
                     ?.scrollIntoView({ inline: "center", block: "nearest" });
                 }}
@@ -118,8 +168,9 @@ function Options({ onDone, ...printable }: Printable & { onDone: () => void }) {
           ))}
         </div>
       </fieldset>
+      {children}
       <div className="po-foot">
-        <p>{Copy.print.paper}</p>
+        <p>{says}</p>
         <Button
           type="button"
           size="lg"
@@ -165,13 +216,7 @@ const BETWEEN = 12;
 const PX_PER_MM = 96 / 25.4;
 
 /** The pages, as large as the room for them allows. More than one stand side by side, and scroll. */
-function Preview({
-  plan,
-  children,
-}: {
-  plan: Plan;
-  children: React.ReactNode;
-}) {
+function Preview({ plan, children }: { plan: Plan; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
   // The edges that the browser keeps for itself are part of the sheet somebody will hold.

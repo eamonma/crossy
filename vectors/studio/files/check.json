@@ -1,0 +1,139 @@
+[
+  {
+    "name": "a byline from a file",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      },
+      "meta": {
+        "title": "Pets",
+        "byline": "Ada Vale",
+        "bylineFrom": "file"
+      }
+    },
+    "then": [
+      {
+        "code": "NAME_FROM_FILE",
+        "data": {
+          "byline": "Ada Vale"
+        }
+      }
+    ]
+  },
+  {
+    "name": "a copyright line from a file, under a byline that was written here",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      },
+      "meta": {
+        "title": "Pets",
+        "byline": "Bo Lee",
+        "copyright": "© 2026 Ada Vale",
+        "copyrightFrom": "file"
+      }
+    },
+    "then": [
+      {
+        "code": "NAME_FROM_FILE",
+        "data": {
+          "copyright": "© 2026 Ada Vale"
+        }
+      }
+    ]
+  },
+  {
+    "name": "both are one error",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      },
+      "meta": {
+        "title": "Pets",
+        "byline": "Ada Vale",
+        "bylineFrom": "file",
+        "copyright": "© 2026 Ada Vale",
+        "copyrightFrom": "file"
+      }
+    },
+    "then": [
+      {
+        "code": "NAME_FROM_FILE",
+        "data": {
+          "byline": "Ada Vale",
+          "copyright": "© 2026 Ada Vale"
+        }
+      }
+    ]
+  },
+  {
+    "name": "names that were written here are nobody else's business",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      },
+      "meta": {
+        "title": "Pets",
+        "byline": "Ada Vale",
+        "copyright": "© 2026 Ada Vale"
+      }
+    },
+    "then": []
+  }
+]

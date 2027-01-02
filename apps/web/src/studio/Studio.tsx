@@ -66,6 +66,7 @@ export default function Studio({
             navigate={navigate}
             starting={starting}
             now={device.now}
+            newId={device.newId}
           />
         ) : (
           <PuzzlePage

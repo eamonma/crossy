@@ -14,7 +14,7 @@ import type {
   StudioErrorBody,
   VersionList,
 } from "@crossy/protocol/studio";
-import { Looks, createDocument, derive } from "@crossy/studio";
+import { apply, createDocument, derive, Looks } from "@crossy/studio";
 import { createNoopFeatureFlags } from "../analytics/feature-flags";
 import {
   BOOT_TIMEOUT_MS,
@@ -224,6 +224,25 @@ describe("what can be published", () => {
     expect(await editions(maker, id)).toEqual([]);
     expect(await library(maker)).toEqual([]);
     expect(await h.row("studio_versions", "puzzle_id", id)).toBeUndefined();
+  });
+
+  it("says that a name came in with a file, and publishes once the maker answers for the name", async () => {
+    const maker = await h.maker();
+    const document = finished("CATS", { title: "Pets" });
+    document.meta.byline = "Ada Vale";
+    document.meta.bylineFrom = "file";
+    const { id } = await h.create(maker, document);
+    const refused = await expectError(
+      await send(maker, id, 1),
+      422,
+      "NOT_PUBLISHABLE",
+    );
+    // The code alone: the answer says nothing that is in the puzzle.
+    expect(refused.errors).toEqual([{ code: "NAME_FROM_FILE" }]);
+    expect(await library(maker)).toEqual([]);
+
+    await h.save(maker, id, 1, apply(document, { type: "ownNames" }));
+    expect((await send(maker, id, 2)).status).toBe(201);
   });
 
   it("INV-S12: stores nothing private with the puzzle, and text a column would refuse is mended", async () => {

@@ -9,11 +9,24 @@ import type {
 export interface PuzzleSettings {
   readonly title: string;
   readonly byline: string;
+  readonly copyright: string;
+  /** What is said to whoever solves the puzzle. */
+  readonly blurb: string;
+  /** The names that came in with a file are the maker's. */
+  readonly mine: boolean;
   readonly rows: number;
   readonly cols: number;
   readonly symmetry: Symmetry;
   readonly notes: string;
 }
+
+/** Whether a name is still the one that came in with a file, with these lines in place of the puzzle's. */
+export const hasFileName = (
+  { meta }: Pick<StudioDocument, "meta">,
+  { byline, copyright }: Pick<PuzzleSettings, "byline" | "copyright">,
+): boolean =>
+  (meta.bylineFrom !== undefined && byline === meta.byline) ||
+  (meta.copyrightFrom !== undefined && copyright === meta.copyright);
 
 export const readSettings = ({
   meta,
@@ -23,6 +36,9 @@ export const readSettings = ({
 }: StudioDocument): PuzzleSettings => ({
   title: meta.title,
   byline: meta.byline,
+  copyright: meta.copyright ?? "",
+  blurb: meta.blurb ?? "",
+  mine: false,
   rows: grid.rows,
   cols: grid.cols,
   symmetry: rules.symmetry,
@@ -50,12 +66,16 @@ export function cutBy(
 export const settingsCommands = ({
   title,
   byline,
+  copyright,
+  blurb,
+  mine,
   rows,
   cols,
   symmetry,
   notes,
 }: PuzzleSettings): Command[] => [
-  { type: "setMeta", meta: { title, byline } },
+  { type: "setMeta", meta: { title, byline, copyright, blurb } },
+  ...(mine ? [{ type: "ownNames" } as const] : []),
   { type: "resize", rows, cols },
   { type: "setRule", rules: { symmetry } },
   { type: "setNotes", notes },

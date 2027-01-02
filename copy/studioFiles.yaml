@@ -1,0 +1,254 @@
+# Puzzle files in the Studio, on web: opening one as a puzzle, and taking a puzzle out of the Studio as a
+# file or on paper.
+# The words are design/studio/LANGUAGE.md's. Entry shape and the house rules the lint enforces:
+# docs/design/copy-catalog.md. After an edit, run `pnpm copy:gen` and commit the outputs.
+# What a kind of file has no place for is one thing, and what is the maker's alone and stays in the Studio
+# is another: never word the second as a loss.
+surface: studioFiles
+platforms: [web]
+banned:
+  cell: Say square.
+  format: Say .puz file, .ipuz file or Crossy file.
+messages:
+  # The way in
+
+  studioFiles.export.show:
+    text: "Export puzzle"
+    note: "Button at the foot of Errors and warnings, and a command. It opens the dialog below."
+  studioFiles.export.row:
+    text: "Export"
+    note: "In the menu of a puzzle in the list, after Duplicate."
+
+  # The dialog
+
+  studioFiles.export.title:
+    text: "Export {title}"
+    args: { title: string }
+    note: "Heading. title is the puzzle's, or Untitled."
+  studioFiles.export.kind:
+    text: "Kind of file"
+    note: "Spoken name of the choices below."
+  studioFiles.export.puz.name:
+    text: ".puz file"
+    note: "A choice. The kind of file most crossword apps read."
+  studioFiles.export.puz.says:
+    text: "Opens in most crossword apps."
+    note: "Under .puz file."
+  studioFiles.export.puz.go:
+    text: "Download .puz file"
+    note: "The button, when .puz file is chosen."
+  studioFiles.export.ipuz.name:
+    text: ".ipuz file"
+    note: "A choice. A kind of file that holds all of a puzzle and that fewer apps read."
+  studioFiles.export.ipuz.says:
+    text: "Keeps colours, italics and the look."
+    note: "Under .ipuz file, what sets it apart. The look is how the puzzle is dressed."
+  studioFiles.export.ipuz.go:
+    text: "Download .ipuz file"
+    note: "The button, when .ipuz file is chosen."
+  studioFiles.export.pdf.name:
+    text: "PDF or paper"
+    note: "A choice: the puzzle as printed pages."
+  studioFiles.export.pdf.says:
+    text: "With or without the answers."
+    note: "Under PDF or paper."
+  studioFiles.export.pdf.go:
+    text: "Preview pages"
+    note: "The button, when PDF or paper is chosen. It shows the pages, and what to print."
+  studioFiles.export.crossy.name:
+    text: "Crossy file"
+    note: "A choice. Crossy's own kind of file, for keeping a copy of the whole puzzle."
+  studioFiles.export.crossy.says:
+    text: "Everything, your notes included."
+    note: "Under Crossy file, what sets it apart."
+  studioFiles.export.crossy.go:
+    text: "Download Crossy file"
+    note: "The button, when Crossy file is chosen."
+  studioFiles.export.failed:
+    text: "Couldn't make the file. Try again."
+    note: "In the dialog, when the file could not be made."
+
+  # What a .puz file would be without
+
+  studioFiles.lost.title:
+    text: "A .puz file has no place for:"
+    note: "Over a list of the things below. Shown only when the puzzle has some of them."
+  studioFiles.lost.look:
+    text: "The puzzle's look"
+    note: "In that list: how the maker dressed the puzzle."
+  studioFiles.lost.shades:
+    text: "{count, plural, one {The colour of # square} other {The colours of # squares}}"
+    args: { count: number }
+    note: "In that list."
+  studioFiles.lost.gaps:
+    text: "{count, plural, one {# gap in the grid, now a black square} other {# gaps in the grid, now black squares}}"
+    args: { count: number }
+    note: "In that list: squares that are not part of the grid at all."
+  studioFiles.lost.rebuses:
+    text: "All but the first letter of {count, plural, one {# rebus} other {# rebuses}}"
+    args: { count: number }
+    note: "In that list. A .puz file has room for 99 different rebuses."
+  studioFiles.lost.styles:
+    text: "{count, plural, one {The italics or bold in # clue} other {The italics or bold in # clues}}"
+    args: { count: number }
+    note: "In that list."
+  studioFiles.lost.explanations:
+    text: "{count, plural, one {The explanation of # answer} other {The explanations of # answers}}"
+    args: { count: number }
+    note: "In that list: what the maker wrote to be read after the puzzle is solved."
+  studioFiles.lost.editor:
+    text: "The editor's name"
+    note: "In that list."
+  studioFiles.lost.date:
+    text: "The date"
+    note: "In that list."
+  studioFiles.lost.publisher:
+    text: "The publisher's name"
+    note: "In that list."
+  studioFiles.lost.bars:
+    text: "A .puz file can't hold bars between squares. Choose .ipuz file."
+    note: "In place of that list, when entries of the grid end at bars. There is no .puz file to download."
+
+  studioFiles.lost.marks:
+    text: "{count, plural, one {The mark in # square} other {The marks in # squares}}"
+    args: { count: number }
+    note: "In that list: small letters, lines and pictures in squares, which came with a file another app made."
+  studioFiles.lost.ways:
+    text: "{count, plural, one {The other right answers in # square} other {The other right answers in # squares}}"
+    args: { count: number }
+    note: "In that list: a square can be right with either of two letters."
+  studioFiles.lost.areas:
+    text: "The outlines around squares"
+    note: "In that list: lines around groups of squares, which came with a file another app made."
+  studioFiles.lost.pictures:
+    text: "{count, plural, one {The picture in # clue} other {The pictures in # clues}}"
+    args: { count: number }
+    note: "In that list."
+  studioFiles.lost.sounds:
+    text: "{count, plural, one {The sound in # clue} other {The sounds in # clues}}"
+    args: { count: number }
+    note: "In that list."
+  studioFiles.lost.afterword:
+    text: "The words to read after the solve"
+    note: "In that list: what the maker wrote about the whole puzzle, for whoever has solved the puzzle."
+  studioFiles.lost.difficulty:
+    text: "The difficulty rating"
+    note: "In that list."
+
+  # Opening a file
+
+  studioFiles.opening.show:
+    text: "Open a file"
+    note: "Button beside New puzzle, and under the start of a new puzzle. It opens the browser's file picker."
+  studioFiles.opening.picker:
+    text: "Puzzle files"
+    note: "Spoken name of the file picker."
+  studioFiles.opening.drop:
+    text: "Drop a puzzle file to open the puzzle"
+    note: "Over the page while a file is dragged across it."
+  studioFiles.opening.title:
+    text: "Open {title}?"
+    args: { title: string }
+    note: "Heading, when something in the file is not going to be in the Studio. title is the puzzle's, or the file's name."
+  studioFiles.opening.go:
+    text: "Open puzzle"
+    note: "The button that opens the puzzle all the same."
+  studioFiles.opening.cannot:
+    text: "{file} didn't open"
+    args: { file: string }
+    note: "Heading, when the file can't be opened. file is the file's name. The reason is under the heading."
+  studioFiles.opening.another:
+    text: "Choose another file"
+    note: "The button under that reason."
+  studioFiles.opening.close:
+    text: "Close"
+    note: "The other button under that reason."
+  studioFiles.opening.lostTitle:
+    text: "The Studio has no place for:"
+    note: "Over a list of the things below. Shown only when the file has some of them."
+  studioFiles.opening.lost.symbols:
+    text: "{count, plural, one {The symbol in # square} other {The symbols in # squares}}"
+    args: { count: number }
+    note: "In that list: a square with & or another sign in it. The Studio has letters and digits."
+  studioFiles.opening.lost.letters:
+    text: "The letters somebody has filled in"
+    note: "In that list: the file was saved in the middle of a solve."
+  studioFiles.opening.lost.numbers:
+    text: "The file's own numbering"
+    note: "In that list. Entries have the usual numbers in the Studio."
+  studioFiles.opening.lost.repeats:
+    text: "{count, plural, one {A second clue for # answer in the grid twice, now a spare clue} other {A second clue for # answers in the grid twice, now spare clues}}"
+    args: { count: number }
+    note: "In that list. An answer has one clue in the Studio, wherever it is in the grid. A spare clue is one that is written and not used."
+  studioFiles.opening.lost.words:
+    text: "The end of a note, a clue or a title that is too long"
+    note: "In that list."
+  studioFiles.opening.lost.others:
+    text: "{count, plural, one {# thing only another app understands} other {# things only another app understands}}"
+    args: { count: number }
+    note: "In that list: what another app put in the file for itself, where there is too much to keep."
+  studioFiles.opening.notes:
+    text: "{count, plural, one {# clue goes to your private notes, since its entry has an empty square.} other {# clues go to your private notes, since their entries have empty squares.}}"
+    args: { count: number }
+    note: "Before the puzzle opens. The Studio keeps a clue with the letters of its answer, so a clue of an entry that is not filled has no place yet."
+  studioFiles.opening.notesHead:
+    text: "Clues in {file} for entries with empty squares:"
+    args: { file: string }
+    note: "First line of what is put in the maker's private notes, over those clues."
+  studioFiles.opening.oneAtATime:
+    text: "Open one file at a time."
+    note: "When several files are dropped at once."
+  studioFiles.opening.notAPuzzle:
+    text: "There's no crossword in the file. Choose a .puz, .ipuz or Crossy file."
+    note: "The reason, for any other kind of file."
+  studioFiles.opening.noAnswers:
+    text: "The file has no answers. Ask the maker for a file with answers."
+    note: "The reason, for a file made for solving alone."
+  studioFiles.opening.oversizeGrid:
+    text: "The grid is bigger than {size} by {size}, the largest the Studio opens."
+    args: { size: number }
+    note: "The reason, for a very large grid."
+  studioFiles.opening.newer:
+    text: "The file comes from a newer Crossy. Reload the page, then open the file again."
+    note: "The reason, for a Crossy file this page is too old to read."
+  studioFiles.opening.unread:
+    text: "Couldn't read the file. Try again."
+    note: "The reason, when the browser could not give the file."
+
+  # What is the maker's alone. Kept back on purpose, for privacy
+
+  studioFiles.yours.both:
+    text: "Only you see your private notes and {count, plural, one {# spare clue} other {# spare clues}}, so the file leaves them out."
+    args: { count: number }
+    note: "Under the choice of a file for other people. A spare clue is one the maker wrote and did not use."
+  studioFiles.yours.notes:
+    text: "Only you see your private notes, so the file leaves them out."
+    note: "The same, when there are private notes and no spare clues."
+  studioFiles.yours.clues:
+    text: "{count, plural, one {Only you see # spare clue, so the file leaves the clue out.} other {Only you see # spare clues, so the file leaves them out.}}"
+    args: { count: number }
+    note: "The same, when there are spare clues and no private notes."
+
+  # What is not done yet
+
+  studioFiles.unfinished.squares:
+    text: "{count, plural, one {The grid has # empty square.} other {The grid has # empty squares.}} Some apps open only finished puzzles."
+    args: { count: number }
+    note: "Under the choice of a .puz or .ipuz file."
+  studioFiles.unfinished.clues:
+    text: "{count, plural, one {# entry has no clue.} other {# entries have no clue.}} Some apps open only finished puzzles."
+    args: { count: number }
+    note: "The same, when every square has a letter."
+
+  # Before the browser's print window
+
+  studioFiles.print.title:
+    text: "Print {title}"
+    args: { title: string }
+    note: "Heading over the preview of the pages."
+  studioFiles.print.answers:
+    text: "Print the answers"
+    note: "Switch. When on, a page with the answers comes after the puzzle."
+  studioFiles.print.paper:
+    text: "To keep a PDF, choose Save as PDF in the print window. Pages fit A4 and US Letter."
+    note: "Quiet line over the Print button, which opens the browser's print window."
