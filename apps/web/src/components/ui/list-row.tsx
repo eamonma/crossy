@@ -87,7 +87,7 @@ function ListRowEnd({ className, ...props }: React.ComponentProps<"span">) {
 function ListRowNote({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
-      className={cn("basis-full text-caption text-text-muted", className)}
+      className={cn("min-w-0 basis-full text-caption text-text-muted", className)}
       {...props}
     />
   );
