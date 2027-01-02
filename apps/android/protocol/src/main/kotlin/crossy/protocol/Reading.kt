@@ -68,6 +68,9 @@ internal class JsonRead(private val body: JsonObject, private val at: String) {
     fun intsWithNulls(key: String): List<Int?> =
         (needed(key) as? JsonArray ?: wrong(key, "not a list")).map { row -> if (row is JsonNull) null else row.number { intOrNull } ?: wrong(key, "not a whole number") }
 
+    /** As it was sent, for what this module does not read itself. */
+    fun json(key: String): JsonElement = needed(key)
+
     fun <T> body(key: String, read: (JsonRead) -> T): T = read(of(needed(key), "$at.$key"))
     fun <T> bodyOrNull(key: String, read: (JsonRead) -> T): T? = value(key)?.let { read(of(it, "$at.$key")) }
 

@@ -156,6 +156,67 @@ test("the person asked dismisses a clue, brings it back, and dismisses it for go
   await other.close();
 });
 
+type Box = { x: number; y: number; width: number; height: number };
+const boxesOf = (all: Locator): Promise<Box[]> =>
+  all.evaluateAll((found) =>
+    found.map((one) => one.getBoundingClientRect().toJSON() as Box),
+  );
+const meets = (one: Box | null, others: readonly Box[]): boolean =>
+  one === null ||
+  others.some(
+    (o) =>
+      o.width > 0 &&
+      one.x < o.x + o.width &&
+      o.x < one.x + one.width &&
+      one.y < o.y + o.height &&
+      o.y < one.y + one.height,
+  );
+
+for (const { on, how, viewport } of [
+  { on: "a phone", how: "tap", viewport: { width: 393, height: 852 } },
+  { on: "a desk", how: "click", viewport: { width: 1280, height: 800 } },
+  {
+    on: "a tablet on its side",
+    how: "tap",
+    viewport: { width: 1180, height: 820 },
+  },
+  { on: "a desk", how: "Enter", viewport: { width: 1280, height: 800 } },
+] as const)
+  test(`on ${on}, by ${how}, whoever went to a clue and dismissed it can read it at once, and Undo covers none of it (A26)`, async () => {
+    const game = await harness.createGame();
+    const host = await browser.newPage();
+    const other = await browser.newPage({
+      viewport,
+      hasTouch: how === "tap",
+      isMobile: how === "tap",
+    });
+    await openRoom(host, harness, game.gameId, game.hostToken);
+    await openRoom(other, harness, game.gameId, game.bToken);
+    await askTheOther(host, 12, "7 Across");
+    const press = async (button: Locator) => {
+      if (how === "tap") await button.tap();
+      else if (how === "click") await button.click();
+      else await button.press(how);
+    };
+    await press(other.getByRole("button", { name: "Go to 7 Across" }));
+    await press(
+      other.getByRole("button", { name: "Dismiss 7 Across" }).first(),
+    );
+    const undo = other.locator(".toast-card", { hasText: "Undo" });
+    await expect(undo).toBeVisible();
+    await expect(other.locator("[data-part=clue-band]:visible")).toContainText(
+      "7A",
+    );
+    const under = other.locator(
+      "[data-part=clue-band], [data-testid=grid], [data-place=across], [data-place=down], .key",
+    );
+    await expect
+      .poll(async () => meets(await undo.boundingBox(), await boxesOf(under)))
+      .toBe(false);
+    await host.close();
+    await other.close();
+  });
+
 test("somebody on a crew's page is told there and by the tab, goes to the clue, and is not told again (A18, A24)", async () => {
   test.setTimeout(150_000);
   const greg = await harness.account("Greg Olsen");

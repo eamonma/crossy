@@ -42,7 +42,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -126,19 +125,23 @@ internal fun PlaceUndo(places: Places, place: Place, said: PlaceMessage, style: 
     PlaceButton(
         label, style, enabled = !said.isTooLate,
         // Several messages can stand at once, so each button says which it is of.
-        spoken = "$label. ${said.text}", onFocus = { places.hold(place, it, Places.Hold.FOCUS) }, modifier = modifier,
+        spoken = "$label. ${said.text}", modifier = modifier.standsWhileFocused(places, place),
     ) { places.press(place) }
+}
+
+/** The focus on a message's button stops its time. */
+@Composable
+internal fun Modifier.standsWhileFocused(places: Places, place: Place): Modifier {
+    DisposableEffect(places, place) { onDispose { places.hold(place, false, Places.Hold.FOCUS) } }
+    return onFocusChanged { places.hold(place, it.isFocused, Places.Hold.FOCUS) }
 }
 
 @Composable
 internal fun PlaceButton(
-    label: String, style: TextStyle, modifier: Modifier = Modifier, enabled: Boolean = true, spoken: String? = null, onFocus: (Boolean) -> Unit = {}, onClick: () -> Unit,
+    label: String, style: TextStyle, modifier: Modifier = Modifier, enabled: Boolean = true, spoken: String? = null, onClick: () -> Unit,
 ) {
-    val focus by rememberUpdatedState(onFocus)
-    DisposableEffect(Unit) { onDispose { focus(false) } }
     Box(
         modifier
-            .onFocusChanged { focus(it.isFocused) }
             .clip(RoundedCornerShape(12.dp))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .then(if (spoken == null) Modifier else Modifier.semantics { contentDescription = spoken })

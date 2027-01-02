@@ -16,8 +16,8 @@
  * Test names cite the numbered law they defend so coverage is greppable.
  */
 import { describe, expect, it } from "vitest";
-import { parseClueRuns } from "./clue-runs";
-import type { ClueRuns } from "./clue-runs";
+import { parseClueRuns } from "./clueRuns";
+import type { ClueRuns } from "./clueRuns";
 
 /** Assert the full canonical `{ text, runs? }` output for one raw clue (the vector-case shape). */
 function expectRuns(raw: string, expected: ClueRuns): void {
