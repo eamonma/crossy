@@ -231,7 +231,7 @@
   flex: none;
   align-items: center;
   gap: var(--spacing-3);
-  height: 52px;
+  height: 3.25rem;
   padding: 0 var(--spacing-3);
   border-bottom: 1px solid var(--color-border);
 }
