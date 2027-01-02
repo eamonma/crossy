@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { Help } from "./help";
 import {
+  cannotStamp,
   editReport,
   plannedReport,
   readingReport,
   stampsWith,
 } from "./reports";
-import { SOLVE, catalogOf, smallHelp } from "./small.test-util";
+import { SOLVE, catalogOf, changedArticle, smallHelp } from "./small.test-util";
 
 const read = smallHelp();
 /** The small help after the Rebus key was called Letters, and nobody has read the article again. */
@@ -41,6 +42,12 @@ describe("pnpm help:read", () => {
 
   it("says when nothing has changed", () => {
     expect(readingReport(rebus(read), read)).toContain("Nothing has changed");
+  });
+
+  it("stamps nothing that is not there: the article is put right first", () => {
+    const gone = smallHelp(changedArticle("rebus", "solve.rebus", "solve.reb"));
+    expect(cannotStamp(rebus(gone), gone)).toMatch(/solve\.reb/);
+    expect(cannotStamp(rebus(renamed), renamed)).toBeNull();
   });
 
   it("stamps that article, and no other", () => {

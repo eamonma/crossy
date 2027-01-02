@@ -6,7 +6,7 @@ platforms: [web]
 standIn: true
 watches:
   vectors: [identity/room-colors.json]
-  keys: [join.invite.bodyGuest, settings.account.guestExplanation]
+  keys: [settings.account.guestExplanation]
 why: >-
   The invite asks somebody to choose before they have seen the room. The screen can say watch or solve.
   It has no place for what the others will see of them.
@@ -16,9 +16,9 @@ answer: >-
   {arrival.guest.watch}: you see every letter as it goes in, and you can't type.
 ---
 
-Sign in with {arrival.welcome.continueWith provider=apple} or {arrival.welcome.continueWith provider=discord}.
-{arrival.welcome.anotherWay} sends a code to your email, so you need no password. The first time,
-Crossy asks {arrival.name.title} Your friends see the name you give.
+Under {join.invite.signIn}, choose {arrival.welcome.continueWith provider=apple} or
+{arrival.welcome.continueWith provider=discord}. {arrival.welcome.anotherWay} sends a code to your email, so
+you need no password. The first time, Crossy asks {arrival.name.title} Your friends see the name you give.
 
 ```board
 shows: room

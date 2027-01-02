@@ -14,6 +14,7 @@ import { READ } from "./help";
 import { REPO_ROOT, loadHelp } from "./load";
 import { warningsOf } from "./warnings";
 import {
+  cannotStamp,
   editReport,
   plannedReport,
   readingReport,
@@ -53,7 +54,12 @@ switch (command) {
         `Name an article that can be read: ${help.articles.map((one) => one.slug).join(", ")}.`,
       );
     console.log(readingReport(article, help));
+    const why = cannotStamp(article, help);
+    if (why !== null) fail("", why);
     writeFileSync(join(REPO_ROOT, READ), stampsWith(article, help));
+    console.log(
+      "\nStamped. The stamp says that somebody has read the article against this: change a sentence that is no longer so, and try its steps.",
+    );
     break;
   }
   case "planned":

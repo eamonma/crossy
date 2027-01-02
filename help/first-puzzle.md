@@ -81,5 +81,5 @@ says: Mara and Sena have your link, and have started.
 Press {studioPublish.room.start}, then {studioPublish.room.copy}, and send the link. People solve your puzzle
 because you sent them a link. Crossy has no public list of puzzles.
 
-Nothing is lost when you close the page, as long as {studio.editor.saved} stands under the title. If it says
-{studio.editor.savedHere}, this browser has the only copy.
+Look under the title before you go. {studio.editor.saved} means that you can open the puzzle on any device
+where you sign in. {studio.editor.savedHere} means that clearing the browser's data deletes the puzzle.

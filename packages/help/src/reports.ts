@@ -1,6 +1,7 @@
 // What the commands and the hook say, as text.
 import type { Article, Words } from "./article";
 import { fileOf } from "./article";
+import { checkNames } from "./checks/names";
 import type { Help, Stamp } from "./help";
 import { nameOn, surfaceOf } from "./names";
 import { passagesOf } from "./passages";
@@ -17,12 +18,10 @@ export function readingReport(article: Article, help: Help): string {
     stampOf(article, help),
   );
   const file = fileOf(article.slug);
-  if (changes.length === 0)
-    return `Nothing has changed that ${file} rests on. It is stamped as it was.`;
+  if (changes.length === 0) return `Nothing has changed that ${file} rests on.`;
   return [
     `${file} rests on ${changes.length} that changed since it was read.`,
     ...changes.map((change) => changeReport(change, article, help)),
-    `Stamped. The stamp says that somebody has read the article against this: change a sentence that is no longer so, and try its steps.`,
   ].join("\n\n");
 }
 
@@ -63,6 +62,18 @@ const sentenceOf = ({ words, devices }: Passage, help: Help): string =>
       }
     })
     .join("");
+
+/** Why an article cannot be stamped yet, or null: it quotes or watches what is not there, and a stamp of
+ * nothing would say that somebody has read it. */
+export function cannotStamp(article: Article, help: Help): string | null {
+  const problems = checkNames({ ...help, articles: [article] });
+  return problems.length === 0
+    ? null
+    : [
+        ...problems.map(({ where, message }) => `${where}: ${message}`),
+        "Not stamped. Put the article right, then read it again.",
+      ].join("\n");
+}
 
 /** help/read.json with this article read as it now stands. */
 export function stampsWith(article: Article, help: Help): string {
