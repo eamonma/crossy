@@ -3,6 +3,7 @@
 
 package crossy.ui.ending
 
+import android.graphics.Typeface
 import crossy.ui.GridGeometry
 import crossy.ui.GridGround
 import crossy.ui.copy.EnglishCopy
@@ -47,7 +48,7 @@ class PuzzleEndingTests {
     fun setUp() = EnglishCopy.install()
 
     private fun TestScope.ending(isPlain: Boolean = false, lessMotion: Boolean = false, ask: suspend () -> JsonElement?): PuzzleEnding {
-        val source = EndingSource(ask = { asked++; ask() }, read = { null })
+        val source = EndingSource(ask = { asked++; ask() }, read = { null }, readFace = { Typeface.DEFAULT })
         return PuzzleEnding(source, backgroundScope, { board }, now = { currentTime / 1000.0 }, away = StandardTestDispatcher(testScheduler))
             .apply { want(isPlain, lessMotion, GridGround.STUDIO) }
     }

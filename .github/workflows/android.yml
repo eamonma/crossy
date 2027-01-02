@@ -15,6 +15,10 @@ on:
       - "vectors/**"
       # The files the finish plays.
       - "packages/finish-sound/sounds/**"
+      # What a show's sounds are held to, the faces it cuts letters out of, and the lab's shows.
+      - "apps/web/src/art/ending/sound/heard.json"
+      - "packages/slop/src/node/faces/**"
+      - "apps/web/src/demo/shows.json"
       # The Studio's program is built from these.
       - "packages/studio-desk/**"
       - "packages/studio/**"
@@ -31,6 +35,10 @@ on:
       - "vectors/**"
       # The files the finish plays.
       - "packages/finish-sound/sounds/**"
+      # What a show's sounds are held to, the faces it cuts letters out of, and the lab's shows.
+      - "apps/web/src/art/ending/sound/heard.json"
+      - "packages/slop/src/node/faces/**"
+      - "apps/web/src/demo/shows.json"
       # The Studio's program is built from these.
       - "packages/studio-desk/**"
       - "packages/studio/**"
@@ -65,9 +73,9 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
-      - name: JVM module tests (engine, protocol, store, api, session, design, party, crews, slop, floor, longplayer, finishsound, hand, boards, studio, studioaccount)
+      - name: JVM module tests (engine, protocol, store, api, session, design, party, crews, slop, floor, longplayer, finishsound, hand, stage, showsound, boards, studio, studioaccount)
         working-directory: apps/android
-        run: ./gradlew --no-daemon :engine:test :protocol:test :store:test :api:test :session:test :design:test :party:test :crews:test :slop:test :floor:test :longplayer:test :finishsound:test :hand:test :boards:test :studio:test :studioaccount:test
+        run: ./gradlew --no-daemon :engine:test :protocol:test :store:test :api:test :session:test :design:test :party:test :crews:test :slop:test :floor:test :longplayer:test :finishsound:test :hand:test :stage:test :showsound:test :boards:test :studio:test :studioaccount:test
       - name: UI unit tests (:ui, Robolectric)
         working-directory: apps/android
         run: ./gradlew --no-daemon :ui:testDebugUnitTest
