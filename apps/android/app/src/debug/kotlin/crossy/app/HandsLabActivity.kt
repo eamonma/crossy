@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import crossy.protocol.Board
 import crossy.protocol.Cell
+import crossy.protocol.CellSetMessage
 import crossy.protocol.ClientPuzzle
 import crossy.protocol.Clue
 import crossy.protocol.Clues
@@ -71,11 +72,12 @@ class HandsLabActivity : ComponentActivity() {
         }
         setContent {
             val ground = groundFor(rememberThemeSettingsStore().choice)
-            val store = remember { bench.store() }
+            val store = remember { bench.store(isFinishing = state == "finish") }
             LaunchedEffect(Unit) {
                 if (state != "finish") return@LaunchedEffect
                 delay(2_000)
-                store.receive(ServerMessage.GameCompleted(GameCompletedMessage(seq = 41, at = FINISHED, stats = bench.stats)))
+                bench.lastLetter?.let(store::receive)
+                store.receive(ServerMessage.GameCompleted(GameCompletedMessage(seq = 42, at = FINISHED, stats = bench.stats)))
             }
             CrossyTheme(ground) {
                 Box(Modifier.fillMaxSize().background(ground.tokens.canvas.toColor()).windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -97,10 +99,16 @@ private class HandsBench(
 ) {
     val stats = Stats(solveTimeSeconds = 754, totalEvents = cells.count { it.v != null }, participantCount = people.size, checkCount = 0)
 
-    fun store() = GameStore().also {
+    /** Somebody writes it as the finish begins. */
+    val lastLetter: ServerMessage? = if (status == GameStatus.COMPLETED) null else cells.indices.lastOrNull { cells[it].v != null }?.let { cell ->
+        cells[cell].let { ServerMessage.CellSet(CellSetMessage(seq = 41, cell, it.v, by = it.by!!, commandId = "last", at = FINISHED, hand = it.h)) }
+    }
+
+    fun store(isFinishing: Boolean) = GameStore().also {
+        val last = (lastLetter as? ServerMessage.CellSet)?.message?.cell.takeIf { isFinishing }
         val board = Board(
             seq = 40, status = status, firstFillAt = STARTED, completedAt = FINISHED.takeIf { status == GameStatus.COMPLETED }, abandonedAt = null,
-            cells = cells, checkedWrongCells = wrong, checkCount = if (wrong.isEmpty()) 0 else 1, participants = people, cursors = emptyList(),
+            cells = cells.mapIndexed { cell, held -> if (cell == last) Cell(null, null) else held }, checkedWrongCells = wrong, checkCount = if (wrong.isEmpty()) 0 else 1, participants = people, cursors = emptyList(),
             recentCommandIds = emptyList(), stats = stats.takeIf { status == GameStatus.COMPLETED },
         )
         it.receive(ServerMessage.Welcome(WelcomeMessage(1, WelcomeMessage.SelfIdentity(people.first().userId, Role.SOLVER), board)))
