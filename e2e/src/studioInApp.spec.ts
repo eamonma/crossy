@@ -147,7 +147,9 @@ test("Review says what is in the way, and marks the places on the grid", async (
   await expect(empty).toContainText("2 of 25");
   await panel.getByRole("button", { name: /needs a title/ }).click();
   await page.keyboard.type("Small one");
-  await expect(panel).toContainText("1 thing to do first.");
+  await expect(
+    panel.getByRole("heading", { name: "To finish 1" }),
+  ).toBeVisible();
   await expect(panel).not.toContainText("needs a title");
 
   // In another step the grid has that step's marks.

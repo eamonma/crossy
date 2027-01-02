@@ -49,7 +49,7 @@ describe("ChoiceCard", () => {
     );
     expect(html).toMatch(/^<label/);
     expect(html).toContain('type="radio"');
-    expect(html).toContain('<span aria-hidden="true"><svg>');
+    expect(html).toMatch(/<span aria-hidden="true"[^>]*><svg>/);
   });
 });
 

@@ -1,5 +1,5 @@
 // One of a few choices that need more than a word: a picture over its name, or a line under it. The radio
-// button is the whole card, unseen, so a press anywhere on the card is a press on it.
+// button is the whole card, unseen and under its words, so a press anywhere on the card is a press on it.
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
@@ -29,10 +29,14 @@ function ChoiceCard({
         className="absolute inset-0 m-0 size-full cursor-pointer opacity-0"
         {...props}
       />
-      {picture !== undefined && <span aria-hidden>{picture}</span>}
-      <span className="font-medium">{children}</span>
+      {picture !== undefined && (
+        <span aria-hidden className="relative">
+          {picture}
+        </span>
+      )}
+      <span className="relative font-medium">{children}</span>
       {says !== undefined && (
-        <span className="text-caption text-text-muted">{says}</span>
+        <span className="relative text-caption text-text-muted">{says}</span>
       )}
     </label>
   );
