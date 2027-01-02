@@ -1884,7 +1884,7 @@ fun RoomScreen(
                 }
                 // What the room has to say, in the bar. Whoever is pressed round the board has the words before it.
                 LaunchedEffect(pickedMember != null) { if (pickedMember != null) goOnFromMessage() }
-                val isAside = clueList.isOut || pickedMember != null && clueBar.tile > 0.dp
+                val isAside = clueList.isOut || clueBar.guest(pickedMember != null) == DynamicClueBar.Guest.PERSON
                 // A clue dismissed in the list says so on its own row, with its Undo.
                 val isOnItsRow = clueList.isOut && roomNotices.places.heading(roomNotices.gameId)?.second?.clue != null
                 if (!bare) ClueBarSays(

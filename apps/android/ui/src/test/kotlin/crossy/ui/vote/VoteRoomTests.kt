@@ -716,6 +716,23 @@ class VoteRoomTests {
         text(Copy.check.vote.ended(reason = "expired")).assertExists()
     }
 
+    /** A message waits for them as well, and none of its time goes by where nobody can read it. */
+    @Test
+    fun aMessageComesWhileSomebodyIsPressed() {
+        room()
+        pressLeon()
+        compose.runOnIdle { notices.post(RoomNotice.LINK_COPIED) }
+        step(600)
+        text("Leon").assertExists()
+        text(Copy.room.share.copied).assertDoesNotExist()
+        step(6_000)
+        button(Copy.room.around.back).performClick()
+        step(1_000)
+        text(Copy.room.share.copied).assertExists()
+        step(6_000)
+        text(Copy.room.share.copied).assertDoesNotExist()
+    }
+
     @Test
     fun aMessageInTheVote_leavesThePairItsEnd() {
         room(4)

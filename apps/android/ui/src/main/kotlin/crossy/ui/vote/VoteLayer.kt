@@ -124,7 +124,7 @@ internal fun VoteLayer(
             drawn, ground, avatars, keys.showsSides, reduceMotion, model?.question.orEmpty(), keys::open, if (keys.hasAnswerToGive) keys::give else null, Modifier.fillMaxSize(),
         )
     }
-    Result(vote.result.takeIf { bar.showsResult(isSomebodyPressed) }, bar, layout, ground, Modifier.layoutFrame(slot))
+    Result(vote.result.takeIf { bar.guest(isSomebodyPressed) == DynamicClueBar.Guest.RESULT }, bar, layout, ground, Modifier.layoutFrame(slot))
 }
 
 /** The keyboard at whatever point of the turn it is. */
