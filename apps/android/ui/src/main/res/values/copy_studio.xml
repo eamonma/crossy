@@ -43,7 +43,7 @@
         <item quantity="other">%1$,d days left</item>
     </plurals>
     <!-- Shown when a save fails for want of space. -->
-    <string name="studio_storage_full">There\'s no space to save the puzzle on this device. Free some space, then try again.</string>
+    <string name="studio_storage_full">This device is out of space, so the puzzle isn\'t saved. Free some space, then try again.</string>
     <!-- Button beside a message that something was not saved or not read. -->
     <string name="studio_storage_retry">Try again</string>
     <!-- Label of the field for a word or phrase the new puzzle will have in it. The grid beside the field shows the word as it is typed, then black squares round it. -->

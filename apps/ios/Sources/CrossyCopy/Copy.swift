@@ -6444,7 +6444,7 @@ public enum Copy {
         }
 
         public enum storage {
-            /// There's no space to save the puzzle on this device. Free some space, then try again.
+            /// This device is out of space, so the puzzle isn't saved. Free some space, then try again.
             /// Note: Shown when a save fails for want of space.
             public static var full: String { CopyTable.string("studio.storage.full", "Studio") }
 

@@ -144,8 +144,12 @@ messages:
     platforms: [web]
     note: Under that heading.
   studio.storage.full:
-    text: There's no space to save the puzzle on this device. Free some space, then try again.
+    text: This device is out of space, so the puzzle isn't saved. Free some space, then try again.
     note: Shown when a save fails for want of space.
+    overrides:
+      web:
+        text: There's no space to save the puzzle in this browser. Free some space on this device, then try again.
+        why: On the web the puzzle is in the browser's storage, which another browser on the device does not show.
   studio.storage.retry:
     text: Try again
     note: Button beside a message that something was not saved or not read.
@@ -414,11 +418,19 @@ messages:
   studio.account.gone:
     text: This puzzle is no longer in your account, only on this device.
     note: A line over the grid. The button beside it is Save to your account.
+    overrides:
+      web:
+        text: This puzzle is no longer in your account, only in this browser.
+        why: On the web the puzzle is in the browser's storage, which another browser on the device does not show.
   studio.account.signIn:
     text: Sign in again to save to your account. Your changes are saved on this device.
     note: A line over the grid when the account does not accept the person's sign-in.
+    overrides:
+      web:
+        text: Sign in again to save to your account. Your changes are saved in this browser.
+        why: On the web the puzzle is in the browser's storage, which another browser on the device does not show.
   studio.account.newer:
-    text: Reload the page to keep saving to your account. Your changes are saved on this device.
+    text: Reload the page to keep saving to your account. Your changes are saved in this browser.
     note: A line over the grid when the page is older than the account's copy. The button beside it is Reload.
     overrides:
       ios:
@@ -430,12 +442,24 @@ messages:
   studio.account.tooLarge:
     text: This puzzle is too large to save to your account, so the only copy is on this device.
     note: A line over the grid.
+    overrides:
+      web:
+        text: This puzzle is too large to save to your account, so the only copy is in this browser.
+        why: On the web the puzzle is in the browser's storage, which another browser on the device does not show.
   studio.account.tooMany:
     text: Your account is full, so this puzzle is on this device only. Delete a puzzle you don't need, then try again.
     note: A line over the grid. The button beside it is Try again.
+    overrides:
+      web:
+        text: Your account is full, so this puzzle is in this browser only. Delete a puzzle you don't need, then try again.
+        why: On the web the puzzle is in the browser's storage, which another browser on the device does not show.
   studio.account.refused:
     text: This puzzle can't be saved to your account, so the only copy is on this device.
     note: A line over the grid.
+    overrides:
+      web:
+        text: This puzzle can't be saved to your account, so the only copy is in this browser.
+        why: On the web the puzzle is in the browser's storage, which another browser on the device does not show.
 
   # Panels: the tools beside the grid. tab is the short name where space is tight.
   studio.panels.grid.title:

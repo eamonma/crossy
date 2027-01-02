@@ -357,6 +357,14 @@
 .st-banner:has(> button + button + button) {
   flex-wrap: wrap;
 }
+/* A phone with large text: a button goes under the words too, which beside it would be a word a line. */
+@media (max-width: 18rem) {
+  .st-banner {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    padding-block: var(--spacing-2);
+  }
+}
 .st-banner[data-tone="problem"] {
   background: var(--color-red-3);
 }
