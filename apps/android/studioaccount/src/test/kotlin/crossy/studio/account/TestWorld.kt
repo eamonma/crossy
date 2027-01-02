@@ -90,6 +90,9 @@ class TestPhone(
     val database = databaseIn(folder, { world.now }, folder.name)
     var isOnline = true
 
+    /** Why the account answers nothing though it is heard from. */
+    var refusal: NoAnswer? = null
+
     /** Calls that wait to be let through. */
     var held: MutableList<CompletableDeferred<Unit>>? = null
         private set
@@ -103,6 +106,7 @@ class TestPhone(
     private suspend fun carry(deliver: () -> Unit): NoAnswer? {
         held?.let { calls -> CompletableDeferred<Unit>().also { calls += it }.await() }
         if (!isOnline) return NoAnswer.Offline()
+        refusal?.let { return it }
         deliver()
         return null
     }
