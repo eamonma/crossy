@@ -20,6 +20,8 @@ import crossy.stage.StageTorch
 import crossy.ui.GridGround
 import crossy.ui.GridModule.UNIT
 import crossy.ui.RebusFace
+import crossy.ui.hands.BoardHand
+import crossy.ui.hands.outline
 import crossy.ui.pictures.WrittenOutlines
 import crossy.ui.pictures.outline
 import crossy.ui.pictures.saved
@@ -28,7 +30,7 @@ internal class ShowPainter(private val staged: StagedShow, private val ground: G
     private val geometry = staged.geometry
     private val isDay = ground.board.cell.let { 0.3 * it.red + 0.59 * it.green + 0.11 * it.blue } > 127.5
     private val ink = ground.tokens.ink.argb
-    private val letters: Map<Int, Path>
+    private val letters: Map<Int, ShowLetter>
     private val cuts: Map<Cut, Path>
     private val props: List<List<Path>>
     private val squares: ShowSquares
@@ -38,12 +40,13 @@ internal class ShowPainter(private val staged: StagedShow, private val ground: G
     private data class Cut(val value: String, val face: StageFace)
 
     init {
-        // Each about its own middle, since it may turn and grow.
         fun outline(value: String, face: Typeface) = WrittenOutlines.letter(value, face).apply { offset(-UNIT / 2, -RebusFace.BOARD_CENTRE) }
+        fun written(hand: BoardHand) = ShowLetter(hand.outline(UNIT).apply { offset(-UNIT / 2, -UNIT / 2) }, low = 0f)
         val values = staged.letters.values.toSet()
         val own = Typeface.create(Typeface.DEFAULT, ground.glyphWeight, false)
-        val set = values.associateWith { outline(it, own) }
-        letters = staged.letters.mapValues { set.getValue(it.value) }
+        val set = values.associateWith { ShowLetter(outline(it, own), low = RebusFace.BOARD_CENTRE - UNIT / 2) }
+        // As it was written (D54), until it is cut out of a magazine.
+        letters = staged.letters.mapValues { (cell, value) -> staged.hands[cell]?.let(::written) ?: set.getValue(value) }
         val isCutOut = staged.show.events.any { (it.paper ?: 0.0) > 0 }
         cuts = if (!isCutOut) emptyMap() else values.flatMap { value -> StageFace.entries.map { Cut(value, it) } }.associateWith { outline(it.value, readFace(it.face)) }
         props = staged.show.props.map { prop -> prop.shapes.map { it.path.outline() } }
@@ -102,10 +105,10 @@ internal class ShowPainter(private val staged: StagedShow, private val ground: G
     // Each about its own middle: a letter in module units, the rest in squares.
 
     private fun Canvas.letter(one: StagePainted, letter: StagePainted.Letter) {
-        val outline = letters[one.n] ?: return
+        val written = letters[one.n] ?: return
         val away = ShowMoment.away(one.at, ShowMoment.homeOf(one.n, geometry))
-        translate(0f, LOW * (1 - away).toFloat())
-        drawPath(outline, pen.filling(inkOf(letter), one.see))
+        translate(0f, written.low * (1 - away).toFloat())
+        drawPath(written.outline, pen.filling(inkOf(letter), one.see))
     }
 
     private fun Canvas.cutOut(one: StagePainted, letter: StagePainted.Letter, paper: StageScrap) {
@@ -167,8 +170,6 @@ internal class ShowPainter(private val staged: StagedShow, private val ground: G
     }
 
     private companion object {
-        /** How far under the middle of its square a letter stands at rest. */
-        const val LOW = RebusFace.BOARD_CENTRE - UNIT / 2
         const val ROUNDEST = 0.2
         const val DARKEST = 0.84
         const val SHADE = 0xFF000000.toInt()

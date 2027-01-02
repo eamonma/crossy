@@ -1,8 +1,8 @@
 // The clue browser's row rules pinned against apps/ios ClueBook.ClueBrowserList (DESIGN.md §3
 // achromatic emphasis; D26 cross-references): the active row marked on its axis, the crossing word
 // quietly marked, a filled word de-emphasized (never the current or crossing word), a referenced row
-// washed unless it is current (current wins), and the jump as the pointer's clueClick (first cell,
-// axis set, no first-empty scan).
+// washed unless it is current (current wins), the row the list opens at and where a pressed one lands
+// (design/solve/UX.md, "The clue list").
 package crossy.ui
 
 import crossy.protocol.Clue
@@ -59,9 +59,22 @@ class ClueBrowserTests {
     }
 
     @Test
-    fun `DESIGN10 the jump is the pointer's clueClick, first cell with the axis set`() {
+    fun `a pressed row lands on the word's first empty cell, as the next and previous keys do`() {
         val row = ClueBrowser.rows(down, isAcross = false, selection = null, filled = emptySet(), referenced = emptySet())[0]
-        assertEquals(GridSelection(0, isAcross = false), ClueBrowser.jumpTarget(row))
+        assertEquals(GridSelection(0, isAcross = false), ClueBrowser.landing(row, filled = emptySet()))
+        assertEquals(GridSelection(2, isAcross = false), ClueBrowser.landing(row, filled = setOf(0)))
+        assertEquals(GridSelection(0, isAcross = false), ClueBrowser.landing(row, filled = setOf(0, 2)), "a full word, at its start")
+    }
+
+    @Test
+    fun `the list opens at the current clue, else at the crossing word, else at its top`() {
+        fun opens(selection: GridSelection?) = ClueBrowser.openingRow(
+            ClueBrowser.rows(across, isAcross = true, selection, emptySet(), emptySet()) + ClueBrowser.rows(down, isAcross = false, selection, emptySet(), emptySet()),
+        )?.let { it.number to it.isAcross }
+        assertEquals(5 to true, opens(GridSelection(2, isAcross = true)))
+        assertEquals(1 to false, opens(GridSelection(2, isAcross = false)))
+        assertEquals(5 to true, opens(GridSelection(3, isAcross = false)))
+        assertEquals(null, opens(null))
     }
 
     @Test

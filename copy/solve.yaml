@@ -59,8 +59,12 @@ messages:
         why: On iOS this is a VoiceOver hint, which describes the result in the third person and ends with a full stop, per Apple's guidelines.
   solve.clueList.hide:
     text: Hides the clue list.
-    platforms: [ios]
+    platforms: [ios, android]
     note: VoiceOver hint on the clue bar while the clue list is open. A tap closes the list.
+    overrides:
+      android:
+        text: Hide the clues
+        why: TalkBack's word for what a press on the bar does, an action beside solve.clueList.show and not a sentence.
   solve.clueList.name:
     text: Clue list
     platforms: [ios]

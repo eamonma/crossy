@@ -4705,6 +4705,12 @@ object Copy {
             val invitation: String get() = CopyRuntime.string(R.string.notifications_ask_invitation)
 
             /**
+             * Follow the puzzle while you're away
+             * Note: The same title for someone who has just left a puzzle that is not finished, the first time they do. With notifications on, an Android phone shows how full the grid is and who is in the room once the person leaves Crossy, and tells them when it is solved.
+             */
+            val leftGame: String get() = CopyRuntime.string(R.string.notifications_ask_left_game)
+
+            /**
              * Not now
              * Note: The other button of that sheet. It closes the sheet, which does not come back.
              */
@@ -6680,6 +6686,12 @@ object Copy {
             val hint: String get() = CopyRuntime.string(R.string.share_card_hint)
 
             /**
+             * Preparing…
+             * Note: Takes the place of Share card while the image is fetched, before the share sheet opens. Also its spoken label then, and the share menu button's spoken state on iOS.
+             */
+            val preparing: String get() = CopyRuntime.string(R.string.share_card_preparing)
+
+            /**
              * Couldn't create the card. Try again.
              * Note: Spoken label of the Share card button when the image could not be made. Activating it tries again. On iOS also the share menu's row in its place, shown and spoken. On iOS and Android, the moment the card fails the room says it for a few seconds under its bar, and a screen reader reads it out.
              */
@@ -7550,6 +7562,12 @@ object Copy {
              * Note: Spoken label (web) or action (Android) of the clue bar, which opens the list of every clue. On the web, also the spoken label of the list button at the end of the bar under a finished room's replay.
              */
             val show: String get() = CopyRuntime.string(R.string.solve_clue_list_show)
+
+            /**
+             * Hide the clues
+             * Note: VoiceOver hint on the clue bar while the clue list is open. A tap closes the list.
+             */
+            val hide: String get() = CopyRuntime.string(R.string.solve_clue_list_hide)
 
             /**
              * Clues

@@ -14,7 +14,7 @@ import crossy.ui.PastSeen
 class BoardArt internal constructor(
     private val sheets: BoardSheets,
     private val squares: BoardSquares,
-    /** Each square holds back what ink needs, so only the fainter pencil stands on a rim. */
+    /** Each square holds back what ink needs, so only what is fainter stands on a rim. */
     internal val isDrawn: Boolean,
 ) {
     private val numbers = WrittenOutlines.numbers(squares.geometry)

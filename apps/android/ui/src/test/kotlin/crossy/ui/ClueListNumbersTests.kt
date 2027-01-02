@@ -1,5 +1,5 @@
 // The clue list's column of numbers: every number whole on one line at every text size, every clue
-// starting at the same place, and nothing moved at the ordinary size.
+// starting at the same place, and each number on its clue's first line.
 
 package crossy.ui
 
@@ -63,15 +63,15 @@ class ClueListNumbersTests {
     }
 
     @Test
-    fun atTheOrdinarySizeTheNumbersAndTheCluesStandWhereTheyDid() {
+    fun atTheOrdinarySizeTheNumbersAndTheCluesHaveTheirPlaces() {
         show(1f)
-        val numbers = NUMBERS.map { laid("$it").second }
-        val clues = NUMBERS.map { laid(clueOf(it)).second }
-        assertEquals(listOf(20f to 26f, 20f to 26f, 20f to 26f), numbers.map { it.left to it.width })
-        assertEquals(listOf(56f, 56f, 56f), clues.map { it.left })
-        assertEquals(numbers.map { it.top }, clues.map { it.top })
-        assertEquals(listOf(20f, 20f, 20f), numbers.map { it.height })
-        assertEquals(listOf(44f, 44f), numbers.zipWithNext { a, b -> b.top - a.top })
+        val numbers = NUMBERS.map { laid("$it") }
+        val clues = NUMBERS.map { laid(clueOf(it)) }
+        assertEquals(listOf(20f to 26f, 20f to 26f, 20f to 26f), numbers.map { (_, box) -> box.left to box.width })
+        assertEquals(listOf(56f, 56f, 56f), clues.map { (_, box) -> box.left })
+        fun lines(of: List<Pair<TextLayoutResult, Rect>>) = of.map { (laid, box) -> box.top + laid.firstBaseline }
+        assertEquals(lines(clues), lines(numbers))
+        assertEquals(listOf(50f, 50f), lines(numbers).zipWithNext { a, b -> b - a })
     }
 
     private fun show(fontScale: Float) {
@@ -81,7 +81,7 @@ class ClueListNumbersTests {
         val rows = ClueBrowser.completedRows(NUMBERS.map { Clue(it, clueOf(it), listOf(0)) }, isAcross = true, openNumber = null)
         scenario = ActivityScenario.launch(ComponentActivity::class.java).onActivity {
             it.setContent {
-                CrossyTheme(GridGround.STUDIO) { ClueBrowserSheet(rows, emptyList(), GridGround.STUDIO, onJump = {}, onDismiss = {}) }
+                CrossyTheme(GridGround.STUDIO) { ClueListSheet(rows, emptyList(), GridGround.STUDIO, onJump = {}, onDismiss = {}) }
             }
         }
         compose.waitForIdle()

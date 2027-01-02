@@ -40,11 +40,14 @@ class RoomFactsTests {
         assertEquals("Sunday crew", bare.label)
         assertNull(bare.detail)
 
-        val full = RoomFactsContent.make("Sunday crew", puzzleTitle = "Themeless 12", puzzleAuthor = "A. Setter", puzzleDate = "2026-07-01")
-        assertEquals("Themeless 12 · A. Setter · 2026-07-01", full.detail)
+        val full = RoomFactsContent.make("Sunday crew", RoomPuzzleFacts("Themeless 12", "A. Setter"))
+        assertEquals("Themeless 12 · A. Setter", full.detail)
 
-        val partial = RoomFactsContent.make("Sunday crew", puzzleTitle = "", puzzleAuthor = "A. Setter")
+        val partial = RoomFactsContent.make("Sunday crew", RoomPuzzleFacts("", "A. Setter"))
         assertEquals("A. Setter", partial.detail)
+
+        val called = RoomFactsContent.make("Themeless 12", RoomPuzzleFacts("Themeless 12", "A. Setter"))
+        assertEquals("A. Setter", called.detail, "a room called by its puzzle's title does not say it twice")
     }
 
     @Test

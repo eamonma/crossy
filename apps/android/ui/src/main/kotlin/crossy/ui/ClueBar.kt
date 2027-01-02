@@ -1,41 +1,31 @@
-// The clue slot and the clue list (design/solve/UX.md, Home Row; iOS ClueChrome). The slot shows the
-// clue running through the cursor in a frame that never changes size (SolveLayout.clueSlot): the clue
-// arrows left it for the verb row, so it is all text. A tap opens the clue browser, a scrollable
-// Across/Down list where a tap jumps the cursor to a clue. The browser marks the active row and washes
-// the crossing and cross-referenced rows (achromatic emphasis, DESIGN.md §3; D26), and de-emphasizes a
-// fully filled word. iOS opens its list over the keys (17.4); here it is still a bottom sheet on a solid
-// token surface, with swipe-down to dismiss carried by the sheet. The endgame opens the same sheet.
+// The clue slot (design/solve/UX.md, Home Row; iOS ClueChrome). The slot shows the clue running through the
+// cursor in a frame that never changes size (SolveLayout.clueSlot): the clue arrows left it for the verb row, so
+// it is all text. A tap or a pull down brings the list of every clue down over the keys (ClueList.kt), and the
+// slot is then its header: its top edge stays and the clue is shown in full.
 
 package crossy.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Stable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -52,13 +42,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -72,20 +61,17 @@ import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import crossy.protocol.Direction
+import androidx.compose.ui.util.lerp
 import crossy.ui.asks.AskBarMark
-import crossy.ui.asks.AskMark
 import crossy.ui.asks.AskLineSmall
-import crossy.ui.asks.AskRowNote
+import crossy.ui.asks.AskMark
 import crossy.ui.asks.AskTile
-import crossy.ui.asks.width
 import crossy.ui.asks.BAR_FACE
+import crossy.ui.asks.width
 import crossy.ui.copy.Copy
-import crossy.ui.inplace.Place
-import crossy.ui.inplace.PlaceTurned
-import crossy.ui.inplace.Places
 
 /** The active clue in plain values: its number, its direction and its prose. A null clue renders an
  *  empty bar so the room chrome keeps its height before a clue resolves. */
@@ -124,38 +110,35 @@ internal fun clueRowState(row: ClueBrowserRow): String? = when {
     else -> null
 }
 
-/** The clue slot (design/solve/UX.md, Home Row; iOS ClueChrome at rest): one constant frame per device
+/** The clue slot (design/solve/UX.md, Home Row; iOS ClueChrome): one constant frame per device
  *  class and text size, read off SolveLayout, all text. The label runs in at the start of the first
  *  line in a fixed column sized to the puzzle's widest tag, so the clue's first glyph has one position
  *  for the whole puzzle; the lines the clue takes are centred in the slot; a longer clue steps its type
  *  once (ClueSlotType, over real line counts from the text measurer) and fades at its tail past that.
- *  A tap opens the clue list. While a rebus entry composes the clue keeps the slot: the entry stands
- *  beside its square (design/solve/REBUS.md R8), and the slot offers Rebus to TalkBack (R27). The
- *  list itself stays the bottom sheet (ClueBrowserSheet); the room owns whether it is open, so Escape can close it. */
+ *  While a rebus entry composes the clue keeps the slot: the entry stands beside its square
+ *  (design/solve/REBUS.md R8), and the slot offers Rebus to TalkBack (R27). A tap or a pull down brings [list]
+ *  down from it; the room owns whether it is open, so Escape can close it. */
 @Composable
-fun ClueSlot(
+internal fun ClueSlot(
     layout: SolveLayout,
     clue: ActiveClue?,
     ground: GridGround,
     // The puzzle's largest clue number, which sizes the run-in label column.
     maxClueNumber: Int,
+    list: ClueListMotion,
     modifier: Modifier = Modifier,
     // The slot's TalkBack actions beyond opening the list: Rebus, or Done while an entry is open (R27).
     accessibilityActions: List<CustomAccessibilityAction> = emptyList(),
     // The clue browser's rows (ClueBrowser.rows), Across then Down; empty renders no list to open.
     acrossRows: List<ClueBrowserRow> = emptyList(),
     downRows: List<ClueBrowserRow> = emptyList(),
-    browserOpen: Boolean = false,
-    onBrowserOpenChange: (Boolean) -> Unit = {},
-    // Jump the cursor to a browser row (the room sets the selection; the list closes).
+    isOpen: Boolean = false,
+    onOpenChange: (Boolean) -> Unit = {},
+    // Takes the cursor to a row's clue; the list closes.
     onJump: (ClueBrowserRow) -> Unit = {},
-    // Whoever asked the reader about this clue (design/solve/ASKING.md A11), and their pictures.
+    asks: ClueRowAsks,
+    // Whoever asked the reader about this clue (design/solve/ASKING.md A11).
     mark: AskMark? = null,
-    avatars: RosterAvatars = RosterAvatars.none,
-    // Opens the menu of a row's clue, by name (A5). Null where nobody can be asked.
-    onAsk: ((ClueBrowserRow) -> Unit)? = null,
-    // Done with a row's clue, which somebody asked about (A26).
-    onDismissAsk: (ClueBrowserRow) -> Unit = {},
     // The line that says somebody asked, once it is small (A25). The clue's words keep clear of it.
     asked: AskTile? = null,
     // The bar has a message in it and not the clue (inplace/ClueBarSays.kt), or one small at its end this wide.
@@ -163,78 +146,79 @@ fun ClueSlot(
     small: Dp = 0.dp,
     // A check vote's small pair of keys, outside everything else at the bar's end (vote/VotePair.kt).
     pair: Dp = 0.dp,
-    places: Places? = null,
-    gameId: String = "",
 ) {
     val askedWidth = asked?.width(layout.slotType)
     val reserve = (if (askedWidth == null) 0.dp else askedWidth + AskTile.INSET + AskTile.GAP - ClueSlotType.HORIZONTAL_PADDING.dp) + small + pair
     val still = rememberReduceMotion()
     val clueShown by animateFloatAsState(if (isSaying) 0f else 1f, tween(if (still) 0 else 160), label = "")
-    val hasBrowser = acrossRows.isNotEmpty() || downRows.isNotEmpty()
-    val open by rememberUpdatedState(onBrowserOpenChange)
+    val hasList = acrossRows.isNotEmpty() || downRows.isNotEmpty()
+    // The words are the header's from the first of the list to the last of it.
+    val setting = clueSetting(clue, layout, maxClueNumber, reserve, isHeader = list.isOut)
+    val slot = layout.clueSlot.height
+    val density = LocalDensity.current
+    SideEffect { list.travel = with(density) { layout.clueList.height.dp.toPx() } }
+    LaunchedEffect(isOpen) { list.settle(isOpen && hasList, cuts = still) }
+    BackHandler(isOpen) { onOpenChange(false) }
+    fun release(open: Boolean) {
+        onOpenChange(open)
+        // Let go where it was, so nobody hears of a change.
+        list.settle(open, cuts = still)
+    }
     Box(modifier) {
         Box(
             Modifier
-                .fillMaxSize()
+                .comesDown { slot + layout.clueList.height * list.progress }
                 .clip(RoundedCornerShape(SLOT_CORNER_RADIUS.dp))
                 .background(ground.tokens.cell.toColor()),
         ) {
+            fun headerHeight() = lerp(slot, setting.height, list.progress)
             Box(
                 Modifier
-                    .fillMaxSize()
+                    .comesDown(::headerHeight)
                     // The whole slot is the list's door: one element reads the clue's spoken name and prose,
                     // a button that shows all clues where one opens.
-                    .then(
-                        if (hasBrowser) {
-                            Modifier.semantics(mergeDescendants = true) {
-                                contentDescription = clueBarSpeech(clue)
-                                role = Role.Button
-                                stateDescription = Copy.solve.clueList.show
-                                onClick { open(true); true }
-                                if (accessibilityActions.isNotEmpty()) customActions = accessibilityActions
-                            }
-                        } else {
-                            Modifier.semantics(mergeDescendants = true) {
-                                contentDescription = clueBarSpeech(clue)
-                                if (accessibilityActions.isNotEmpty()) customActions = accessibilityActions
-                            }
-                        },
-                    )
-                    .pointerInput(hasBrowser) {
-                        if (hasBrowser) detectTapGestures { open(true) }
-                    },
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = clueBarSpeech(clue)
+                        if (accessibilityActions.isNotEmpty()) customActions = accessibilityActions
+                        if (!hasList) return@semantics
+                        role = Role.Button
+                        stateDescription = if (isOpen) Copy.solve.clueList.hide else Copy.solve.clueList.show
+                        onClick { onOpenChange(!isOpen); true }
+                    }
+                    .pullsClueList(list, enabled = hasList, onRelease = ::release)
+                    .pointerInput(hasList, isOpen) { if (hasList) detectTapGestures { onOpenChange(!isOpen) } },
             ) {
-                Box(Modifier.graphicsLayer { alpha = clueShown }) { ClueSlotWords(clue, ground, layout, maxClueNumber, reserve) }
+                Box(Modifier.graphicsLayer { alpha = clueShown }) { ClueSlotWords(clue, ground, layout.slotType, setting, ::headerHeight) }
             }
             if (asked != null && askedWidth != null) {
                 AskLineSmall(
-                    asked, ground, layout.slotType, avatars, askedWidth, layout.clueSlot.height.dp - AskTile.INSET * 2,
-                    Modifier.align(Alignment.CenterEnd).padding(end = AskTile.INSET + pair),
+                    asked, ground, layout.slotType, asks.avatars, askedWidth, slot.dp - AskTile.INSET * 2,
+                    Modifier.align(Alignment.TopEnd).padding(end = AskTile.INSET + pair, top = AskTile.INSET),
+                )
+            }
+            if (list.isOut) {
+                val rows = Modifier.padding(top = setting.height.dp).height((slot + layout.clueList.height - setting.height).coerceAtLeast(0f).dp)
+                ClueListOverKeys(list, acrossRows, downRows, ground, asks, onJump = { onJump(it); onOpenChange(false) }, onRelease = ::release, rows)
+                Box(
+                    Modifier.padding(horizontal = 14.dp).offset(y = setting.height.dp).fillMaxWidth().height(1.dp)
+                        .graphicsLayer { alpha = list.progress }.background(ground.tokens.ink.toColor().copy(alpha = 0.08f)),
                 )
             }
         }
         if (mark != null && clue != null && !isSaying) {
             AskBarMark(
-                mark, FlareClue(clue.number, clue.isAcross, clue.prose, emptyList()), ground, avatars,
+                mark, FlareClue(clue.number, clue.isAcross, clue.prose, emptyList()), ground, asks.avatars,
                 Modifier.align(Alignment.TopEnd).offset(x = (-12).dp - reserve, y = BAR_FACE * -0.5f),
             )
         }
     }
+}
 
-    if (browserOpen && hasBrowser) {
-        ClueBrowserSheet(
-            acrossRows = acrossRows,
-            downRows = downRows,
-            ground = ground,
-            onJump = { row -> onJump(row); open(false) },
-            onDismiss = { open(false) },
-            avatars = avatars,
-            onAsk = onAsk,
-            onDismissAsk = onDismissAsk,
-            places = places,
-            gameId = gameId,
-        )
-    }
+/** As tall as [height] says, in dp, from the top of a frame that stays as it is. */
+private fun Modifier.comesDown(height: () -> Float): Modifier = layout { measurable, constraints ->
+    val tall = height().dp.roundToPx()
+    val placed = measurable.measure(constraints.copy(minWidth = constraints.maxWidth, minHeight = tall, maxHeight = tall))
+    layout(placed.width, constraints.constrainHeight(tall)) { placed.place(0, 0) }
 }
 
 internal const val SLOT_CORNER_RADIUS = 14f
@@ -272,15 +256,18 @@ private fun clueStyle(size: Float, line: Float, indent: Float): TextStyle = Text
     lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
 )
 
-/** The slot's words: the step chosen from the clue's real line counts at both sizes, the shown lines
- *  centred in the constant frame, the tag run in on the first line's baseline, the tail faded when the
- *  clue still does not fit. */
+/** How a clue is set: its type, its lines and the height they ask for. */
+private class ClueSetting(
+    val step: ClueSlotType.Step, val style: TextStyle, val lineHeight: Float, val lines: Int, val textWidth: Float,
+    /** The slot's own, or taller where the list's header needs it to show the clue in full. */
+    val height: Float,
+)
+
+/** The step is chosen from the clue's real line counts at both sizes, never from a count of characters. */
 @Composable
-private fun ClueSlotWords(clue: ActiveClue?, ground: GridGround, layout: SolveLayout, maxClueNumber: Int, reserve: Dp) {
-    val tokens = ground.tokens
+private fun clueSetting(clue: ActiveClue?, layout: SolveLayout, maxClueNumber: Int, reserve: Dp, isHeader: Boolean): ClueSetting {
     val scale = layout.slotType
-    val slot = layout.clueSlot
-    val textWidth = slot.width - ClueSlotType.HORIZONTAL_PADDING * 2 - reserve.value
+    val textWidth = layout.clueSlot.width - ClueSlotType.HORIZONTAL_PADDING * 2 - reserve.value
     val column = labelColumn(maxClueNumber, scale)
     val regularStyle = clueStyle(scale.clue, scale.clueLine, column)
     val smallStyle = clueStyle(scale.step, scale.stepLine, column)
@@ -298,14 +285,27 @@ private fun ClueSlotWords(clue: ActiveClue?, ground: GridGround, layout: SolveLa
             r to sm
         }
     }
-    val step = ClueSlotType.step(layout.deviceClass, scale, regular, small)
+    val step = if (isHeader) ClueSlotType.openStep(scale, regular, small) else ClueSlotType.step(layout.deviceClass, scale, regular, small)
     val lineHeight = ClueSlotType.lineHeight(step, scale)
-    val shown = ClueSlotType.shownLines(step, scale, regular, small)
-    val top = ClueSlotType.topInset(slot.height, lineHeight, shown)
+    val lines = ClueSlotType.shownLines(step, scale, regular, small)
+    val slot = layout.clueSlot.height
+    return ClueSetting(
+        step, if (step.fontSize == scale.clue) regularStyle else smallStyle, lineHeight, lines, textWidth,
+        height = if (isHeader) ClueSlotType.openHeight(slot, lineHeight, lines) else slot,
+    )
+}
+
+/** The slot's words: the lines centred in [height], the tag run in on the first line's baseline, the tail faded
+ *  when the clue still does not fit. */
+@Composable
+private fun ClueSlotWords(clue: ActiveClue?, ground: GridGround, scale: SlotTypeScale, setting: ClueSetting, height: () -> Float) {
+    val tokens = ground.tokens
+    val step = setting.step
     Box(
         Modifier
             .fillMaxSize()
-            .padding(start = ClueSlotType.HORIZONTAL_PADDING.dp, end = ClueSlotType.HORIZONTAL_PADDING.dp, top = top.dp),
+            .padding(horizontal = ClueSlotType.HORIZONTAL_PADDING.dp)
+            .offset { IntOffset(0, ClueSlotType.topInset(height(), setting.lineHeight, setting.lines).dp.roundToPx()) },
     ) {
         if (clue == null) {
             Text(
@@ -315,24 +315,23 @@ private fun ClueSlotWords(clue: ActiveClue?, ground: GridGround, layout: SolveLa
             )
             return@Box
         }
-        val style = if (step.fontSize == scale.clue) regularStyle else smallStyle
-        val lastLineTop = lineHeight * (step.lineLimit - 1)
+        val lastLineTop = setting.lineHeight * (step.lineLimit - 1)
         Layout(
             content = {
                 Text(clue.tag, color = tokens.number.toColor(), style = tagStyle(scale), maxLines = 1)
                 Text(
                     clue.prose,
                     color = tokens.ink.toColor(),
-                    style = style,
+                    style = setting.style,
                     maxLines = step.lineLimit,
                     overflow = TextOverflow.Clip,
                     modifier = Modifier
-                        .width(textWidth.dp)
-                        .then(if (step.overflows) Modifier.tailFade(lastLineTop, lineHeight) else Modifier),
+                        .width(setting.textWidth.dp)
+                        .then(if (step.overflows) Modifier.tailFade(lastLineTop, setting.lineHeight) else Modifier),
                 )
             },
         ) { measurables, constraints ->
-            val words = measurables[1].measure(constraints.copy(minHeight = 0))
+            val words = measurables[1].measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
             val tag = measurables[0].measure(Constraints())
             val wordsBase = words[FirstBaseline].takeIf { it != AlignmentLine.Unspecified } ?: 0
             val tagBase = tag[FirstBaseline].takeIf { it != AlignmentLine.Unspecified } ?: 0
@@ -365,175 +364,3 @@ private fun Modifier.tailFade(lastLineTop: Float, lineHeight: Float): Modifier =
             blendMode = BlendMode.DstIn,
         )
     }
-
-/** The clue browser: the scrollable Across/Down list the bar opens (iOS ClueChrome.browserList). A
- *  bottom sheet carries the swipe-down dismissal; a tap on a row jumps and closes. The active row wears
- *  a quiet ink wash, the crossing word half of one, a cross-referenced clue a fainter rung, and a
- *  filled word de-emphasizes (achromatic emphasis, DESIGN.md §3). */
-@Composable
-internal fun ClueBrowserSheet(
-    acrossRows: List<ClueBrowserRow>,
-    downRows: List<ClueBrowserRow>,
-    ground: GridGround,
-    onJump: (ClueBrowserRow) -> Unit,
-    onDismiss: () -> Unit,
-    endgameClues: Boolean = false,
-    avatars: RosterAvatars = RosterAvatars.none,
-    onAsk: ((ClueBrowserRow) -> Unit)? = null,
-    onDismissAsk: (ClueBrowserRow) -> Unit = {},
-    places: Places? = null,
-    gameId: String = "",
-    // What stands over the clues and goes with them as they scroll.
-    head: @Composable () -> Unit = {},
-) {
-    // The list is a window of its own over the room, so a row that was dismissed says so itself.
-    val done = remember { DismissedRows() }
-    AppSheet(ground, onDismiss = onDismiss, halfway = true) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp)
-                .padding(bottom = 24.dp),
-        ) {
-            head()
-            for ((isAcross, rows) in listOf(true to acrossRows, false to downRows)) {
-                ClueBrowserSection(
-                    Copy.solve.direction.name(direction = directionCode(isAcross)), rows, ground, onJump, endgameClues, avatars, onAsk, onDismissAsk, places, gameId, done,
-                )
-            }
-        }
-    }
-}
-
-/** How tall the note was on each row whose clue was dismissed while the list is open, and on the rows that have one. */
-@Stable
-private class DismissedRows {
-    private val px = mutableStateMapOf<Pair<Int, Boolean>, Int>()
-
-    fun measured(row: ClueBrowserRow): Modifier = Modifier.onSizeChanged { px[row.number to row.isAcross] = it.height }
-    fun of(row: ClueBrowserRow): Int? = px[row.number to row.isAcross]
-}
-
-@Composable
-private fun ClueBrowserSection(
-    title: String,
-    rows: List<ClueBrowserRow>,
-    ground: GridGround,
-    onJump: (ClueBrowserRow) -> Unit,
-    endgameClues: Boolean,
-    avatars: RosterAvatars,
-    onAsk: ((ClueBrowserRow) -> Unit)?,
-    onDismissAsk: (ClueBrowserRow) -> Unit,
-    places: Places?,
-    gameId: String,
-    done: DismissedRows,
-) {
-    if (rows.isEmpty()) return
-    val tokens = ground.tokens
-    Text(
-        title.uppercase(),
-        color = tokens.number.toColor(),
-        fontSize = 11.sp,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier
-            .padding(start = 6.dp, top = 12.dp, bottom = 4.dp)
-            .semantics { heading() },
-    )
-    for (row in rows) {
-        ClueBrowserRowItem(row, ground, onJump, endgameClues, avatars, onAsk, onDismissAsk, places, gameId, done)
-    }
-}
-
-private val ROW_NUMBER = 13.sp
-
-/** The column of a list's numbers, the same on every row: twice as wide as the numbers are tall, which
- *  holds three digits at any text size. */
-@Composable
-private fun numberColumn(): Dp = with(LocalDensity.current) { ROW_NUMBER.toDp() } * 2
-
-@Composable
-private fun ClueBrowserRowItem(
-    row: ClueBrowserRow,
-    ground: GridGround,
-    onJump: (ClueBrowserRow) -> Unit,
-    endgameClues: Boolean,
-    avatars: RosterAvatars,
-    onAsk: ((ClueBrowserRow) -> Unit)?,
-    onDismissAsk: (ClueBrowserRow) -> Unit,
-    places: Places?,
-    gameId: String,
-    done: DismissedRows,
-) {
-    val tokens = ground.tokens
-    // Achromatic emphasis (DESIGN.md §3): the current word leans on a quiet ink wash, the crossing word
-    // on half of one, a referenced clue on a fainter rung, everything else nothing.
-    val wash = when {
-        row.isCurrent -> 0.10f
-        row.isCrossing -> 0.05f
-        row.isReferenced -> 0.03f
-        else -> 0f
-    }
-    // One spoken row (iOS browserList row label): the clue's spoken name and prose merge, and the
-    // active/filled state rides as a state word.
-    val rowState = clueRowState(row)
-    val strength = if (row.isDimmed) 0.4f else 1f
-    Column {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 2.dp)
-            .then(if (endgameClues) Modifier.heightIn(min = 48.dp) else Modifier)
-            .clip(RoundedCornerShape(10.dp))
-            .background(tokens.ink.toColor().copy(alpha = wash))
-            .semantics(mergeDescendants = true) {
-                contentDescription = clueRowSpeech(row)
-                role = Role.Button
-                if (rowState != null) stateDescription = rowState
-                onClick { onJump(row); true }
-                val label = Copy.solve.clueName(number = row.number, direction = directionCode(row.isAcross))
-                customActions = listOfNotNull(
-                    onAsk?.let { CustomAccessibilityAction(Copy.asking.menu.ask(label = label)) { it(row); true } },
-                    row.mark?.let { CustomAccessibilityAction(Copy.asking.dismiss.clue(label = label)) { onDismissAsk(row); true } },
-                )
-            }
-            .pointerInput(row) { detectTapGestures { onJump(row) } }
-            .padding(horizontal = 8.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(
-            "${row.number}",
-            color = tokens.number.toColor(),
-            fontSize = ROW_NUMBER,
-            fontWeight = FontWeight.SemiBold,
-            style = TextStyle.Default.withTabularNumerals(),
-            maxLines = 1,
-            softWrap = false,
-            modifier = Modifier.width(numberColumn()).heightIn(min = 20.dp).alpha(strength),
-            textAlign = androidx.compose.ui.text.style.TextAlign.End,
-        )
-        Column(Modifier.weight(1f)) {
-            Text(
-                row.prose,
-                color = tokens.ink.toColor(),
-                fontSize = 14.sp,
-                fontWeight = if (row.isCurrent) FontWeight.SemiBold else FontWeight.Normal,
-                modifier = Modifier.alpha(strength),
-            )
-            row.mark?.let { Box(done.measured(row)) { AskRowNote(it, ground, avatars) { onDismissAsk(row) } } }
-        }
-    }
-    // Where the note was: what its press came to, and then the room it had for as long as the list is open.
-    val was = done.of(row)
-    if (row.mark == null && was != null && places != null) {
-        val place = Place.Room(gameId)
-        val tall = with(LocalDensity.current) { was.toDp() }
-        if (places.said[place]?.clue?.let { it.number == row.number && (it.direction == Direction.ACROSS) == row.isAcross } == true) {
-            PlaceTurned(places, place, tall, Modifier.padding(start = 32.dp, bottom = 10.dp))
-        } else {
-            Spacer(Modifier.height(tall))
-        }
-    }
-    }
-}

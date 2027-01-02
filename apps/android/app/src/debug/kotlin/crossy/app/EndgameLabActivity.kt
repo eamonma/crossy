@@ -98,10 +98,12 @@ import crossy.ui.ReactionBook
 import crossy.ui.ReactionSticker
 import crossy.ui.ReactionStickerLayer
 import crossy.ui.RoomBar
+import crossy.ui.ShareCardAct
 import crossy.ui.copy.CopyRuntime
 import crossy.ui.personalities.PersonalitiesStaging
 import crossy.ui.reactionNow
 import crossy.ui.rememberReduceMotion
+import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -196,8 +198,8 @@ class EndgameLabActivity : ComponentActivity() {
                             ground = ground,
                             reduceMotion = reduceMotion,
                             modifier = Modifier.weight(1f).fillMaxWidth(),
-                            onShareCard = {
-                                Toast.makeText(this@EndgameLabActivity, "Share card requested", Toast.LENGTH_SHORT).show()
+                            shareCard = remember {
+                                ShareCardAct(MainScope()) { Toast.makeText(this@EndgameLabActivity, "Share card requested", Toast.LENGTH_SHORT).show() }
                             },
                             onReact = { emoji, cell ->
                                 stickers = ReactionBook.place(stickers, members.first().first, emoji, cell ?: reactionCell, reactionNow())

@@ -512,6 +512,27 @@ class CrewsModelTests {
     }
 
     @Test
+    fun `leaving a game that goes on is a reason too, crews or none, and there is one answer to both`() = runTest {
+        server.crewList = CrewsAnswer.Got(listOf(Sample.crew("duo")))
+        val model = open()
+        model.leftGame()
+        assertEquals(NotificationReason.LeftGame, model.notificationReason)
+        model.answerNotifications()
+        assertNull(model.notificationReason)
+        model.leftGame()
+        assertNull(model.notificationReason)
+
+        val other = model()
+        other.account("theo", emptyList())
+        assertNull(other.notificationReason)
+        other.leftGame()
+        assertEquals(NotificationReason.LeftGame, other.notificationReason)
+        // Whoever signs in next has left nothing.
+        other.account("ada", emptyList())
+        assertNull(other.notificationReason)
+    }
+
+    @Test
     fun `joining from a notification goes where it leads, for somebody not known to have crews`() = runTest {
         server.joined = CrewsAnswer.Got(JoinedInvitation.Game(JoinedGame("g-1", Role.SOLVER)))
         val model = open(features = emptyList())

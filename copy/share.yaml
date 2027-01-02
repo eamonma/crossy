@@ -31,7 +31,7 @@ messages:
   share.card.preparing:
     text: Preparing…
     inProgress: true
-    platforms: [ios]
+    platforms: [ios, android]
     note: Takes the place of Share card while the image is fetched, before the share sheet opens. Also its spoken label then, and the share menu button's spoken state on iOS.
   share.card.retry:
     text: Try again
