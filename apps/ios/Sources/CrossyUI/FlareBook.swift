@@ -111,6 +111,8 @@ public struct FlareShowing: Equatable, Sendable {
     public var heldFrom: TimeInterval
     /// Set once the viewer went to the word: where they were, and when they went (F12).
     public var went: Went?
+    /// The viewer went on with the puzzle, and the clue has its place back.
+    public var isSmall = false
 
     public struct Went: Equatable, Sendable {
         public let from: GridSelection
@@ -167,6 +169,12 @@ public struct FlareBook: Equatable, Sendable {
     public private(set) var showing: FlareShowing?
 
     public init() {}
+
+    /// The line has the clue's place (F10): until the viewer's first press, and not once they have gone.
+    var isWhole: Bool { showing.map { !$0.isSmall && $0.went == nil } ?? false }
+
+    /// A key, or a press on the board.
+    mutating func act() { if isWhole { showing?.isSmall = true } }
 
     // MARK: - Receiving
 

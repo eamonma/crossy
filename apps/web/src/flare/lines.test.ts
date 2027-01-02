@@ -10,6 +10,7 @@ import {
   sentLine,
   wordTag,
 } from "./lines";
+import { joinList } from "../ui/listJoin";
 import type { FlareShown } from "./model";
 
 const puzzle = fixturePuzzle();
@@ -31,21 +32,25 @@ function shown(names: (string | null)[]): FlareShown {
   };
 }
 
+/** As the line has it (SaidOfClue.tsx). */
+const here = (names: (string | null)[]): string => {
+  const by = callerNames(shown(names));
+  return hereLine(joinList(by), by.length);
+};
+
 describe("F11 the line says who and where", () => {
   it("F11: one caller is here", () => {
-    expect(hereLine(shown(["Mara"]))).toBe("Mara is here");
+    expect(here(["Mara"])).toBe("Mara is here");
   });
 
   it("F14: a joined flare names everyone calling it, joined by common.list", () => {
-    expect(hereLine(shown(["Mara", "Jun"]))).toBe("Mara and Jun are here");
-    expect(hereLine(shown(["Mara", "Jun", "Ivo"]))).toBe(
-      "Mara, Jun, and Ivo are here",
-    );
+    expect(here(["Mara", "Jun"])).toBe("Mara and Jun are here");
+    expect(here(["Mara", "Jun", "Ivo"])).toBe("Mara, Jun, and Ivo are here");
   });
 
   it("F15: a sender with no known name is common.someone", () => {
     expect(callerNames(shown([null]))).toEqual([Copy.common.someone]);
-    expect(hereLine(shown([null]))).toBe(`${Copy.common.someone} is here`);
+    expect(here([null])).toBe(`${Copy.common.someone} is here`);
   });
 
   it("F11: the clue's short label is solve.clueTag", () => {

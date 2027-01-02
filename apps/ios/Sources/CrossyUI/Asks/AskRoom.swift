@@ -174,7 +174,7 @@ public final class AskRoomModel {
             notice.wasFilled || !ClueBrowserList.isFilled(entry, filled: room.filled)
         else { return nil }
         let person = RosterMember(asker: ask.by, roster: room.roster)
-        line.arrive(entry, by: [person], at: clock())
+        line.arrive(entry, by: [person])
         timeLine()
         return Copy.asking.askedClue(names: person.displayName, label: entry.spokenName, clue: entry.text)
     }
@@ -255,13 +255,13 @@ public final class AskRoomModel {
     // MARK: - The line
 
     func freeLine(_ isFree: Bool) {
-        line.see(isFree, at: clock())
+        line.see(isFree)
         timeLine()
     }
 
-    /// A key, or a press on the board (A25).
+    /// A key, or a press on the board (A25, A27).
     func act() {
-        line.act(on: isOn, at: clock())
+        line.act(on: isOn)
         timeLine()
     }
 

@@ -180,7 +180,7 @@ class AskRoomModel(
         val clue = room.clues.of(notice.clue)
         if (!room.isOngoing || clue == null || (!notice.wasFilled && clue.isFilledIn(room.filled))) return null
         val person = ask.by.askFace(room.roster)
-        line = line.arrived(clue, person, clock())
+        line = line.arrived(clue, person)
         timeLine()
         return Copy.asking.askedClue(names = person.displayName, label = clue.label, clue = clue.text)
     }
@@ -214,13 +214,13 @@ class AskRoomModel(
     // MARK: The line
 
     fun freeLine(isFree: Boolean) {
-        line = line.seen(isFree, clock())
+        line = line.seen(isFree)
         timeLine()
     }
 
-    /** A key, or a press on the board (A25). */
+    /** A key, or a press on the board (A25, A27). */
     fun act() {
-        line = line.acted(isOn, clock())
+        line = line.acted(isOn)
         timeLine()
     }
 

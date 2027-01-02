@@ -11,6 +11,8 @@ import { callerNames, hereLine, wordName, wordTag } from "./lines";
 import { onCalledWord } from "./model";
 import type { FlareCaller, FlareShown } from "./model";
 import { RoomLine } from "./RoomLine";
+import { SaidOfClue } from "./SaidOfClue";
+import { joinList } from "../ui/listJoin";
 
 /** A caller's picture leaves a rim of their colour, as wide as a round face's (PersonAvatar.tsx). */
 const RIM = 2.5;
@@ -96,18 +98,13 @@ export function FlareLine({
           );
         })}
       </span>
-      <span className="min-w-0 truncate font-semibold text-text">
-        {hereLine(shown)}
-      </span>
-      <span className="shrink-0 text-caption font-bold tabular-nums text-text-subtle">
-        {wordTag(shown.clue)}
-      </span>
-      {/* After going the clue is yours, in the clue bar: the line keeps room for the way back. */}
-      {shown.went === null && (
-        <span className="min-w-0 shrink-99 truncate text-text-muted">
-          {shown.clue.text ?? ""}
-        </span>
-      )}
+      <SaidOfClue
+        name={joinList(names)}
+        ways={[(args) => hereLine(args.name, names.length)]}
+        tag={wordTag(shown.clue)}
+        // After going the clue is yours, in the clue bar: the line keeps room for the way back.
+        clue={shown.went === null ? (shown.clue.text ?? "") : null}
+      />
     </RoomLine>
   );
 }
