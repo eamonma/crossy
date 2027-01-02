@@ -1,6 +1,6 @@
-// Whether a JSON value is a sound document: the checks D1 to D10 of design/studio/ARCHITECTURE.md, section 8, pinned by
-// vectors/studio/document.json; the twin of packages/studio/src/validate.ts. Every command keeps them (INV-S4), so a break
-// means a damaged file or a bug, never something a maker did.
+// Whether a JSON value is a sound document: the checks D1 to D10 and D12 of design/studio/ARCHITECTURE.md, section 8, pinned
+// by vectors/studio/document.json and files/document.json; the twin of packages/studio/src/validate.ts. D11 is the server's.
+// Every command keeps them (INV-S4), so a break means a damaged file or a bug, never something a maker did.
 package crossy.studio
 
 import kotlinx.serialization.json.JsonArray
@@ -9,7 +9,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** One broken rule, D1 to D10, and the address of the part that breaks it. An address can hold an answer's letters. */
+/** One broken rule, D1 to D12, and the address of the part that breaks it. An address can hold an answer's letters. */
 data class Violation(val rule: String, val at: String) : Unlogged()
 
 /** Every way a value breaks a rule, in document order; none for a sound document. */
@@ -28,6 +28,7 @@ private class Checks {
         hold(document["schemaVersion"].int == SCHEMA_VERSION, "D10", "schemaVersion")
         hold(document["type"].string == "crossword", "D10", "type")
         hold(ifThere(document["notes"]) { isText(it, Limits.NOTES) }, "D10", "notes")
+        hold(ifThere(document["kept"], ::isKeptFile), "D12", "kept")
         val rules = document["rules"].obj
         if (rules == null) hold(false, "D10", "rules")
         else for ((key, isValue) in RULES) hold(isValue(rules[key]), "D10", "rules/$key")
@@ -102,6 +103,7 @@ private class Checks {
         for (key in listOf("title", "byline")) hold(isLine(meta[key]), "D10", "meta/$key")
         for (key in listOf("editor", "copyright", "date")) hold(ifThere(meta[key], ::isLine), "D10", "meta/$key")
         hold(ifThere(meta["blurb"], ::isParagraph), "D10", "meta/blurb")
+        for (key in listOf("bylineFrom", "copyrightFrom")) hold(ifThere(meta[key]) { it.string == "file" }, "D10", "meta/$key")
     }
 
     private fun autofill(autofill: JsonObject?, runs: Map<String, JsonElement>, used: Set<String>) {
@@ -192,6 +194,28 @@ private fun isSoundRecord(record: JsonObject) =
     isMark(record["themeEntry"]) && isMark(record["revealer"]) && ifThere(record["required"]) { it.flag != null } &&
         ifThere(record["enumeration"], ::isLine) && ifThere(record["explanation"], ::isParagraph) &&
         ifThere(record["note"], ::isParagraph) && ifThere(record["lastEntry"], ::isPlace)
+
+// MARK: What is kept of a file
+
+/** What is in the parts is a stranger's, and may be anything else. */
+private fun isKeptFile(value: JsonElement): Boolean {
+    val kept = value.obj ?: return false
+    return kept["from"].string == "ipuz" && isShallow(kept, Limits.KEPT_DEPTH) && ifThere(kept["fields"]) { it is JsonObject } &&
+        ifThere(kept["extensions"]) { all -> isAll(all) { it.obj?.get("goesWith").string != null } } &&
+        ifThere(kept["squares"]) { all -> isAll(all) { it is JsonObject } } &&
+        ifThere(kept["clues"]) { all -> isAll(all) { it is JsonObject } } &&
+        ifThere(kept["headings"]) { all -> isAll(all) { it.string != null } } &&
+        ifThere(kept["was"]) { all -> isAll(all) { it.string != null } } && canonical(kept).length <= Limits.KEPT
+}
+
+/** Goes no deeper than this. Asked before anything that walks the whole of it. */
+private fun isShallow(value: JsonElement, depth: Int): Boolean = when (value) {
+    is JsonPrimitive -> true
+    is JsonArray -> depth > 0 && value.all { isShallow(it, depth - 1) }
+    is JsonObject -> depth > 0 && value.values.all { isShallow(it, depth - 1) }
+}
+
+private fun isAll(value: JsonElement, isOne: (JsonElement) -> Boolean) = value.obj?.values?.all(isOne) == true
 
 // MARK: Clues
 

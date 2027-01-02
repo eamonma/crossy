@@ -67,6 +67,7 @@ import type { ClockMark, PhaseSlot } from "./roomBar";
 import { identityColor } from "./identityRoster";
 import { Face, SelfSquare } from "./roomFaces";
 import { HoldButton } from "./checkVote/HoldButton";
+import type { CheckControl } from "./checkVote/useRoomVote";
 import { roomCommands } from "./roomCommands";
 import { ShowOnTv, ShowOnTvDialog } from "../party/remote/ShowOnTv";
 import { copyWithToast } from "./copyToast";
@@ -117,7 +118,7 @@ export interface RoomAdmin {
 /** Room-actions wiring (docs/design/room-actions-control.md §5), threaded from LiveApp only —
  * the RoomAdmin pattern — so the demo and other storeless surfaces never grow a check control
  * (R8). Everything here is already derived; the popover renders, it does not decide. */
-export interface RoomActions {
+export interface RoomActions extends CheckControl {
   /** The live game status (R4: the popover renders only while `ongoing`; the toolbar's `done`
    * boolean would misread an abandoned room as check-able). */
   status: GameStatus;
@@ -126,21 +127,6 @@ export interface RoomActions {
   /** The store's connection state: pre-first-welcome (`connecting`) the status above is
    * only a placeholder, so the trigger waits for authoritative state. */
   sync: SyncState;
-  /** Empty playable cells by SEQUENCED state only (R9); 0 enables the check row. */
-  emptyCount: number;
-  /** The game's accepted checks so far, for the quiet "Checked N times" line (R10). */
-  checkCount: number;
-  /** The confirmed check: re-derives fullness from sequenced state at the confirm tap and
-   * sends only while still full (R2). Returns whether it sent; the dialog closes quietly
-   * either way, because when stale the row is already disabled again with its hint. */
-  onCheckPuzzle: () => boolean;
-  /** Solo (the only connected host/solver): the proposal auto-passes at the server, so the solo
-   * client keeps the confirm dialog (there is no room to interpose). Multiplayer drops the dialog
-   * for hold-to-propose (PROTOCOL.md §10 client guidance; D32; the UX spec beat 1). */
-  solo: boolean;
-  /** A check vote is already open: a fresh proposal would be VOTE_PENDING, and a new proposal needs
-   * a fresh deliberate hold (the UX spec beat 5), so the propose control rests while a vote stands. */
-  voteOpen: boolean;
 }
 
 function CopyRow({
