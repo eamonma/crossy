@@ -1586,8 +1586,7 @@ export function LiveGame({
     [referenced, puzzle],
   );
 
-  // The people door's Go to: anyone with a live cursor, while the game is on (SolvingNow's rule). Going
-  // is done as the room is when it is pressed, which may have an entry open that the roster knows nothing of.
+  // The people door's Go to: anyone with a live cursor, while the game is on. It goes by the room as it is then.
   const go = useLatest(goToTeammate);
   const goTo = useMemo(() => {
     const targets = new Set<string>();
