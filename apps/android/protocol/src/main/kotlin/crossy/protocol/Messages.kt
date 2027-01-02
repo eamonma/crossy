@@ -212,6 +212,9 @@ public data class CellSetMessage(
     /** The written value's hand, as its placeLetter carried it (PROTOCOL.md §6; D54). Null on a typed
      * letter and on every clear, so a write without one takes away the hand that was there. */
     @Serializable(with = HandSerializer::class) val hand: String? = null,
+    /** The letter leaves the board full and wrong in a game that goes on (PROTOCOL.md §6, §10). On the wire only as
+     * `true`, and never on the letter that finishes the game. It names no square (INV-6). */
+    @Serializable(with = YesSerializer::class) val fullButWrong: Boolean = false,
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val type: String = WIRE_TYPE,
 ) {
     public companion object { public const val WIRE_TYPE: String = "cellSet" }

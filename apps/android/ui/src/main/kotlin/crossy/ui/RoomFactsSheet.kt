@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import crossy.ui.copy.Copy
+import crossy.ui.vote.CheckConfirmation
 import crossy.ui.vote.CHECK_HOLD_MS
 import crossy.ui.vote.checkHoldFraction
 import crossy.ui.crews.CrewColors
@@ -381,23 +382,9 @@ fun RoomFactsSheet(
         }
     }
 
-    if (confirmingCheck) {
-        AlertDialog(
-            onDismissRequest = { confirmingCheck = false },
-            containerColor = tokens.canvas.toColor(),
-            title = { Text(Copy.check.confirm.title, color = tokens.ink.toColor()) },
-            text = { Text(Copy.check.confirm.body, color = tokens.number.toColor()) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmingCheck = false
-                    onCheckPuzzle()
-                    onDismiss()
-                }) { Text(Copy.check.confirm.action) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmingCheck = false }) { Text(Copy.check.confirm.cancel) }
-            },
-        )
+    if (confirmingCheck) CheckConfirmation(ground, onDismiss = { confirmingCheck = false }) {
+        onCheckPuzzle()
+        onDismiss()
     }
 
     if (confirmingEnd) {

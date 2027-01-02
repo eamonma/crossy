@@ -237,6 +237,9 @@ data class RenderModel(
     val checkedWrong: Set<Int>,
     /** The game's total accepted checks; permanent, never reset (PROTOCOL.md §10). */
     val checkCount: Int,
+    /** Whether the last letter left the board full and wrong (PROTOCOL.md §6). Null: no letter has come since the last
+     * snapshot, which says it by its board and its status. */
+    val lastLetterFullButWrong: Boolean?,
     /** The open check vote, null when none (PROTOCOL.md §4, §10; D32). Rebuilt from the three
      * sequenced vote events and healed wholesale by every snapshot. The Bench renders when this is
      * non-null and NOT solo; a solo electorate auto-passes and shows no chrome. */
@@ -385,6 +388,7 @@ class GameStore(
     /** The last sequenced `cellSet`'s square since the last snapshot: the finishing square once a
      * `gameCompleted` follows it. */
     private var lastSetCell: Int? = null
+    private var lastLetterFullButWrong: Boolean? = null
 
     // PROTOCOL.md §3: commandId is a client-generated UUIDv4. Java's UUID.toString() is already the
     // RFC 4122 canonical lowercase-hex form the web's crypto.randomUUID emits, ASCII by
@@ -523,6 +527,7 @@ class GameStore(
             lastRejection = lastRejection,
             checkedWrong = checkedWrong,
             checkCount = checkCount,
+            lastLetterFullButWrong = lastLetterFullButWrong,
             checkVote = checkVote,
             pendingVoteCommandId = pendingVoteCommandId,
             finalCell = finalCell,
@@ -1006,6 +1011,7 @@ class GameStore(
         val hand = event.hand.takeIf { event.value != null }
         cells = cells + (event.cell to Cell(event.value, event.by, p = event.value != null && event.pencil, h = hand))
         lastSetCell = event.cell
+        lastLetterFullButWrong = event.fullButWrong
         // The first fill's cellSet carries firstFillAt, so the shared timer starts on the delta
         // instead of waiting for the next snapshot (PROTOCOL.md §6; D15). Set-once: only the first
         // fill's frame carries it, and a stale or redelivered frame never reaches here (the §7 seq
@@ -1069,6 +1075,7 @@ class GameStore(
     private fun applySnapshot(board: Board) {
         lastSetCell = null
         finalCell = null
+        lastLetterFullButWrong = null
         seq = board.seq
         status = board.status
         firstFillAt = board.firstFillAt

@@ -47,6 +47,9 @@ sealed interface Place {
     /** A crew that is about to be invited to a room's puzzle, by game: the room's clue bar too. */
     data class Inviting(val gameId: String) : Place
 
+    /** That a room's board is full and wrong, by game: the room's clue bar too. */
+    data class FullBoard(val gameId: String) : Place
+
     /** The heading of whatever page the person is on. */
     data object Heading : Place
 
@@ -69,6 +72,8 @@ data class PlaceMessage(
     val way: String? = null,
     /** What it says is over and done with, so a room's clue keeps its bar and only the button is there. */
     val standsAside: Boolean = false,
+    /** Its button does more than lead somewhere, so a small one is the words again and not the button. */
+    val opensFirst: Boolean = false,
 ) {
     val hasButton: Boolean get() = hasUndo || way != null
 }
@@ -128,6 +133,10 @@ class Places(
     /** The same with somewhere to go in place of Undo. */
     fun lead(text: String, way: String, at: Place, ms: Long, onWay: () -> Unit) =
         say(PlaceMessage(++count, text, way = way), at, Ends(Time.Millis(ms), onWay, null, leavesRoom = false))
+
+    /** The same in a place of its own, for as long as whoever says it does not withdraw it. */
+    fun offer(text: String, way: String, at: Place, gone: () -> Unit, onWay: () -> Unit) =
+        say(PlaceMessage(++count, text, way = way, opensFirst = true), at, Ends(Time.Owners {}, onWay, gone, leavesRoom = false))
 
     private fun say(message: PlaceMessage, at: Place, of: Ends) {
         val before = ends[at]
@@ -231,7 +240,7 @@ class Places(
 
     /** What the heading of a page says. In a room that is the clue bar, which the room's own things share. */
     fun heading(gameId: String?): Pair<Place, PlaceMessage>? =
-        (listOf(Place.Heading, Place.HeldInvite) + if (gameId == null) emptyList() else listOf(Place.Room(gameId), Place.Inviting(gameId)))
+        (listOf(Place.Heading, Place.HeldInvite) + if (gameId == null) emptyList() else listOf(Place.Room(gameId), Place.Inviting(gameId), Place.FullBoard(gameId)))
             .mapNotNull { place -> said[place]?.let { place to it } }.maxByOrNull { it.second.id }
 
     private fun run(place: Place) {
