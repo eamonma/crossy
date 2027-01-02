@@ -136,9 +136,9 @@ const HANDLERS: Record<string, Entry> = {
     widget:
       "The Studio's words that fit an entry: arrows move between them, and Enter in the field above uses the first.",
   },
-  "studio/panels/ThemeEntries.tsx": {
+  "studio/panels/ThemeEntry.tsx": {
     widget:
-      "How a theme entry is written, a text field: Enter keeps it, Escape leaves it as it was.",
+      "A theme entry that is open: Enter keeps how it is written, Escape leaves that as it was, and then closes the entry.",
   },
   "ui/MomentumRibbon.tsx": {
     widget: "The replay scrubber, a slider: arrows, Home and End seek.",

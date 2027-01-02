@@ -787,7 +787,9 @@ export function Workspace(props: WorkspaceProps) {
       {editing && top > 0 && (
         <div className="st-shelf">
           {hidden.length > 0 && (
-            <span className="st-caps">{Copy.studio.layout.hidden}</span>
+            <span className="st-bar-word flex-none text-ui font-medium text-text-muted">
+              {Copy.studio.layout.hidden}
+            </span>
           )}
           <div className="st-shelf-chips">
             {hidden.map(({ id, title }) => (

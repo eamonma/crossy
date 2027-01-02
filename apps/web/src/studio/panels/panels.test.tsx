@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // To do, Word list, Theme entries, and Errors and warnings, on a small word list.
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import type { PanelId, PanelProps } from "../contracts";
 import { cluesShown, readClues } from "@crossy/studio-desk";
 import { fakeLayout } from "../contracts/fakes";
@@ -32,7 +32,7 @@ describe("To do", () => {
   test("lists what is left and goes to it", async () => {
     panel = await openPanel(Todo, { rows: ["CAT", "...", "..."] });
     await panel.until(() => panel.text().includes("Few words fit"));
-    expect(panel.text()).toContain("Needs a clue 1");
+    expect(panel.text()).toContain("Needs a clue1");
     await panel.press(/^2D/);
     expect(panel.studio.session.read()).toMatchObject({
       cursor: 4,
@@ -137,6 +137,7 @@ describe("Theme entries", () => {
     panel = await openPanel(ThemeEntries, {
       options: { themeEntries: ["cow"] },
     });
+    await panel.press(/^cow/);
     const field = input("How COW is written");
     await panel.act(() => field.focus());
     await panel.type(field, "bow");
@@ -154,9 +155,9 @@ describe("Theme entries", () => {
       options: { themeEntries: ["cat"] },
     });
     expect(panel.text()).toContain("Not in the grid yet");
-    await panel.press("Find a place");
+    await panel.press(/^cat/);
     await panel.until(() =>
-      panel.button(/^Place at 1 Across/)?.textContent?.includes("Every other"),
+      panel.button(/^Place at 1 Across/)?.textContent?.includes("Works"),
     );
     await panel.press(/^Place at 1 Across/);
     expect(panel.looks()[0]).toBe("CAT");
@@ -192,6 +193,75 @@ describe("Theme entries", () => {
     expect(panel.looks().join("")).not.toContain(".");
   });
 
+  test("one is a line until it is pressed, and then what can be done with it is under it", async () => {
+    panel = await openPanel(ThemeEntries, {
+      options: { themeEntries: ["cat", "cow"] },
+    });
+    expect(panel.button("Remove CAT")).toBeUndefined();
+    await panel.press(/^cat/);
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("cat");
+    await panel.press(/^cow/);
+    expect(panel.button("Remove CAT")).toBeUndefined();
+    await panel.press("Remove COW");
+    expect(panel.studio.read().document.answers["COW"]).toBeUndefined();
+  });
+
+  test("what differs from every other entry is said on its line", async () => {
+    panel = await openPanel(ThemeEntries, {
+      options: { themeEntries: ["cat", "cow"] },
+    });
+    expect(panel.text()).not.toMatch(/Revealer|Optional/);
+    await panel.act(() => {
+      for (const [letters, fields] of [
+        ["CAT", { revealer: true }],
+        ["COW", { required: false }],
+      ] as const)
+        panel.studio.run({ type: "setAnswer", letters, fields });
+    });
+    expect(panel.text()).toMatch(/catRevealer.*cowOptional/);
+  });
+
+  test("an entry with no room for it comes first, and no grid can be built", async () => {
+    panel = await openPanel(ThemeEntries, {
+      options: { themeEntries: ["cow", "catty"], symmetry: "none" },
+    });
+    const first = panel.host.querySelector("li")!.textContent;
+    expect(first).toContain("cattyToo long for this grid");
+    expect(panel.button("Build a grid")?.disabled).toBe(true);
+  });
+
+  test("what keeps a grid from being built is said once: on its line, or at the foot while the line is out of sight", async () => {
+    const watching = new Map<Element, (seen: boolean) => void>();
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(private readonly tell: IntersectionObserverCallback) {}
+        observe = (line: Element) =>
+          watching.set(line, (isIntersecting) =>
+            this.tell(
+              [{ isIntersecting } as IntersectionObserverEntry],
+              this as never,
+            ),
+          );
+        disconnect = () => watching.clear();
+      },
+    );
+    onTestFinished(() => void vi.unstubAllGlobals());
+    panel = await openPanel(ThemeEntries, {
+      options: { themeEntries: ["cow", "catty"], symmetry: "none" },
+    });
+    const foot = "catty is too long for this grid.";
+    const [[line, tell]] = [...watching] as [
+      [Element, (seen: boolean) => void],
+    ];
+    expect(line.textContent).toContain("catty");
+    expect(panel.text()).not.toContain(foot);
+    await panel.act(() => tell(false));
+    expect(panel.text()).toContain(foot);
+    await panel.act(() => tell(true));
+    expect(panel.text()).not.toContain(foot);
+  });
+
   test("when one can't be built, it says why", async () => {
     panel = await openPanel(ThemeEntries, { rows: ["...", "..."] });
     expect(panel.text()).toContain("as wide as it is tall");
@@ -206,8 +276,6 @@ describe("Errors and warnings", () => {
       .querySelector("button")!;
   const headings = (): string[] =>
     [...panel.host.querySelectorAll("h2, h3")].map((h) => h.textContent ?? "");
-  const count = (n: number) =>
-    `${n} ${n === 1 ? "thing" : "things"} to do first.`;
   /** CAT over ORE over WED, with a clue each. The one for CAT names an entry the grid has lost. */
   const written = async (title: string, wrong: boolean): Promise<void> => {
     const { studio } = panel;
@@ -238,7 +306,6 @@ describe("Errors and warnings", () => {
   test("a puzzle that is not finished is not ready, and has no errors", async () => {
     panel = await openPanel(Problems, { rows: ["CAT", "...", "..."] });
     expect(headings()[0]).toBe("Not ready to publish");
-    expect(panel.text()).toContain(count(3));
     expect(headings()).toContain("To finish3");
     expect(headings().join()).not.toContain("Errors");
   });
@@ -252,7 +319,6 @@ describe("Errors and warnings", () => {
       "To finish1",
       expect.stringMatching(/^Warnings/),
     ]);
-    expect(panel.text()).toContain(count(2));
     expect(row("no longer in the grid")).toBeDefined();
   });
 

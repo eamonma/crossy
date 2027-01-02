@@ -17,13 +17,6 @@ export function ReplayButton({ autofill }: { autofill: AutofillSession }) {
   );
 }
 
-/** Put beside a panel's own words about autofill at work: a later fill is then not said twice. */
-export function SaidHere({ autofill }: { autofill: AutofillSession }) {
-  const conductor = conductorFor(autofill);
-  const ref = useSeen(conductor);
-  return <span ref={ref} className="st-replay" />;
-}
-
 function Replay({
   autofill,
   conductor,
@@ -48,11 +41,11 @@ function Replay({
 }
 
 /** Tell the conductor for as long as this can be seen. */
-function useSeen(conductor: Conductor | null) {
+function useSeen(conductor: Conductor) {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const el = ref.current;
-    if (el === null || conductor === null) return;
+    if (el === null) return;
     let seen = false;
     const say = (now: boolean) => {
       if (now === seen) return;

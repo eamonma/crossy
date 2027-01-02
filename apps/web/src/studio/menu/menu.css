@@ -229,7 +229,7 @@
 .st-tools-group + .st-tools-group {
   border-left: 1px solid var(--color-border);
 }
-.st-tools-group > .st-caps {
+.st-tools-group > .st-bar-word {
   margin-right: var(--spacing-1);
 }
 /* What is selected, in the words its menu is headed with. */
@@ -266,7 +266,7 @@
 }
 /* It gives up its headings before it scrolls. */
 @container st-tools (max-width: 83rem) {
-  .st-tools-group > .st-caps {
+  .st-tools-group > .st-bar-word {
     display: none;
   }
 }
