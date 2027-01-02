@@ -130,7 +130,8 @@ repo's, never anything else on those ports.
   solving screen imports. `contracts/` holds the types its folders share, `store/` the open
   puzzle, `storage/` what is kept on the device, `layout/` where panels go, `editor/` the frame,
   `home/` the list of puzzles. A panel is one entry in `panels/index.ts`; a command is one
-  `StudioAction` in the registry.
+  `StudioAction` in the registry. `parts/` is what every panel is made of: its head, a section's head,
+  its foot and a field with its button. Their rows and choices are the app's (`src/components/ui/`).
 - `src/studio/autofill/` - the one session that asks the filler anything about the open puzzle. A
   panel or a command reaches it as `services.autofill`, never the filler itself.
 - `src/studio/actions/` and `src/studio/menu/` - every command, written once with its name, its keys
