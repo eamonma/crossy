@@ -409,6 +409,27 @@ class MakerPuzzlesTests {
         assertEquals(0, phone.held?.size)
     }
 
+    /** Deleting is asked for by the round itself, and not by a puzzle's own syncing. */
+    @Test
+    fun hearsOfNoMoreDeletions_fromTheMomentItSignsOut_INVS10() = inWorld {
+        val phone = phone()
+        val ids = listOf(phone.create("CAT"), phone.create("CAT"))
+        until("two") { account.puzzles.size == 2 }
+        phone.isOnline = false
+        for (id in ids) phone.puzzles.remove(id)
+        wait()
+        phone.isOnline = true
+        // A round is at the first of them, with another to go, when it happens.
+        phone.hold()
+        phone.puzzles.moment(Moment.TICK)
+        until("a call") { phone.held!!.isNotEmpty() }
+        phone.signIn(nobody)
+        phone.letGo()
+        wait()
+        assertEquals(0, phone.held?.size)
+        assertEquals(1, ids.count { isInTrash(it) }, "the one that was on its way")
+    }
+
     @Test
     fun hearsNothingMoreWhenTheSignOutComesWhileItsListIsBeingRead_INVS10() = inWorld {
         val phone = phone()
