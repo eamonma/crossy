@@ -46,7 +46,6 @@ struct PlaceButton: View {
     let font: Font
     /// False for a finger that has moved the message with the button under it.
     var isPress: () -> Bool = { true }
-    @AccessibilityFocusState private var isFocused: Bool
     @Environment(\.gridGround) private var ground
 
     var body: some View {
@@ -60,11 +59,29 @@ struct PlaceButton: View {
         .buttonStyle(CrewPressStyle())
         .disabled(places.said[place]?.isTooLate == true)
         .opacity(places.said[place]?.isTooLate == true ? 0.4 : 1)
-        .accessibilityFocused($isFocused)
+        .standsWhileFocused(places, place)
         // Several messages can stand at once.
         .accessibilityHint(Text(verbatim: said.text))
-        .onChange(of: isFocused) { _, on in places.hold(place, on, by: .focus) }
-        .onDisappear { places.hold(place, false, by: .focus) }
+    }
+}
+
+/// The focus on a message's button stops its time.
+private struct StandsWhileFocused: ViewModifier {
+    let places: Places
+    let place: Place
+    @AccessibilityFocusState private var isFocused: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .accessibilityFocused($isFocused)
+            .onChange(of: isFocused) { _, on in places.hold(place, on, by: .focus) }
+            .onDisappear { places.hold(place, false, by: .focus) }
+    }
+}
+
+extension View {
+    func standsWhileFocused(_ places: Places, _ place: Place) -> some View {
+        modifier(StandsWhileFocused(places: places, place: place))
     }
 }
 

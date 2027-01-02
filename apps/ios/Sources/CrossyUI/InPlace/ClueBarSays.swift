@@ -1,6 +1,6 @@
 // A room's heading is its clue bar, and what the room has to say is said there. The clue steps aside for the
 // words, in the bar's own glass, and is back at the next key: whoever types has their clue, and an Undo that is
-// still open is small at the end of the bar.
+// still open is small at the end of the bar. For what is over and done with the clue never steps aside.
 
 import CrossyCopy
 import CrossyDesign
@@ -21,8 +21,8 @@ final class ClueBarState {
     private(set) var pair: CGFloat = 0
     /// Everything the person has done in the room, counted. What a vote came to stands until the next.
     private(set) var acts = 0
-    /// The message stands small, because the person went on with the puzzle.
-    private(set) var isSmall = false
+    /// The message the person went on from, which stands small.
+    private var wentOnFrom: PlaceMessage.ID?
     /// The clue is under a message that a finger is taking away, and is back before it has gone.
     @ObservationIgnored private var isLeaving = false
 
@@ -30,22 +30,24 @@ final class ClueBarState {
 
     /// The message in the bar is another, or none.
     func stand(_ said: PlaceMessage?) {
-        (isSmall, isLeaving) = (false, false)
+        isLeaving = false
         tell(said)
     }
+
+    func isSmall(_ said: PlaceMessage) -> Bool { said.standsAside || said.id == wentOnFrom }
 
     /// The person pressed a key or took up something else that is said in the bar. Words with nothing to press are
     /// done; a button, or why something failed, stays small. Answers whether the message is over.
     func goOn(from said: PlaceMessage) -> Bool {
-        guard !isSmall else { return false }
+        guard !isSmall(said) else { return false }
         guard said.hasButton || said.isFailure else { return true }
-        isSmall = true
+        wentOnFrom = said.id
         tell(said)
         return false
     }
 
     func open(_ said: PlaceMessage) {
-        isSmall = false
+        wentOnFrom = nil
         tell(said)
     }
 
@@ -63,8 +65,9 @@ final class ClueBarState {
     func standPair(_ width: CGFloat) { if pair != width { pair = width } }
 
     private func tell(_ said: PlaceMessage?) {
+        let isSmall = said.map(isSmall) ?? false
         let says = said != nil && !isSmall && !isLeaving
-        let end = said != nil && isSmall ? Self.small + 6 : 0
+        let end = isSmall ? Self.small + 6 : 0
         if hasMessage != says { hasMessage = says }
         if tile != end { tile = end }
     }
@@ -90,21 +93,22 @@ struct ClueBarSays: View {
         let small = CGRect(
             x: slot.maxX - 5 - end - ClueBarState.small, y: slot.minY + 5, width: ClueBarState.small,
             height: slot.height - 10)
-        let frame = bar.isSmall ? small : slot
+        let isSmall = now.map { bar.isSmall($0.said) } ?? false
+        let frame = isSmall ? small : slot
         ZStack {
             if let now {
-                Group { if bar.isSmall { tile(now.said, now.place) } else { words(now.said, now.place) } }
+                Group { if isSmall { tile(now.said, now.place) } else { words(now.said, now.place) } }
                     .frame(width: frame.width, height: frame.height)
                     .contentShape(Rectangle())
                     .offset(glide.at)
                     .opacity(1 - min(0.8, abs(glide.at.width) / 300))
                     .position(x: frame.midX, y: frame.midY)
-                    .id("\(now.said.id) \(bar.isSmall)")
+                    .id("\(now.said.id) \(isSmall)")
                     .transition(PlaceTurn.transition(reduceMotion))
             }
         }
         .animation(PlaceTurn.animation(reduceMotion), value: now?.said.id)
-        .animation(PlaceTurn.animation(reduceMotion), value: bar.isSmall)
+        .animation(PlaceTurn.animation(reduceMotion), value: isSmall)
         .onChange(of: now?.said.id, initial: true) {
             glide.put(.zero, presence: 1)
             bar.stand(now?.said)
@@ -150,6 +154,7 @@ struct ClueBarSays: View {
             }
             .font(PlaceType.tag(slotType))
             .minimumScaleFactor(0.7).lineLimit(1)
+            .padding(.horizontal, 4)
             .foregroundStyle(ink).frame(maxWidth: .infinity, maxHeight: .infinity)
             .background {
                 RoundedRectangle(cornerRadius: 13, style: .continuous).fill(ink.opacity(ground.isDark ? 0.14 : 0.08))
@@ -159,6 +164,7 @@ struct ClueBarSays: View {
         .buttonStyle(CrewPressStyle())
         .disabled(said.isTooLate)
         .opacity(said.isTooLate ? 0.4 : 1)
+        .standsWhileFocused(places, place)
         .accessibilityLabel(Text(verbatim: said.way ?? (said.hasUndo ? place.undo : said.text)))
         .accessibilityHint(Text(verbatim: said.hasButton ? said.text : ""))
     }

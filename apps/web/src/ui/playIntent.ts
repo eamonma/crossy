@@ -1,17 +1,17 @@
 // The play intent's mechanics (D22: the extension ingests, the web app plays). After an ingest
 // the extension opens `/puzzles?play=<puzzleId>`; the puzzles panel consumes that intent once,
 // preselects the named puzzle for room creation, and strips the param so a refresh does not
-// re-fire it. Everything here is pure: resolution reads the library that is already fetched and
+// re-fire it. Everything here is pure: resolution reads what has come of the library and
 // never calls the server, so landing on the URL can never mint a game. The panel's New game opens
 // the New game page with the puzzle chosen, and the one POST /games stays behind Start game there.
 import type { PuzzleSummary } from "./homeData";
-import type { Resource } from "./useResource";
+import type { Puzzles } from "../newGame/usePuzzles";
 
 /**
  * What the panel shows for a pending intent. `none` is the plain library (no intent). `pending`
- * defers to the panel's own loading/error frame while the library read is in flight. `found`
- * preselects the puzzle. `unknown` is an id this account does not have (foreign, deleted, or a
- * stale link): a calm inline message, never a blank screen.
+ * defers to the panel's own loading and error words until every page of the library has been read.
+ * `found` preselects the puzzle. `unknown` is an id this account does not have (foreign, deleted,
+ * or a stale link): a calm inline message, never a blank screen.
  */
 export type PlayIntentResolution =
   | { kind: "none" }
@@ -19,15 +19,15 @@ export type PlayIntentResolution =
   | { kind: "found"; puzzle: PuzzleSummary }
   | { kind: "unknown" };
 
-/** Resolve the intent against the library read. Pure: no fetch, no navigation, no creation. */
+/** Resolve the intent against what has been read of the library. Pure: no fetch, no navigation, no creation. */
 export function resolvePlayIntent(
   intent: string | null,
-  puzzles: Resource<PuzzleSummary[]>,
+  { puzzles, rest }: Pick<Puzzles, "puzzles" | "rest">,
 ): PlayIntentResolution {
   if (intent === null) return { kind: "none" };
-  if (puzzles.phase !== "ready") return { kind: "pending" };
-  const puzzle = puzzles.data.find((p) => p.puzzleId === intent);
-  return puzzle !== undefined ? { kind: "found", puzzle } : { kind: "unknown" };
+  const puzzle = puzzles.find((p) => p.puzzleId === intent);
+  if (puzzle !== undefined) return { kind: "found", puzzle };
+  return { kind: rest === "done" ? "unknown" : "pending" };
 }
 
 /**

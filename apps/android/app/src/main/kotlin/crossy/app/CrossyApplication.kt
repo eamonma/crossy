@@ -12,6 +12,8 @@ import android.os.Bundle
 import crossy.api.PushRegistrar
 import crossy.api.forgetDevice
 import crossy.api.registerDevice
+import crossy.app.analytics.AnalyticsBridge
+import crossy.app.analytics.analyticsOfThisBuild
 import crossy.app.files.DiskFileShelf
 import crossy.app.files.RealPuzzleFiles
 import crossy.app.liveroom.LiveRoomNotification
@@ -43,8 +45,12 @@ class CrossyApplication : Application() {
         scope.launch { work() }
     }
 
+    private val http by lazy { OkHttpClient() }
+
+    private val analytics by lazy { AnalyticsBridge(analyticsOfThisBuild(this, http)) }
+
     val session: AppSession by lazy {
-        AppSession(AppConfig.urls(), AppConfig.supabase(), OkHttpClient(), tokenStore = KeystoreTokenStore(this))
+        AppSession(AppConfig.urls(), AppConfig.supabase(), http, tokenStore = KeystoreTokenStore(this), onIdentityChanged = analytics::identityChanged)
             .also { it.restore() }
     }
 
@@ -91,6 +97,7 @@ class CrossyApplication : Application() {
         registerActivityLifecycleCallbacks(front)
         front.onChange = { isOn ->
             if (isOn) {
+                analytics.cameToFront()
                 notifications.cameToFront()
                 liveRooms.cameToFront()
             } else {

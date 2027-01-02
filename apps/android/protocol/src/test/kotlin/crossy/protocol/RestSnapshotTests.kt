@@ -99,6 +99,22 @@ class RestSnapshotTests {
             "SLOP_DAY_FULL" to 429,
             "SLOP_BUSY" to 503,
             "SLOP_CLOSED" to 503,
+            // The Studio (§12c).
+            "STUDIO_PUZZLE_NOT_FOUND" to 404,
+            "VERSION_NOT_FOUND" to 404,
+            "EDITION_NOT_FOUND" to 404,
+            "PUZZLE_EXISTS" to 409,
+            "PUZZLE_DELETED" to 409,
+            "VERSION_PUBLISHED" to 409,
+            "SCHEMA_TOO_OLD" to 409,
+            "REVISION_MISMATCH" to 412,
+            "DOCUMENT_TOO_LARGE" to 413,
+            "DOCUMENT_INVALID" to 422,
+            "SCHEMA_UNKNOWN" to 422,
+            "NOT_PUBLISHABLE" to 422,
+            "IDEMPOTENCY_KEY_REUSED" to 422,
+            "LIMIT_REACHED" to 422,
+            "PRECONDITION_REQUIRED" to 428,
         )
         assertEquals(table.keys, APIErrorCode.entries.map { it.name }.toSet())
         for (code in APIErrorCode.entries) {

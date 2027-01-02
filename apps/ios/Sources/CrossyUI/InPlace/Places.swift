@@ -49,6 +49,8 @@ public struct PlaceMessage: Equatable, Identifiable, Sendable {
     var isFailure = false
     /// Undo stands where it stood, and does nothing more.
     var isTooLate = false
+    /// What it says is over and done with, so a room's clue keeps its bar and only the button is there.
+    var standsAside = false
     var away: Away?
     /// What to press instead of Undo: where the message leads.
     var way: String?
@@ -110,13 +112,14 @@ public final class Places {
     /// Say this in this place. `gone` is called once, as the message goes by any way but its button. A newer message in
     /// the same place ends the one before, and what that one could undo is done.
     func post(
-        _ text: String, at place: Place, isFailure: Bool = false, time: Time = .usual, leavesRoom: Bool = false,
-        away: PlaceMessage.Away? = nil, undo: (() -> Void)? = nil, gone: (() -> Void)? = nil
+        _ text: String, at place: Place, isFailure: Bool = false, standsAside: Bool = false, time: Time = .usual,
+        leavesRoom: Bool = false, away: PlaceMessage.Away? = nil, undo: (() -> Void)? = nil, gone: (() -> Void)? = nil
     ) {
         count += 1
         say(
-            PlaceMessage(id: count, text: text, hasUndo: undo != nil, isFailure: isFailure, away: away), at: place,
-            Ends(time: time, act: undo, gone: gone, leavesRoom: leavesRoom))
+            PlaceMessage(
+                id: count, text: text, hasUndo: undo != nil, isFailure: isFailure, standsAside: standsAside, away: away),
+            at: place, Ends(time: time, act: undo, gone: gone, leavesRoom: leavesRoom))
     }
 
     private func say(_ message: PlaceMessage, at place: Place, _ end: Ends) {

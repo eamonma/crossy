@@ -99,6 +99,23 @@ public enum class APIErrorCode(public val httpStatus: Int) {
     SCREEN_LIMIT(422),
     SCREEN_PAIRING_NOT_FOUND(404),
 
+    // The Studio (§12c).
+    STUDIO_PUZZLE_NOT_FOUND(404),
+    VERSION_NOT_FOUND(404),
+    EDITION_NOT_FOUND(404),
+    PUZZLE_EXISTS(409),
+    PUZZLE_DELETED(409),
+    VERSION_PUBLISHED(409),
+    SCHEMA_TOO_OLD(409),
+    REVISION_MISMATCH(412),
+    DOCUMENT_TOO_LARGE(413),
+    DOCUMENT_INVALID(422),
+    SCHEMA_UNKNOWN(422),
+    NOT_PUBLISHABLE(422),
+    IDEMPOTENCY_KEY_REUSED(422),
+    LIMIT_REACHED(422),
+    PRECONDITION_REQUIRED(428),
+
     // Crews (§12d). Three carry more than the message: `crewId` or `how` on the envelope.
     CREW_NOT_FOUND(404),
     CREW_LINK_NOT_FOUND(404),

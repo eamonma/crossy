@@ -1155,7 +1155,7 @@ messages:
     note: Main button under that heading. It sends the invitations. names is the new person, count how many new people there are.
   crews.finish.newCrew:
     text: Make a new crew
-    note: Third and quietest button under that heading. It opens the dialog that makes a crew of everyone who solved this puzzle, and the crew in the heading stays as it is.
+    note: Last and quietest button under that heading, or under the one that offers the crew another puzzle when some of the crew were not there. It opens the dialog that makes a crew of everyone who solved this puzzle, and the crew in the heading stays as it is.
   crews.finish.invited:
     text: "Invitation sent to {names}."
     args: { names: string }
@@ -1242,7 +1242,7 @@ messages:
   crews.finish.name.same:
     text: "You already have a crew with these people: {crew}."
     args: { crew: string }
-    note: In the same place when the people in the dialog are exactly one of the reader's crews. Make a crew is then off.
+    note: In the same place when everyone in the dialog is in one of the reader's crews. Make a crew is off when nobody else is in that crew.
   crews.finish.name.leaveOut:
     text: "Leave {name} out"
     args: { name: string }

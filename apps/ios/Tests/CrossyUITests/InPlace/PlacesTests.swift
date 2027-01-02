@@ -142,6 +142,19 @@ final class PlacesTests: XCTestCase {
         XCTAssertNil(places.heading(inRoom: nil))
     }
 
+    /// The bar has one message at a time, the newer, and neither takes the other's button.
+    func testAFileAddedAfterACallWasDismissed_leavesTheUndoAsItWas() {
+        let places = Places(announce: { _ in })
+        var did: [String] = []
+        places.post("Dismissed", at: .room("g"), standsAside: true, undo: { did.append("undo") })
+        places.lead("1 puzzle added", way: "Puzzles") { did.append("puzzles") }
+        XCTAssertEqual(places.heading(inRoom: "g")?.place, .heading)
+        places.press(.heading)
+        XCTAssertEqual(places.heading(inRoom: "g")?.said.standsAside, true)
+        places.press(.room("g"))
+        XCTAssertEqual(did, ["puzzles", "undo"])
+    }
+
     /// Whoever cannot see Undo has no time to press it, and it is there again after.
     func testACrewAboutToBeInvited_waitsUnderANewerMessage_andIsThereAfter() async {
         var held: [Bool] = []
