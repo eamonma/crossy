@@ -152,10 +152,24 @@ internal fun DrawScope.squareValueMeasure(measurer: TextMeasurer, color: Color, 
 
 /** The ladder on a platform canvas (the kiln's pictures): [paint] centres its text, and its size and
  *  tracking are set here per line, its colour and alpha left as the caller set them. */
-internal fun drawFace(canvas: android.graphics.Canvas, value: String, left: Float, top: Float, cell: Float, paint: android.graphics.Paint) {
-    val face = RebusFace.of(value, centre = RebusFace.BOARD_CENTRE)
+internal fun drawFace(canvas: android.graphics.Canvas, value: String, left: Float, top: Float, cell: Float, paint: android.graphics.Paint) =
+    setFace(value, cell / RebusFace.CELL, RebusFace.BOARD_CENTRE, paint) { line, x, baseline -> canvas.drawText(line, left + x, top + baseline, paint) }
+
+/** The ladder as an outline about the middle of its letters, in module units (a show's letters, which turn and grow). */
+internal fun faceOutline(value: String, paint: android.graphics.Paint): android.graphics.Path {
+    val whole = android.graphics.Path()
+    val part = android.graphics.Path()
+    setFace(value, unit = 1f, centre = 0f, paint) { line, x, baseline ->
+        paint.getTextPath(line, 0, line.length, x - RebusFace.CELL / 2f, baseline, part)
+        whole.addPath(part)
+    }
+    return whole
+}
+
+/** Every line of [value] with its centre and its baseline from the square's corner, [paint] set to its size. */
+private inline fun setFace(value: String, unit: Float, centre: Float, paint: android.graphics.Paint, place: (line: String, x: Float, baseline: Float) -> Unit) {
+    val face = RebusFace.of(value, centre = centre)
     if (face.lines.isEmpty()) return
-    val unit = cell / RebusFace.CELL
     val tracked = value.length > 1
     paint.letterSpacing = if (tracked) RebusFace.TRACKING else 0f
     paint.textSize = face.size * unit
@@ -167,7 +181,6 @@ internal fun drawFace(canvas: android.graphics.Canvas, value: String, left: Floa
     val shrink = paint.textSize / (face.size * unit)
     for ((i, line) in face.lines.withIndex()) {
         val capMiddle = face.baselines[i] - face.size * RebusFace.CAP_HEIGHT / 2f
-        val baseline = capMiddle + face.size * shrink * RebusFace.CAP_HEIGHT / 2f
-        canvas.drawText(line, left + face.x * unit, top + baseline * unit, paint)
+        place(line, face.x * unit, (capMiddle + face.size * shrink * RebusFace.CAP_HEIGHT / 2f) * unit)
     }
 }

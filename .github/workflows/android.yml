@@ -15,8 +15,10 @@ on:
       - "vectors/**"
       # The files the finish plays.
       - "packages/finish-sound/sounds/**"
-      # What a show's sounds are held to.
+      # What a show's sounds are held to, the faces it cuts letters out of, and the lab's shows.
       - "apps/web/src/art/ending/sound/heard.json"
+      - "packages/slop/src/node/faces/**"
+      - "apps/web/src/demo/shows.json"
       - ".github/workflows/android.yml"
   pull_request:
     paths:
@@ -24,8 +26,10 @@ on:
       - "vectors/**"
       # The files the finish plays.
       - "packages/finish-sound/sounds/**"
-      # What a show's sounds are held to.
+      # What a show's sounds are held to, the faces it cuts letters out of, and the lab's shows.
       - "apps/web/src/art/ending/sound/heard.json"
+      - "packages/slop/src/node/faces/**"
+      - "apps/web/src/demo/shows.json"
       - ".github/workflows/android.yml"
 
 concurrency:

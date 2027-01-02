@@ -43,6 +43,37 @@ tasks.withType<Test>().configureEach {
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
+/** Files that are somebody else's, put among the app's assets as they are, so that there is no copy to hold to them. */
+abstract class SharedAssets : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val files: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val assets: DirectoryProperty
+
+    @TaskAction
+    fun put() {
+        val folder = assets.get().asFile.resolve("show")
+        folder.deleteRecursively()
+        files.forEach { it.copyTo(folder.resolve(it.name)) }
+    }
+}
+
+// What a show needs (crossy.ui.show): the faces that it cuts letters out of, beside the two that assets/slop has, and
+// for the lab of a debug build the website's own shows.
+androidComponents.onVariants { variant ->
+    val faces = tasks.register<SharedAssets>("${variant.name}ShowAssets") {
+        val folder = rootProject.file("../../packages/slop/src/node/faces")
+        files.from(
+            listOf("Newsreader-500-normal.ttf", "Newsreader-500-italic.ttf", "GeistMono-500-normal.ttf", "SchibstedGrotesk-600-normal.ttf").map(folder::resolve),
+            listOf("OFL-Newsreader.txt", "OFL-GeistMono.txt", "OFL-SchibstedGrotesk.txt").map(folder::resolve),
+        )
+        if (variant.buildType == "debug") files.from(rootProject.file("../web/src/demo/shows.json"))
+    }
+    variant.sources.assets?.addGeneratedSourceDirectory(faces, SharedAssets::assets)
+}
+
 dependencies {
     implementation(project(":store"))
     implementation(project(":design"))
@@ -58,6 +89,8 @@ dependencies {
     implementation(project(":longplayer"))
     // Which notes a finished puzzle plays, which crossy.ui.finishsound plays.
     implementation(project(":finishsound"))
+    // Where everything of a show is at a moment, which crossy.ui.show draws.
+    implementation(project(":stage"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
