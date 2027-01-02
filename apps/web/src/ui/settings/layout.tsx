@@ -168,8 +168,7 @@ export function Segmented<T extends string>({
               }
             }}
             className={cx(
-              "rounded-3 px-3 text-ui whitespace-nowrap transition-[background-color,color,box-shadow] duration-150 ease-[var(--ease-out)]",
-              "outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+              "focus-inset rounded-3 px-3 text-ui whitespace-nowrap transition-[background-color,color,box-shadow] duration-150 ease-[var(--ease-out)]",
               selected
                 ? "bg-panel font-medium text-text shadow-sm"
                 : "text-text-muted hover:text-text",

@@ -1,0 +1,23 @@
+/*
+ * The focus ring, and the one place it is drawn (TOKENS.md, "Focus"). The browser says when: for a
+ * keyboard, and not for a mouse or a finger, save in a text field, where the keys go whoever pressed
+ * it. An outline, because forced colours keep one and drop a shadow.
+ */
+@layer base {
+  :focus-visible,
+  .focus-host:has(input:focus-visible) {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+    /* A scroller brings the ring into sight with the control. */
+    scroll-margin: 6px;
+  }
+  /* A card or a field round an input nobody sees wears the ring for it. */
+  .focus-host input:focus-visible {
+    outline: none;
+  }
+}
+
+/* The ring inside the edge, for a control whose parent would cut it or whose neighbour is close. */
+@utility focus-inset {
+  outline-offset: -2px;
+}

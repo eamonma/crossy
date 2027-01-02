@@ -35,6 +35,8 @@
   z-index: 3;
   top: max(16px, env(safe-area-inset-top));
   left: max(16px, env(safe-area-inset-left));
+  /* The way out stands on the wall itself. */
+  --color-focus-ring: var(--on-wall);
 }
 /* The wall has room for the way out beside the frame. */
 @container poster (min-aspect-ratio: 8/5) {
@@ -235,16 +237,15 @@
   color: #fff4e2;
   font-size: var(--text-lead);
   font-weight: var(--font-weight-semibold);
-  outline: none;
+  --color-focus-ring: var(--engraved);
+  outline-offset: 0;
   transition: transform 120ms var(--ease-out);
 
   &:active:not(:disabled) {
     transform: scale(0.975);
   }
   &:focus-visible {
-    box-shadow:
-      0 0 0 2px var(--engraved),
-      0 0 0 4px #fff4e2;
+    box-shadow: 0 0 0 4px #fff4e2;
   }
   /* Engraved on the brass until it can be pressed. */
   &:disabled {

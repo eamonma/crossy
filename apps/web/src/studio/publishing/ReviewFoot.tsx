@@ -62,7 +62,7 @@ function Foot({
   const shown = viewOf(state, { errors, print, hurdle });
   const publish = (): void => void publishing.publish(studio.read().document);
   return (
-    <div {...kept} className="sp-foot" data-form={form}>
+    <div {...kept} className="sp-foot outline-none" data-form={form}>
       {state.stop !== null && shown.stage !== "busy" && (
         <Stopped stop={state.stop} online={online} />
       )}

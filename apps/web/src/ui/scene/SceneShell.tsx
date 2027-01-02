@@ -118,7 +118,7 @@ export function SceneHeader({ onHome }: { onHome?: (() => void) | undefined }) {
           onHome();
         }}
         aria-label={Copy.shell.home}
-        className="-ml-2 inline-flex min-h-11 items-center rounded-3 px-2 text-text outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        className="-ml-2 inline-flex min-h-11 items-center rounded-3 px-2 text-text"
       >
         <Wordmark />
       </a>
@@ -281,7 +281,7 @@ export function Legal() {
         <a
           key={href}
           href={href}
-          className="inline-flex min-h-11 items-center rounded-3 px-2 outline-none hover:text-text-muted focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="inline-flex min-h-11 items-center rounded-3 px-2 hover:text-text-muted"
         >
           {label}
         </a>

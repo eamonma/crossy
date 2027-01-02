@@ -151,7 +151,7 @@ function Line({
         type="button"
         aria-label={text.review.edit({ entry: entryName(entry), clue: words })}
         onClick={onEdit}
-        className="sc-review-line w-full rounded-3 px-1 py-2 text-left text-ui outline-none hover:bg-fill-quiet focus-visible:ring-2 focus-visible:ring-focus-ring"
+        className="sc-review-line focus-inset w-full rounded-3 px-1 py-2 text-left text-ui hover:bg-fill-quiet"
       >
         <span className="font-medium text-text tabular-nums">
           {entry.number}

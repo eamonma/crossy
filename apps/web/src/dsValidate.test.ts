@@ -463,6 +463,42 @@ describe("type-scale", () => {
   });
 });
 
+describe("focus-ring", () => {
+  const rings = (source: string, file?: string) =>
+    of(check(source, file), "focus-ring").map((f) => f.text);
+
+  it("holds a ring in a class list, each class of it", () => {
+    const [f] = of(
+      check(`<b className="p-2 focus-visible:ring-2" />;\n`),
+      "focus-ring",
+    );
+    expect(f!.message).toContain("focus-inset");
+    expect(
+      rings(
+        `const A = "focus-visible:outline-none md:focus:border-gold-8 focus:text-text focus-inset";\n`,
+      ),
+    ).toEqual(["focus-visible:outline-none", "focus:border-gold-8"]);
+  });
+
+  it("holds a ring taken away, save from what only a script focuses", () => {
+    expect(rings(`<b className={cn("outline-none", x)} />;\n`)).toEqual([
+      "outline-none",
+    ]);
+    expect(
+      rings(`<h2 tabIndex={-1} className={cn("outline-none", x)} />;\n`),
+    ).toEqual([]);
+  });
+
+  it("leaves a system component its own", () => {
+    expect(
+      rings(
+        `const A = "outline-none focus-visible:ring-2";\n`,
+        "apps/web/src/components/ui/thing.tsx",
+      ),
+    ).toEqual([]);
+  });
+});
+
 describe("unknown-token", () => {
   it("reports a token TOKENS.md does not define", () => {
     const source = [

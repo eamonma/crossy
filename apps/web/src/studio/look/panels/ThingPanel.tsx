@@ -211,7 +211,7 @@ function Paints({
         />
       ))}
       <label
-        className="sl-any"
+        className="sl-any focus-host"
         data-on={(paint !== null && !isOwn) || undefined}
         style={paint !== null && !isOwn ? { background: paint } : undefined}
       >

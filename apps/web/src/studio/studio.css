@@ -42,20 +42,12 @@
 .st-puzzle-link {
   color: inherit;
   text-decoration: none;
-  outline: none;
   overflow-wrap: anywhere;
 }
 .st-puzzle-link::after {
   content: "";
   position: absolute;
   inset: 0;
-}
-.st-puzzle-link:focus-visible::after {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: -2px;
-}
-.st-latest .st-puzzle-link:focus-visible::after {
-  outline-offset: 2px;
 }
 :is(.st-row, .st-latest) button {
   position: relative;
@@ -216,11 +208,7 @@
 }
 .st-size:has(:checked) {
   background: var(--color-fill-gold);
-  box-shadow: inset 0 0 0 2px var(--color-focus-ring);
-}
-.st-size:has(:focus-visible) {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
+  box-shadow: inset 0 0 0 2px var(--color-border-active);
 }
 .st-size-picture {
   display: flex;
@@ -336,14 +324,12 @@
   font-weight: var(--font-weight-semibold);
   line-height: 1.375rem;
   text-overflow: ellipsis;
-  outline: none;
 }
 .st-title-field::placeholder {
   color: var(--color-text-muted);
 }
 .st-title-field:focus {
   background: var(--color-panel);
-  box-shadow: 0 0 0 2px var(--color-focus-ring);
 }
 /* A title that is on its way, over the room of the facts under it. */
 .st-title-waits {
@@ -381,7 +367,6 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  outline: none;
 }
 .st-saved::after {
   content: "";
@@ -390,9 +375,6 @@
 }
 .st-saved[aria-expanded="true"] {
   color: var(--color-text);
-}
-.st-saved:focus-visible {
-  box-shadow: 0 0 0 2px var(--color-focus-ring);
 }
 .st-bar-group {
   display: flex;
@@ -408,6 +390,7 @@
   background: var(--color-fill-quiet);
 }
 .st-segment {
+  outline-offset: -2px;
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -420,7 +403,6 @@
   color: var(--color-text-muted);
   font-size: var(--text-ui);
   white-space: nowrap;
-  outline: none;
   transition:
     background-color var(--duration-fast) var(--ease-standard),
     color var(--duration-fast) var(--ease-standard);
@@ -434,9 +416,6 @@
   background: var(--color-panel);
   box-shadow: var(--shadow-sm);
   color: var(--color-text);
-}
-.st-segment:focus-visible {
-  box-shadow: 0 0 0 2px var(--color-focus-ring);
 }
 .st-layout-picture {
   flex: none;
@@ -545,18 +524,15 @@
   padding: var(--spacing-4);
 }
 .st-panel {
+  outline-offset: -2px;
   position: absolute;
   overflow: auto;
   overscroll-behavior: contain;
   background: var(--color-panel);
-  outline: none;
   container-type: inline-size;
 }
 .st-panel[hidden] {
   display: none;
-}
-.st-panel:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--color-focus-ring);
 }
 .st-panel[data-panel="grid"] {
   padding: 20px;
@@ -604,9 +580,9 @@
 
 /* Lines: drag to resize. The line is a hair; what takes the pointer is wider. */
 .st-line {
+  outline-offset: -2px;
   position: absolute;
   z-index: 3;
-  outline: none;
   touch-action: none;
 }
 .st-line::before,
@@ -641,7 +617,7 @@
   }
 }
 .st-line::after {
-  background: var(--color-focus-ring);
+  background: var(--color-border-active);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--duration-fast) var(--ease-standard);
@@ -674,6 +650,7 @@
   transform: translateX(-50%);
 }
 .st-handle-grip {
+  outline-offset: -2px;
   position: absolute;
   inset: 2px 0 0;
   padding: 0;
@@ -682,7 +659,6 @@
   background: transparent;
   cursor: grab;
   opacity: 0;
-  outline: none;
   touch-action: none;
   transition: opacity var(--duration-fast) var(--ease-standard);
 }
@@ -701,9 +677,6 @@
 .st-handle-grip:focus-visible,
 .st-handle-grip[data-state="open"] {
   opacity: 1;
-}
-.st-handle-grip:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--color-focus-ring);
 }
 @media (pointer: coarse) {
   .st-handle-grip {
@@ -737,6 +710,7 @@
   min-width: 0;
 }
 .st-tab {
+  outline-offset: -2px;
   position: relative;
   flex: 0 1 auto;
   min-width: 0;
@@ -749,7 +723,6 @@
   font-weight: var(--font-weight-medium);
   text-overflow: ellipsis;
   white-space: nowrap;
-  outline: none;
   touch-action: none;
 }
 .st-tab[aria-selected="true"] {
@@ -758,9 +731,9 @@
 }
 .st-tab:focus-visible {
   border-radius: var(--radius-3);
-  box-shadow: inset 0 0 0 2px var(--color-focus-ring);
 }
 .st-more {
+  outline-offset: -2px;
   width: 32px;
   margin-left: auto;
   border: 0;
@@ -773,10 +746,6 @@
     center / 6px 6px repeat-x content-box;
   padding: 15px 7px;
   color: var(--color-text-muted);
-  outline: none;
-}
-.st-more:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--color-focus-ring);
 }
 .st-work[data-editing] .st-strip {
   background-color: var(--color-fill-gold-strong);
@@ -795,6 +764,7 @@
   background: var(--color-background);
 }
 .st-rail-name {
+  outline-offset: -2px;
   width: 36px;
   padding: var(--spacing-3) 0;
   border: 0;
@@ -805,12 +775,12 @@
   font-weight: var(--font-weight-medium);
   white-space: nowrap;
   writing-mode: vertical-rl;
-  outline: none;
 }
 .st-rail-name:disabled {
   color: var(--color-sand-9);
 }
 .st-collapsed {
+  outline-offset: -2px;
   position: absolute;
   z-index: 2;
   padding: 0 var(--spacing-4);
@@ -823,11 +793,6 @@
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
-  outline: none;
-}
-.st-rail-name:focus-visible,
-.st-collapsed:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--color-focus-ring);
 }
 @media (hover: hover) and (pointer: fine) {
   .st-segment:hover,
@@ -881,6 +846,7 @@
   scrollbar-width: none;
 }
 .st-chip {
+  outline-offset: -2px;
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -895,11 +861,7 @@
   font-size: var(--text-ui);
   white-space: nowrap;
   cursor: grab;
-  outline: none;
   touch-action: none;
-}
-.st-chip:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--color-focus-ring);
 }
 .st-shelf-hint {
   flex: none;
@@ -928,7 +890,7 @@
   inset: 4px;
   border-radius: var(--radius-4);
   background: var(--color-fill-gold);
-  box-shadow: inset 0 0 0 2px var(--color-focus-ring);
+  box-shadow: inset 0 0 0 2px var(--color-border-active);
   opacity: 0.86;
 }
 .st-label {
@@ -1056,6 +1018,7 @@
   background: var(--color-fill-gold);
 }
 .st-layouts-row {
+  outline-offset: -2px;
   display: flex;
   flex: 1;
   align-items: flex-start;
@@ -1067,10 +1030,6 @@
   background: transparent;
   color: var(--color-text);
   text-align: left;
-  outline: none;
-}
-.st-layouts-row:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--color-focus-ring);
 }
 
 /* ---- Statistics ---- */
