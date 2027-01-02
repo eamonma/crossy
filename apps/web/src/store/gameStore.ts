@@ -538,13 +538,14 @@ export class GameStore {
       next.joinCode && inviteCode !== undefined
         ? { ...next, inviteCode }
         : next;
-    this.transport.send({ type: "setScreenOptions", ...flags });
+    this.emit({ type: "setScreenOptions", ...flags });
     this.bump();
   }
 
-  /** Send a `movePlayback` as given (PROTOCOL.md §9a). Presence family: no overlay, no reply. */
+  /** Send a `movePlayback` as given (PROTOCOL.md §9a). Presence family: no overlay, no reply, and lost
+   * before a welcome (`emit`). */
   sendPlayback(message: MovePlaybackMessage): void {
-    this.transport.send(message);
+    this.emit(message);
   }
 
   /** A snapshot's two feed fields; absent on an older server, they read as none (§14). */
@@ -589,15 +590,13 @@ export class GameStore {
    * Relay the local cursor to the room (PROTOCOL.md sections 5 and 9). Ephemeral: no overlay,
    * no seq, best-effort. Refused before the first snapshot (`connecting`), since there is no
    * authoritative game to move a cursor over yet; the 10/s throttle is the caller's job (LiveApp
-   * caps it, PROTOCOL.md section 9). Nothing here mutates store state, so views do not re-render.
+   * caps it, PROTOCOL.md section 9). Held while reconnecting: the welcome sends the newest position
+   * instead (`resendCursor`). Nothing here mutates store state, so views do not re-render.
    */
   moveCursor(cell: number, direction: Direction): void {
     if (this.syncValue === "connecting") return;
     this.ownCursor = { cell, direction };
-    // While reconnecting the socket is down, or open but not yet past its hello, where any other
-    // first frame is fatal (PROTOCOL.md section 2). The welcome sends the newest position instead.
-    if (this.syncValue === "reconnecting") return;
-    this.transport.send({ type: "moveCursor", cell, direction });
+    this.emit({ type: "moveCursor", cell, direction });
   }
 
   /**
@@ -611,7 +610,7 @@ export class GameStore {
    */
   react(emoji: string, cell: number, count = 1): void {
     if (this.syncValue === "connecting") return;
-    this.transport.send(
+    this.emit(
       count > 1
         ? { type: "react", emoji, cell, count }
         : { type: "react", emoji, cell },
@@ -621,15 +620,13 @@ export class GameStore {
   /**
    * Call the room to a square and direction (PROTOCOL.md §5, §9; design/solve/FLARE.md F4).
    * Presence: no overlay, no seq, no reply, and no cursor moves, this one's included. Refused before
-   * the first snapshot, while reconnecting (a frame before the hello is fatal, and a call is not
-   * worth replaying late), and outside an ongoing game, where the session would drop it. The hold,
-   * the rest and the choice of square are the caller's (src/flare).
+   * the first snapshot and outside an ongoing game, where the session would drop it, and lost while
+   * reconnecting (`emit`). The hold, the rest and the choice of square are the caller's (src/flare).
    */
   flare(cell: number, direction: Direction): void {
-    if (this.syncValue === "connecting" || this.syncValue === "reconnecting")
-      return;
+    if (this.syncValue === "connecting") return;
     if (this.statusValue !== "ongoing") return;
-    this.transport.send({ type: "flare", cell, direction });
+    this.emit({ type: "flare", cell, direction });
   }
 
   /**
@@ -642,14 +639,15 @@ export class GameStore {
    */
   checkPuzzle(commandId?: string): void {
     // The same gates as sendMutation: no authoritative board yet, or a terminal board the
-    // server would answer with GAME_NOT_ONGOING anyway (INV-4 scope).
-    if (this.syncValue === "connecting") return;
+    // server would answer with GAME_NOT_ONGOING anyway (INV-4 scope). Nor while reconnecting: it
+    // would never be sent (`emit`), and the intent would hold the controls until the welcome.
+    if (!this.isWelcomed) return;
     if (this.statusValue !== "ongoing") return;
     const id = commandId ?? this.newCommandId();
     // Track the proposal so a VOTE_PENDING echo (a race with a vote already open, §11) clears it
     // without drama; the accepted proposal clears it via the echoed checkVoteOpened's commandId.
     this.pendingVoteValue = { commandId: id, kind: "propose" };
-    this.transport.send({ type: "checkPuzzle", commandId: id });
+    this.emit({ type: "checkPuzzle", commandId: id });
     this.bump();
   }
 
@@ -657,15 +655,15 @@ export class GameStore {
    * Cast one ballot on the open check vote (PROTOCOL.md §5, §10; D32). `voteSeq` is the open vote's
    * `openedSeq`. Like `checkPuzzle` it owns no cell and paints nothing optimistically, but it records
    * a pending intent so the verbs settle at once and a non-fatal error (`NO_VOTE_OPEN`, `NOT_ELECTOR`,
-   * `ALREADY_VOTED`) clears it quietly. Gated like every send: refused before the first snapshot and
-   * on a terminal board. The server enforces every gate regardless (the electorate, one-ballot rule).
+   * `ALREADY_VOTED`) clears it quietly. Gated as `checkPuzzle` is. The server enforces every gate
+   * regardless (the electorate, one-ballot rule).
    */
   castCheckVote(voteSeq: number, approve: boolean, commandId?: string): void {
-    if (this.syncValue === "connecting") return;
+    if (!this.isWelcomed) return;
     if (this.statusValue !== "ongoing") return;
     const id = commandId ?? this.newCommandId();
     this.pendingVoteValue = { commandId: id, kind: "ballot", approve };
-    this.transport.send({
+    this.emit({
       type: "castCheckVote",
       commandId: id,
       voteSeq,
@@ -702,8 +700,24 @@ export class GameStore {
       ...(hand === undefined ? {} : { hand }),
     };
     this.overlayValue.push(entry);
-    this.transport.send(mutationFrame(entry));
+    this.emit(mutationFrame(entry));
     this.bump();
+  }
+
+  /** Whether there is a socket this room has welcomed: sequenced events may still be waiting on a
+   * `sync`, but what is sent now is taken in the order it is sent. */
+  private get isWelcomed(): boolean {
+    return this.syncValue === "live" || this.syncValue === "resyncing";
+  }
+
+  /**
+   * The one way out. Nothing goes to a socket that has not been welcomed (PROTOCOL.md section 8): a
+   * mutation waits in the overlay for the welcome to send it, oldest first, so a write made while
+   * reconnecting never reaches the server ahead of an older one to its square. Anything else is lost,
+   * but for where the cursor is (`resendCursor`).
+   */
+  private emit(message: ClientMessage): void {
+    if (this.isWelcomed) this.transport.send(message);
   }
 
   // --- Inbound frames (decoded by packages/protocol before they reach here) ---
@@ -895,7 +909,7 @@ export class GameStore {
     }
     if (seq > this.seqValue + 1) {
       this.syncValue = "resyncing";
-      this.transport.send({ type: "requestSync" });
+      this.emit({ type: "requestSync" });
       this.bump();
     }
     // seq <= lastApplied: stale, discard (PROTOCOL.md section 7).
@@ -1098,6 +1112,8 @@ export class GameStore {
       }
     });
 
+    // Live before the re-sends, which are the first a new socket carries.
+    this.syncValue = "live";
     const recent = new Set(board.recentCommandIds);
     const pending = this.overlayValue;
     this.overlayValue = [];
@@ -1118,9 +1134,8 @@ export class GameStore {
         ...(entry.hand === undefined ? {} : { hand: entry.hand }),
       };
       this.overlayValue.push(kept);
-      this.transport.send(mutationFrame(kept));
+      this.emit(mutationFrame(kept));
     }
-    this.syncValue = "live";
     this.bump();
   }
 
@@ -1130,7 +1145,7 @@ export class GameStore {
   private resendCursor(role: Role): void {
     if (role === "spectator") this.ownCursor = null;
     if (this.ownCursor === null) return;
-    this.transport.send({ type: "moveCursor", ...this.ownCursor });
+    this.emit({ type: "moveCursor", ...this.ownCursor });
   }
 
   private bump(): void {

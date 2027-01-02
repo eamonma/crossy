@@ -44,6 +44,9 @@ class FinishOfferModelTests {
     }
 
     private val duo = Sample.crew("duo", "Duo", listOf(Sample.maya, Sample.theo))
+    private val five = Sample.crew(
+        "five", "Five", listOf(Sample.maya, Sample.theo) + listOf("Priya", "June", "Lena").map { Sample.person(it.lowercase(), it) },
+    )
 
     @Test
     fun `people of no crew are offered one`() = runTest {
@@ -128,7 +131,7 @@ class FinishOfferModelTests {
         val model = open(duo)
         val room = room(seat("maya"), seat("theo"))
         val offer = model.offer(room)!!
-        assertEquals(FinishOffer.OfCrew(duo.brief, emptyList()), offer)
+        assertEquals(FinishOffer.OfCrew(duo.brief, emptyList(), makes = false), offer)
         assertEquals(NextGame(crewId = "duo", after = null), model.next(offer, room))
         runCurrent()
         assertEquals(listOf("add duo "), server.calls("add"))
@@ -148,6 +151,28 @@ class FinishOfferModelTests {
         val model = open(Sample.crew("sun"))
         val room = room(seat("maya"), seat("theo"))
         assertEquals(NextGame("sun", NextGame.Finished("g", room.people, "Tuesday Mini")), model.next(model.offer(room)!!, room))
+    }
+
+    @Test
+    fun `two of a crew of five are offered that crew, and then one of their own`() = runTest {
+        val model = open(five)
+        val pair = room(seat("maya"), seat("theo"))
+        val offer = model.offer(pair)!!
+        assertEquals(FinishOffer.OfCrew(five.brief, emptyList(), makes = true), offer)
+        assertEquals("Solve another puzzle with Five?", model.said(offer, pair).title)
+        // New game has these people to choose as well.
+        assertEquals(NextGame("five", NextGame.Finished("g", pair.people, "Tuesday Mini")), model.next(offer, pair))
+
+        val form = MakeCrewModel(pair, crews)
+        assertEquals(Copy.crews.finish.name.same(crew = "Five"), form.line)
+        assertTrue(form.canMake)
+    }
+
+    @Test
+    fun `in the crew's own room those who were there are not offered a new crew`() = runTest {
+        val model = open(five)
+        val theirs = room(seat("maya"), seat("theo"), crew = five.brief)
+        assertEquals(FinishOffer.OfCrew(five.brief, emptyList(), makes = false), model.offer(theirs))
     }
 
     @Test

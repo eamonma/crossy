@@ -36,7 +36,7 @@ public suspend fun CrossyApiClient.askSlop(body: AskSlopRequest, roomId: String?
 
 /** `GET /slop/rooms/{id}`. [ifNoneMatch] is the last answer's tag, whole, and null for the first ask. */
 public suspend fun CrossyApiClient.slopWait(roomId: String, ifNoneMatch: String?): SlopWaitRead {
-    val (wait, tag) = sendIfChanged(Endpoint("GET", listOf("slop", "rooms", roomId), ifNoneMatch = ifNoneMatch, secret = true), SlopWait)
+    val (wait, tag) = sendIfChanged(Endpoint("GET", listOf("slop", "rooms", roomId), headers = unless(ifNoneMatch), secret = true), SlopWait)
         ?: return SlopWaitRead.Unchanged
     return SlopWaitRead.Changed(wait, tag)
 }

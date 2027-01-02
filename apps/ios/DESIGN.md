@@ -279,7 +279,8 @@ the page moves for a message or for its going, and no message is queued behind a
 - **The type.** A message is set as the words it stands in for: the note's 13 pt semibold,
   a crew's name, the page's 14 pt sentence, the clue. Undo has the size and weight of its
   message in the quiet ink, as Dismiss has, on 44 points.
-- **In a room** the next key gives the clue back. An Undo that is still open, or a failure,
+- **In a room** the next key gives the clue back. A dismissed clue never takes the bar: its Undo is small
+  at the end from the start (`design/solve/ASKING.md` A26). An Undo that is still open, or a failure,
   stays small at the end of the bar. Somebody calling the room has the bar first.
   The newest message has the words. A crew about to be invited waits under a newer one with
   its time stopped, and is there again after it.

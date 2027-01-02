@@ -2009,7 +2009,7 @@ fun RoomScreen(
                 }
                 // What the room has to say, in the bar. Whoever is pressed round the board has the words before it.
                 LaunchedEffect(pickedMember != null) { if (pickedMember != null) goOnFromMessage() }
-                val isAside = clueList.isOut || pickedMember != null && clueBar.isSmall
+                val isAside = clueList.isOut || pickedMember != null && clueBar.tile > 0.dp
                 if (!bare) ClueBarSays(
                     roomNotices.places, roomNotices.gameId, clueBar, solveLayout.slotType, ground, avatars,
                     end = askedSmall?.showing?.let { AskTile(it, askedSmall.more) {}.width(solveLayout.slotType) + AskTile.GAP } ?: 0.dp,

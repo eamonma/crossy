@@ -5,9 +5,9 @@ import XCTest
 @testable import CrossyUI
 
 // The endgame's two reads and the states they add up to (design/post-game/ENDGAME.md section 3).
-// A 404 is asked again, since a client can see completion a beat before the server flushes it; a
-// 403 never is, since a later joiner is an ordinary answer (INV-6); everything else that is not a
-// usable body is one quiet answer.
+// A 404 is asked again, since a client can see completion a beat before the server flushes it, and so
+// is a failure that may pass; a 403 never is, since a later joiner is an ordinary answer (INV-6);
+// everything else that is not a usable body is one quiet answer.
 
 final class EndgameRoutesTests: XCTestCase {
     private actor Script {
@@ -45,23 +45,35 @@ final class EndgameRoutesTests: XCTestCase {
         XCTAssertEqual(asked, 1)
     }
 
-    func test_retriesA404ThreeTimes_700msApart_thenGivesUpQuietly() async {
-        let (late, lateScript) = await read([.notFound, .notFound, .ok(Data("3".utf8))])
+    func test_asksAgain_waitingLongerEachTime_thenGivesUpQuietly() async {
+        let (late, lateScript) = await read([.notYet, .notYet, .ok(Data("3".utf8))])
         XCTAssertEqual(late, .ok(3))
         let lateSlept = await lateScript.slept
-        XCTAssertEqual(lateSlept, [0.7, 0.7])
+        XCTAssertEqual(lateSlept, [0.7, 1.4])
 
-        let (never, neverScript) = await read([.notFound, .notFound, .notFound, .ok(Data("3".utf8))])
+        let (never, neverScript) = await read([.notYet, .notYet, .notYet, .notYet, .ok(Data("3".utf8))])
         XCTAssertEqual(never, .absent)
         let asked = await neverScript.asked
-        XCTAssertEqual(asked, 3)
+        XCTAssertEqual(asked, 4)
+        let neverSlept = await neverScript.slept
+        XCTAssertEqual(neverSlept, [0.7, 1.4, 2.8])
     }
 
-    func test_aFailedFetch_aServerErrorAndAMalformedBodyAreAllAbsent() async {
-        let (failed, _) = await read([.failed])
-        XCTAssertEqual(failed, .absent)
-        let (malformed, _) = await read([.ok(Data("seven".utf8))])
-        XCTAssertEqual(malformed, .absent)
+    func test_aFailureThatWillNotPassAndAMalformedBodyAreAbsent_andAskedForOnce() async {
+        for answer in [EndgameAnswer.failed, .ok(Data("seven".utf8))] {
+            let (result, script) = await read([answer, .ok(Data("7".utf8))])
+            XCTAssertEqual(result, .absent)
+            let asked = await script.asked
+            XCTAssertEqual(asked, 1)
+        }
+    }
+
+    func test_aRefusalIsReadByItsStatus() {
+        XCTAssertEqual(EndgameAnswer.refusal(status: 403), .forbidden)
+        XCTAssertEqual(EndgameAnswer.refusal(status: 404), .notYet, "a finish the server has not written yet")
+        XCTAssertEqual(EndgameAnswer.refusal(status: 500), .notYet)
+        XCTAssertEqual(EndgameAnswer.refusal(status: 503), .notYet)
+        XCTAssertEqual(EndgameAnswer.refusal(status: 400), .failed)
     }
 
     // MARK: - The states of ENDGAME.md section 3

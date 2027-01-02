@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -304,6 +305,38 @@ class AskRoomTests {
         small().assertDoesNotExist()
         assertTrue(asks.book.asks.isEmpty())
         assertEquals(Copy.asking.dismiss.done(label = "2 Down"), places.said[Place.Room("g1")]?.text)
+    }
+
+    /** Asked, they go, and then they press the ×: to read the clue. By a finger and by name, as TalkBack does. */
+    @Test
+    fun theClueCanBeReadAtOnceAfterIt_andUndoIsStillThere_A26() {
+        val dismiss = Copy.asking.dismiss.clue(label = "2 Down")
+        val presses = listOf(
+            { compose.onNode(hasContentDescription(dismiss), useUnmergedTree = true).performClick() },
+            { custom(line(), dismiss) },
+        )
+        for (press in presses) {
+            scenario?.close()
+            open()
+            receive()
+            line().performClick()
+            step(300)
+            assertEquals(cursor(row = 1, column = 2, across = false), gridState())
+            press()
+            step(300)
+            val inTheBar = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, Copy.solve.clueList.show)
+            val bar = compose.onNode(inTheBar).assertIsDisplayed()
+            val words = compose.onNode(hasText("Tea, in Tours") and hasAnyAncestor(inTheBar), useUnmergedTree = true).assertIsDisplayed().getBoundsInRoot()
+            val undo = compose.onNode(hasContentDescription("${Copy.asking.dismiss.undo}. ${Copy.asking.dismiss.done(label = "2 Down")}"))
+            // It has come up into its place.
+            step(700)
+            val tile = undo.assertIsDisplayed().getBoundsInRoot()
+            assertTrue("$words and $tile", words.right <= tile.left)
+            assertTrue("$tile in the bar, so over no letter and no key", tile.top >= bar.getBoundsInRoot().top && tile.bottom <= bar.getBoundsInRoot().bottom)
+            undo.performClick()
+            step(300)
+            assertEquals(1, asks.book.asks.size)
+        }
     }
 
     /** On a screen so short that the list is longer than the room under the clue. */

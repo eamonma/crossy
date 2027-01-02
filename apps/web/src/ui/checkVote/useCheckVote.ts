@@ -35,6 +35,9 @@ function prefersReducedMotion(): boolean {
   );
 }
 
+const timeIsUp = ({ expiresAt }: Pick<OpenCheckVote, "expiresAt">): boolean =>
+  expiresAt === null || remainingMs(expiresAt, Date.now()) === 0;
+
 const BREATH_MS = 600; // the deliberate stillness before the reveal wash
 const WASH_MS = 900; // the whole wrong-cell wash
 const RECESS_MS = 2500; // the single calm line on a non-passing close
@@ -112,7 +115,9 @@ export function useCheckVote(input: {
     needed: number;
     wasProposer: boolean;
   } | null>(null);
-  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [outOfTime, setOutOfTime] = useState(
+    () => vote !== null && timeIsUp(vote),
+  );
   const [washKey, setWashKey] = useState(0);
   // The wrong cells revealed so far in the current pass wash: empty at reveal start (the breath), then
   // grown per the wash schedule, so the standing red mark for a cell appears only as its own gold wash
@@ -124,18 +129,15 @@ export function useCheckVote(input: {
   // Refs so the close handler reads the latest vote/marks without re-subscribing.
   const lastVoteRef = useRef<OpenCheckVote | null>(vote);
   lastVoteRef.current = vote;
-  const lastOpenedSeqRef = useRef<number | null>(vote?.openedSeq ?? null);
 
-  // A new vote just opened: advance the beat machine to "open".
+  // A vote just opened, or a server that lost its last moments took one up again: the beat machine
+  // stands at "open".
+  const openedSeq = vote?.openedSeq;
   useEffect(() => {
-    if (vote === null) return;
-    if (lastOpenedSeqRef.current === vote.openedSeq && phase === "open") return;
-    if (lastOpenedSeqRef.current !== vote.openedSeq) {
-      lastOpenedSeqRef.current = vote.openedSeq;
-      setPhase("open");
-      setClose(null);
-    }
-  }, [vote, phase]);
+    if (openedSeq === undefined) return;
+    setPhase("open");
+    setClose(null);
+  }, [openedSeq]);
 
   // The vote-closed signal drives the reveal (passed) or the recess (failed/cancelled). Captured
   // from the store's forward, because the store clears `checkVote` on close.
@@ -235,16 +237,17 @@ export function useCheckVote(input: {
     return () => window.clearTimeout(id);
   }, [phase, washKey, reducedMotion]);
 
-  // The local-expiry clock: tick while open so `expiredLocally` (below) can dim the verbs the moment
-  // the vote's time runs out, before the server's close lands. No clock renders (Wave 15.11); this
-  // drives only the verb dimming. Coarse under reduced motion, fine otherwise. No timer while resolving.
+  // The local-expiry clock: look on a beat while a vote is open, so the verbs dim the moment its time runs
+  // out, before the server's close lands. No clock renders (Wave 15.11), so the room is drawn again only when
+  // the answer changes. Coarse under reduced motion, fine otherwise. No timer while resolving.
+  const expiresAt = vote?.expiresAt;
   useEffect(() => {
-    if (phase !== "open") return;
-    const period = reducedMotion ? 2000 : 100;
-    setNowMs(Date.now());
-    const id = window.setInterval(() => setNowMs(Date.now()), period);
+    if (phase !== "open" || expiresAt === undefined) return;
+    const look = (): void => setOutOfTime(timeIsUp({ expiresAt }));
+    look();
+    const id = window.setInterval(look, reducedMotion ? 2000 : 100);
     return () => window.clearInterval(id);
-  }, [phase, reducedMotion]);
+  }, [phase, expiresAt, reducedMotion]);
 
   const active = vote !== null || phase === "revealing" || phase === "recess";
   const role: VoteRole | null =
@@ -266,10 +269,7 @@ export function useCheckVote(input: {
       vote.rejections.includes(selfUserId));
   // The vote has run out of time locally but the close has not landed yet: a live verb must not sit
   // on a lapsed vote. The verbs stay mounted (so the block never slides) but disable.
-  const expiredLocally =
-    vote !== null &&
-    phase === "open" &&
-    (vote.expiresAt === null || remainingMs(vote.expiresAt, nowMs) === 0);
+  const expiredLocally = vote !== null && phase === "open" && outOfTime;
   // The verbs stay for a not-yet-settled elector even while a ballot is in flight, so casting never
   // unmounts the block mid-click; `verbsDisabled` fades and disables them in place.
   const showVerbs = role === "elector" && !selfVoted;

@@ -56,6 +56,9 @@ android {
         buildConfigField("String", "FIREBASE_SENDER_ID", "\"566998617985\"")
         buildConfigField("String", "FIREBASE_APP_ID", "\"1:566998617985:android:f596f096fd2d745da4e280\"")
         buildConfigField("String", "FIREBASE_API_KEY", "\"AIzaSyDncJbjwDJLXAoCfspxzr4iVkpePR4Ypfo\"")
+
+        // Where analytics go (ANALYTICS.md), read by crossy.app.analytics alone. Each flavor has its own token.
+        buildConfigField("String", "POSTHOG_HOST", "\"https://us.i.posthog.com\"")
     }
 
     // The backend a build dials, selected in Android Studio's Build Variants panel (devDebug ships
@@ -83,6 +86,7 @@ android {
             buildConfigField("String", "SUPABASE_ISSUER", "\"http://127.0.0.1:8792/auth/v1\"")
             buildConfigField("String", "SUPABASE_API_KEY", "\"sb_publishable_dev_placeholder\"")
             buildConfigField("String", "TURNSTILE_SITE_KEY", "\"1x00000000000000000000AA\"")
+            buildConfigField("String", "POSTHOG_TOKEN", "\"\"")
         }
         // The live services (deploy/README.md's custom-domain cutover table; values mirror the iOS
         // CrossyConfig.plist verbatim). SUPABASE_AUTH_URL is the custom domain that fronts the auth
@@ -99,6 +103,9 @@ android {
             buildConfigField("String", "SUPABASE_ISSUER", "\"https://qvnvokstvbarsxhufrja.supabase.co/auth/v1\"")
             buildConfigField("String", "SUPABASE_API_KEY", "\"sb_publishable_Ms9_XHXO1KwRAbtxM0JrSA_drJ0r7Pd\"")
             buildConfigField("String", "TURNSTILE_SITE_KEY", "\"0x4AAAAAADyxovx2eQsDvein\"")
+            // PostHog's project token, the iPhone's PostHogProjectToken (CrossyConfig.plist). It can only send
+            // events and is public by design. Empty is analytics off.
+            buildConfigField("String", "POSTHOG_TOKEN", "\"phc_u9iX7goA9p2krqJur7uYPK7C64jzaDJFreKfYPfypknP\"")
         }
     }
 
@@ -142,6 +149,14 @@ android {
 // JVM modules the composition root consumes (:store, :api, :protocol build at 21), so the compile
 // classpath can read their class files.
 kotlin { jvmToolchain(21) }
+
+// AnalyticsVocabularyTests reads ANALYTICS.md off disk by path, outside the classpath Gradle fingerprints. Declared
+// as an input so a change to the document alone reruns it.
+tasks.withType<Test>().configureEach {
+    inputs.file(rootProject.file("../../ANALYTICS.md"))
+        .withPropertyName("analyticsVocabulary")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
 
 dependencies {
     implementation(project(":engine"))

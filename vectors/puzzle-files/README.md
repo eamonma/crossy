@@ -7,9 +7,9 @@ status: normative
 What becomes of a person's own puzzle file on `POST /puzzles` (PROTOCOL.md section 12, "Puzzle files").
 Precedence when sources disagree: these vectors, then PROTOCOL.md, then any implementation.
 
-A top-level family outside `v1/`: reading a file is the API's alone, and its input holds the answers, which
-never leave the server (INV-6). `apps/api/src/puzzles/files.vectors.test.ts` runs every case. No client
-ports them.
+A top-level family outside `v1/`: the input holds the answers, which a solver is never sent (INV-6).
+`packages/puzzle-files` has the readers and `apps/api/src/puzzles/files.vectors.test.ts` runs every case. No
+phone ports them.
 
 Every puzzle here is made up. The bytes in `puz.json` were written by puzpy, a `.puz` library that shares
 no code with the reader, so the two agree on the format and not only with each other. The locked file is

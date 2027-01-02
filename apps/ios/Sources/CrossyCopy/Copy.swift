@@ -2090,7 +2090,7 @@ public enum Copy {
             }
 
             /// Make a new crew
-            /// Note: Third and quietest button under that heading. It opens the dialog that makes a crew of everyone who solved this puzzle, and the crew in the heading stays as it is.
+            /// Note: Last and quietest button under that heading, or under the one that offers the crew another puzzle when some of the crew were not there. It opens the dialog that makes a crew of everyone who solved this puzzle, and the crew in the heading stays as it is.
             public static var newCrew: String { CopyTable.string("crews.finish.newCrew", "Crews") }
 
             /// Invitation sent to {names}.
@@ -2211,7 +2211,7 @@ public enum Copy {
                 }
 
                 /// You already have a crew with these people: {crew}.
-                /// Note: In the same place when the people in the dialog are exactly one of the reader's crews. Make a crew is then off.
+                /// Note: In the same place when everyone in the dialog is in one of the reader's crews. Make a crew is off when nobody else is in that crew.
                 public static func same(crew: String) -> String {
                     CopyTable.format("crews.finish.name.same", "Crews", crew)
                 }

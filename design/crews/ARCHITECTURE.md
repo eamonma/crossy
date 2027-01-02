@@ -246,7 +246,10 @@ are in is their old crew's.
 **Nearly the same people.** Maya and Theo are a crew, and solve one with Oskar. Making a crew matches
 only exactly the same people, so that alone would leave two crews where there is one with somebody
 new. A finish therefore offers the near crew first (`nearestCrew`, `vectors/crews/nearest.json`), with
-Oskar to add. Before that it offers the puzzle to every crew that two of them are in (section 11). More people in common than differences is the line: two friends and somebody new are
+Oskar to add. Before that it offers the puzzle to every crew that two of them are in (section 11).
+People who all sit in one crew are offered that crew, two of twelve as well: a crew of the two would be a
+second beside the one they share, so it is the last choice. With somebody new among them, more people in
+common than differences is the line: two friends and somebody new are
 still that crew, and the reader with two strangers from a crew of ten are not. It is worked out in the
 app, from the reader's own crews, so nothing new is sent to anyone: Oskar, who came in by the room's
 link, still sees no crew until he is asked.
@@ -628,8 +631,8 @@ exactly the crew solved, adding a person, making a crew.
 
 **Two of a crew make an evening.** `crewsToOffer` is wider than `nearestCrew`, which goes on saying whose next
 puzzle it is and whom to add. Pairs out of a larger crew play often, and asking them to make a crew of two
-beside the one they have is how near copies come about. Where a crew is shared and none is near, the finish
-says "Solve another puzzle?" and making a crew is its last and quietest choice.
+beside the one they have is how near copies come about. Where a crew is shared and none is near, since too many
+of the others are new, the finish says "Solve another puzzle?" and making a crew is its last and quietest choice.
 
 **The way out has no memory.** No column says who added a puzzle or who took it out. Whether the crew started
 it is `games.crew_slots`, which is there for that and nothing else, and who started it is `games.created_by`.

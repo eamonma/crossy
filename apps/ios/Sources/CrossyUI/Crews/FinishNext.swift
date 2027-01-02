@@ -59,6 +59,8 @@ struct FinishNext: FinishRow {
     /// What can be pressed, the first of them first.
     var choices: [Choice] {
         let words = Copy.crews.finish.self
+        let next = Choice(press: .next, title: words.next)
+        let another = Choice(press: .make, title: words.newCrew)
         switch offer {
         case .invitation(let row) where row.isEnded: return [Choice(press: .done, title: Copy.crews.waiting.done)]
         case .invitation(let row):
@@ -66,14 +68,10 @@ struct FinishNext: FinishRow {
                 Choice(press: .join, title: row.joinTitle), Choice(press: .notNow, title: Copy.crews.waiting.notNow),
             ]
         case .make: return [Choice(press: .make, title: words.keep), Choice(press: .next, title: words.pick)]
-        case .crew(_, let toAdd) where toAdd.isEmpty: return [Choice(press: .next, title: words.next)]
-        case .again(let makes):
-            return [Choice(press: .next, title: words.next)] + (makes ? [Choice(press: .make, title: words.newCrew)] : [])
-        case .crew:
-            return [
-                Choice(press: .add, title: model.mainTitle(offer) ?? ""), Choice(press: .next, title: words.next),
-                Choice(press: .make, title: words.newCrew),
-            ]
+        case .again(let makes): return makes ? [next, another] : [next]
+        case .crew(_, let toAdd, let makes):
+            let add = toAdd.isEmpty ? [] : [Choice(press: .add, title: model.mainTitle(offer) ?? "")]
+            return add + (makes ? [next, another] : [next])
         }
     }
 
@@ -82,7 +80,7 @@ struct FinishNext: FinishRow {
         switch (press, offer) {
         case (.next, _): finish.onNext(model.next(offer, at: room))
         case (.make, _): model.isMaking = true
-        case (.add, .crew(let crew, let toAdd)): Task { await model.add(toAdd, to: crew, at: room) }
+        case (.add, .crew(let crew, let toAdd, _)): Task { await model.add(toAdd, to: crew, at: room) }
         case (.join, .invitation(let row)): Task { await model.crews.join(invitation: row.id) }
         case (.notNow, .invitation(let row)): Task { await model.crews.notNow(row.id) }
         case (.done, .invitation(let row)): model.crews.clear(row.id)
