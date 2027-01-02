@@ -90,6 +90,12 @@ public enum RoomNotice: Equatable, Sendable {
         }
     }
 
+    /// Whoever dismissed a clue pressed the × to read it (design/solve/ASKING.md A26).
+    var standsAside: Bool {
+        if case .askDismissed = self { return true }
+        return false
+    }
+
     /// Join in is still there to say why it did nothing. The rest have nothing left that was pressed.
     func place(in gameId: String) -> Place {
         if case .joinInFailed = self { return .joinIn(gameId) }
@@ -119,8 +125,8 @@ public final class RoomNoticeModel {
     /// `gone` is called once, as the line goes by any way but Undo.
     public func post(_ notice: RoomNotice, undo: (() -> Void)? = nil, gone: (() -> Void)? = nil) {
         places.post(
-            notice.text, at: notice.place(in: gameId), isFailure: notice.isFailure, time: .seconds(notice.seconds),
-            away: notice.away, undo: undo, gone: gone)
+            notice.text, at: notice.place(in: gameId), isFailure: notice.isFailure, standsAside: notice.standsAside,
+            time: .seconds(notice.seconds), away: notice.away, undo: undo, gone: gone)
     }
 
     /// What stands is over.

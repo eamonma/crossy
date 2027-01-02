@@ -22,6 +22,7 @@ struct ListsBeside: View {
                     .accessibilityElement()
                     .modifier(SlotAccessibilityModifier(slot: clue.slot, listOpen: true, toggleList: nil))
                     .padding(.horizontal, 10)
+                    .padding(.trailing, clue.end)
                     .padding(.top, 2)
                     .stands(in: space.places.clue)
                     .accessibilitySortPriority(BesideReading.clue)

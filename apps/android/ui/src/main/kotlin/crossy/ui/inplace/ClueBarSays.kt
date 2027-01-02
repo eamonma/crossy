@@ -1,6 +1,6 @@
 // A room's heading is its clue bar, and what the room has to say is said there. The clue steps aside for the words, on
 // the bar's own paper, and is back at the next key: whoever types has their clue, and an Undo that is still open is
-// small at the end of the bar. The twin of iOS ClueBarSays.
+// small at the end of the bar. For what is over and done with the clue never steps aside. The twin of iOS ClueBarSays.
 
 package crossy.ui.inplace
 
@@ -95,32 +95,32 @@ internal class ClueBarState {
     var acts by mutableIntStateOf(0)
         private set
 
-    /** The message stands small, because the person went on with the puzzle. */
-    var isSmall by mutableStateOf(false)
-        private set
+    /** The message the person went on from, which stands small. */
+    private var wentOnFrom by mutableStateOf<Int?>(null)
 
     /** The clue is under a message that a finger is taking away, and is back before it has gone. */
     private var isLeaving = false
 
     /** The message in the bar is another, or none. */
     fun stand(said: PlaceMessage?) {
-        isSmall = false
         isLeaving = false
         tell(said)
     }
 
+    fun isSmall(said: PlaceMessage): Boolean = said.standsAside || said.id == wentOnFrom
+
     /** The person pressed a key or took up something else that is said in the bar. Words with nothing to press are done;
      *  a button, or why something failed, stays small. Answers whether the message is over. */
     fun goOn(from: PlaceMessage): Boolean {
-        if (isSmall) return false
+        if (isSmall(from)) return false
         if (!from.hasButton && !from.isFailure) return true
-        isSmall = true
+        wentOnFrom = from.id
         tell(from)
         return false
     }
 
     fun open(said: PlaceMessage) {
-        isSmall = false
+        wentOnFrom = null
         tell(said)
     }
 
@@ -145,8 +145,9 @@ internal class ClueBarState {
     }
 
     private fun tell(said: PlaceMessage?) {
+        val isSmall = said != null && isSmall(said)
         hasMessage = said != null && !isSmall && !isLeaving
-        tile = if (said != null && isSmall) SMALL + 6.dp else 0.dp
+        tile = if (isSmall) SMALL + 6.dp else 0.dp
     }
 
     companion object {
@@ -171,7 +172,7 @@ internal fun ClueBarSays(
     LaunchedEffect(now?.second?.id) { bar.stand(now?.second) }
     DisposableEffect(bar) { onDispose { bar.stand(null) } }
     AnimatedContent(
-        now to bar.isSmall, modifier, transitionSpec = placeTurn(), contentAlignment = Alignment.CenterEnd,
+        now to (now != null && bar.isSmall(now.second)), modifier, transitionSpec = placeTurn(), contentAlignment = Alignment.CenterEnd,
         contentKey = { (one, isSmall) -> one?.let { "${it.second.id} $isSmall" } }, label = "",
     ) { (one, isSmall) ->
         val (place, said) = one ?: return@AnimatedContent Box(Modifier)
@@ -214,6 +215,7 @@ private fun Tile(places: Places, place: Place, said: PlaceMessage, bar: ClueBarS
     Column(
         Modifier.width(ClueBarState.SMALL).fillMaxHeight().clip(RoundedCornerShape(SLOT_CORNER_RADIUS.dp - 5.dp))
             .background(ink.copy(alpha = if (ground.isDark) 0.14f else 0.08f))
+            .standsWhileFocused(places, place)
             .clickable(enabled = !said.isTooLate, role = Role.Button) { if (said.hasButton) places.press(place) else bar.open(said) }
             .semantics(mergeDescendants = true) { contentDescription = spoken }
             .alpha(if (said.isTooLate) 0.4f else 1f),
