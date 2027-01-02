@@ -33,6 +33,7 @@
         let senses = Senses()
         let vote: RoomVote
         let flare: RoomFlare
+        let reactions: RoomReactions
         /// The reader's side of a vote, to answer one as their keys do.
         var voteKeys: VoteKeys { vote.keys }
         /// The welcome the room opened with.
@@ -77,13 +78,15 @@
             asks.senses = sensed
             vote = RoomVote(store: store, senses: sensed)
             flare = RoomFlare(store: store, selection: selection, notice: notice, senses: sensed)
+            reactions = RoomReactions(
+                store: store, selection: selection, flare: flare, five: five?.slots ?? ReactionPolicy.defaultSet,
+                senses: sensed)
             let room = SolveScreen(
                 store: store, puzzle: puzzle, clues: clues, roomName: "Tuesday", model: selection, chrome: chrome,
                 reactionSets: five, notice: notice
             )
             .voting(vote)
-            .sensing(sensed)
-            .calling(flare)
+            .calling(flare, reacting: reactions)
             .environment(\.askRoom, asks)
             .environment(\.crewFinish, finish)
             .environment(\.crewInvite, invite)

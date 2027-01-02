@@ -7,7 +7,7 @@ import process from "node:process";
 const screens = [
   {
     file: "apps/ios/Sources/CrossyUI/SolveScreen.swift",
-    lines: 2479,
+    lines: 2373,
   },
   {
     file: "apps/web/src/LiveApp.tsx",

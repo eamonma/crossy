@@ -441,6 +441,7 @@ final class CopyRatchetTests: XCTestCase {
         "Sources/CrossyUI/Asks/RoomAsking.swift",
         "Sources/CrossyUI/Flare/FlareLayer.swift",
         "Sources/CrossyUI/Flare/RoomFlare.swift",
+        "Sources/CrossyUI/Reactions/RoomReactions.swift",
         "Sources/CrossyUI/Vote/KeysTurning.swift",
         "Sources/CrossyUI/Vote/RoomVote.swift",
         "Sources/CrossyUI/Vote/TwoKeys.swift",

@@ -46,7 +46,11 @@ final class RoomReactions {
     // MARK: - The fan
 
     /// A touch elsewhere: a fan that stands yields, and the touch still does what it does (DESIGN.md section 4).
-    func tapAway() { withAnimation(motion) { fan.tapAway() } }
+    func tapAway() {
+        // Every key comes here, and a fan that is not open is not drawn again for it.
+        guard fan.phase == .tapOpen else { return }
+        withAnimation(motion) { fan.tapAway() }
+    }
 
     private func roomCalled() { withAnimation(motion) { fan.called(holding: fan.phase == .heldOpen) } }
 
