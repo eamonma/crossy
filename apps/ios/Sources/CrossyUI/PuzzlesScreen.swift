@@ -1,9 +1,9 @@
-// Puzzles, the library tab: the caller's uploaded puzzles from GET /puzzles, newest
+// Puzzles, the library tab: the caller's puzzles from GET /puzzles, newest
 // first, cursor-paginated, the RoomsScreen grammar exactly (title in the scroll,
 // paper cards, pull to refresh, quiet state lines). Each card's one action starts a
 // fresh game from that upload (POST /games, the replay-without-reupload path; the web
 // gallery mirrors it): on success the composition root pushes the created room, the
-// same navigation an opened room card takes.
+// same navigation an opened room card takes. Open a file, at the top, adds another (Files/).
 //
 // The screen owns scroll, paging, states, and per-card start progress; it reaches the
 // network only through the two injected closures (AD-2: CrossyUI sees neither
@@ -29,11 +29,11 @@ public struct PuzzlesPage: Equatable, Sendable {
     }
 }
 
-/// A press on Play in Crossy, in the browser extension: the puzzle it named. Each press is its own, so
-/// pressing for one puzzle twice is answered twice.
-public struct PlayIntent: Equatable, Sendable {
+/// A puzzle to bring somebody to: the one Play in Crossy named, in the browser extension, or the one from a file
+/// they opened. Each is its own, so the same puzzle twice is shown twice.
+public struct PuzzleToShow: Equatable, Sendable {
     let puzzleId: String
-    private let press = UUID()
+    private let ask = UUID()
 
     public init(puzzleId: String) { self.puzzleId = puzzleId }
 }
@@ -47,10 +47,9 @@ public struct PuzzlesScreen: View {
     /// The created room, handed to the composition root to push (the RoomsScreen
     /// onOpenRoom shape: navigation is the root's, not the screen's).
     private let onOpenRoom: (String) -> Void
-    /// The puzzle a crossy://play deep link preselects (D22, the web's `?play=`): scroll to
-    /// it and briefly ring it so the solver sees which upload to start. The start stays a
-    /// manual tap; puzzle import never auto-creates a game.
-    private let playIntent: PlayIntent?
+    /// Scrolled to and briefly ringed, so the solver sees which puzzle to start (D22, the web's `?play=`).
+    /// The start stays a manual tap; adding a puzzle never creates a game.
+    private let toShow: PuzzleToShow?
     /// The library's remembered count (docs/design/loading.md, rule 4): read once for the
     /// first load's blank cards, written when a load lands.
     private let listShapes: ListShapeStore
@@ -59,6 +58,8 @@ public struct PuzzlesScreen: View {
     private let crews: CrewsOnPuzzles?
     /// Asking Slop for a puzzle, or the way back to one being made (PROTOCOL.md section 12e).
     private let slop: SlopOnPuzzles?
+    /// Adding puzzles from files.
+    private let files: FilesOnPuzzles?
     /// To the Studio, for an account that has it (design/studio/PHONE.md). Nil draws nothing.
     private let onStudio: (() -> Void)?
 
@@ -75,11 +76,12 @@ public struct PuzzlesScreen: View {
     /// A per-card inline failure sentence, keyed by puzzleId; cleared when that card
     /// is tapped again.
     @State private var startFailures: [String: String] = [:]
-    /// The card currently ringed by a play intent, cleared after a beat; nil when none.
+    /// The card that is ringed, for a beat; nil when none.
     @State private var highlighted: String?
-    /// The play intent already answered, so a re-render never re-scrolls (the web's
-    /// consume-once).
-    @State private var consumedIntent: PlayIntent?
+    /// The last puzzle shown, so a re-render never re-scrolls (the web's consume-once).
+    @State private var shown: PuzzleToShow?
+    /// The phone's file chooser is up.
+    @State private var isChoosingFile = false
     /// The puzzle a press named is not in this account's library, read to its end.
     @State private var missing = false
     /// How many blank cards the first load draws, read once when the screen is born.
@@ -92,19 +94,21 @@ public struct PuzzlesScreen: View {
         loadPage: @escaping (String?) async -> Result<PuzzlesPage, ArrivalFailure>,
         startGame: ((PuzzleCardModel) async -> Result<String, ArrivalFailure>)? = nil,
         onOpenRoom: @escaping (String) -> Void = { _ in },
-        playIntent: PlayIntent? = nil,
+        toShow: PuzzleToShow? = nil,
         listShapes: ListShapeStore = ListShapeStore(),
         crews: CrewsOnPuzzles? = nil,
         slop: SlopOnPuzzles? = nil,
+        files: FilesOnPuzzles? = nil,
         onStudio: (() -> Void)? = nil
     ) {
         self.onStudio = onStudio
         self.crews = crews
         self.slop = slop
+        self.files = files
         self.loadPage = loadPage
         self.startGame = startGame ?? { _ in .failure(ArrivalFailure(code: nil)) }
         self.onOpenRoom = onOpenRoom
-        self.playIntent = playIntent
+        self.toShow = toShow
         self.listShapes = listShapes
         _blankCount = State(initialValue: listShapes.puzzlesCount())
     }
@@ -121,6 +125,11 @@ public struct PuzzlesScreen: View {
                     #if os(iOS)
                         if let slop, slop.slop.hasRow { SlopRow(on: slop) }
                     #endif
+
+                    if let files = files?.files {
+                        OpenFileRow(files: files) { isChoosingFile = true }
+                        if let news = files.news { FileNewsCard(news: news, files: files) }
+                    }
 
                     if missing { ListNote(Copy.puzzles.intent.missing, ground: ground) }
 
@@ -159,21 +168,18 @@ public struct PuzzlesScreen: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 16)
             }
-            .refreshable {
-                missing = false
-                await reload()
-                await honorIntent(proxy)
-            }
+            .refreshable { await read(proxy) }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .modifier(SlopWatch(slop: slop?.slop))
             .pageHeading(crews?.model.places)
             .background(Color(rgb: ground.tokens.canvas).ignoresSafeArea())
-            .task {
-                missing = false
-                await reload()
-                await honorIntent(proxy)
+            .task { await read(proxy) }
+            // Wherever in the list they are, and whatever was added beside it.
+            .onChange(of: hasRefusals) { _, has in
+                if has { withAnimation(.easeInOut) { proxy.scrollTo(Self.top, anchor: .top) } }
             }
-            .onChange(of: playIntent) { Task { await honorIntent(proxy) } }
+            .onChange(of: toShow) { _, asked in if asked != nil { Task { await read(proxy) } } }
+            .modifier(PuzzleFileChooser(on: files, isUp: $isChoosingFile))
             .sheet(item: $choosing, onDismiss: openStarted) { puzzle in
                 if let crews {
                     NewGameSheet(puzzle: puzzle, crews: crews.model, next: crews.next) { gameId, isForCrew in
@@ -217,30 +223,35 @@ public struct PuzzlesScreen: View {
         }
     }
 
-    /// Honor a crossy://play preselect once: land, scroll the named upload to center and
-    /// ring it briefly so the solver sees which one to start. Reads the library to its end when the
-    /// card is not in the rows (a just-imported puzzle, or one from long ago); an id this account
-    /// does not have (foreign, deleted, stale) is said to be missing. A library that could not be
-    /// read says that instead, and the press is answered by the next reading that lands.
-    private func honorIntent(_ proxy: ScrollViewProxy) async {
-        guard let intent = playIntent, intent != consumedIntent else { return }
+    /// Read the list again, and show the puzzle somebody is to be brought to, once. It was added a moment ago or
+    /// long ago, so the list is read as far down as it is; one this account does not have (foreign, deleted,
+    /// stale) is said to be missing. A list that could not be read says that instead, and the next reading that
+    /// lands shows the puzzle.
+    private func read(_ proxy: ScrollViewProxy) async {
         missing = false
-        let puzzleId = intent.puzzleId
-        if !list.has(puzzleId) {
-            guard await list.reload(reaching: puzzleId, page) else { return }
-        }
-        guard intent == playIntent, intent != consumedIntent else { return }
-        consumedIntent = intent
+        let asked = toShow == shown ? nil : toShow
+        guard await list.reload(reaching: asked?.puzzleId, page) else { return }
+        // The next first load draws this many, zero included (rule 4).
+        listShapes.remember(puzzles: list.rows.count)
+        guard let asked, asked != shown else { return }
+        shown = asked
+        await show(asked.puzzleId, proxy)
+    }
+
+    private func show(_ puzzleId: String, _ proxy: ScrollViewProxy) async {
         guard list.has(puzzleId) else {
             missing = true
             withAnimation(.easeInOut) { proxy.scrollTo(Self.top, anchor: .top) }
             return
         }
-        withAnimation(.easeInOut) { proxy.scrollTo(puzzleId, anchor: .center) }
+        if !hasRefusals { withAnimation(.easeInOut) { proxy.scrollTo(puzzleId, anchor: .center) } }
         withAnimation { highlighted = puzzleId }
         try? await Task.sleep(for: .seconds(1.8))
         if highlighted == puzzleId { withAnimation { highlighted = nil } }
     }
+
+    /// What is said at the top of a file that was not added is read before its neighbours are looked at.
+    private var hasRefusals: Bool { files?.files.news?.hasRefusals == true }
 
     private static let top = "top"
 
@@ -344,12 +355,6 @@ public struct PuzzlesScreen: View {
     }
 
     // MARK: - Paging (the RoomsScreen contract, verbatim)
-
-    private func reload() async {
-        guard await list.reload(page) else { return }
-        // The next first load draws this many, zero included (rule 4).
-        listShapes.remember(puzzles: list.rows.count)
-    }
 
     private func page(_ before: String?) async -> Result<PagedList<PuzzleCardModel>.Page, ArrivalFailure> {
         await loadPage(before).map { .init(rows: $0.puzzles, nextBefore: $0.nextBefore) }

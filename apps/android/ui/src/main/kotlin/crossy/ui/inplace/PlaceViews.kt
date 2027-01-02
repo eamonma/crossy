@@ -340,9 +340,9 @@ internal fun HeadingWords(
 @Composable
 fun RoomSays(notices: RoomNoticeModel, modifier: Modifier = Modifier) = HeadingWords(notices.places, notices.places.heading(notices.gameId), modifier = modifier)
 
-/** An invite that waits, on a page with no heading of its own to say it. */
+/** What a page has to say that has no heading of its own to say it in: an invite that waits, files being added. */
 @Composable
-fun HeldInviteSays(places: Places, modifier: Modifier = Modifier) = HeadingWords(places, places.said[Place.HeldInvite]?.let { Place.HeldInvite to it }, modifier = modifier)
+fun PageSays(places: Places, modifier: Modifier = Modifier) = HeadingWords(places, places.heading(null), modifier = modifier)
 
 private const val FITS = 110
 

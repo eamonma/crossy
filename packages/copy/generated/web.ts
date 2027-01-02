@@ -1531,17 +1531,17 @@ export const create = {
     drop: "Drop puzzle files here",
     /**
      * Adding puzzle…
-     * Note: Shown while a dropped, chosen or pasted puzzle is being added.
+     * Note: Shown while a dropped, chosen, opened or pasted puzzle is being added.
      */
     adding: "Adding puzzle…",
     /**
      * Adding puzzle {number} of {count}…
-     * Note: Shown while several dropped or chosen files are being added, one after another. number is the file being added now and count is how many files there are, always two or more.
+     * Note: Shown while several dropped, chosen or opened files are being added, one after another. number is the file being added now and count is how many files there are, always two or more.
      */
     addingMany: (args: { number: number; count: number }): string => "Adding puzzle " + integer.format(args.number) + " of " + integer.format(args.count) + "…",
     /**
      * {count, plural, one {# puzzle added} other {# puzzles added}}
-     * Note: Heading over the files that need a word, after several files were dropped or chosen at once. count is how many of the files are now in the person's puzzles, ones that were there already included, one or more.
+     * Note: Heading over the files that need a word, after several files were dropped, chosen or opened at once. In the apps also said by itself, for one file too, to somebody who is not looking at their puzzles, such as in a room. count is how many of the files are now in the person's puzzles, ones that were there already included, one or more.
      */
     added: (args: { count: number }): string => {
       switch (plural.select(args.count)) {
@@ -1575,7 +1575,7 @@ export const create = {
     without: (args: { things: string }): string => "Added without " + args.things + ".",
     /**
      * Close the list of files
-     * Note: Spoken label of the small × that puts away what was said about dropped or chosen files.
+     * Note: Spoken label of the small × that puts away what was said about dropped, chosen or opened files.
      */
     closeFiles: "Close the list of files",
     file: {
@@ -1675,12 +1675,12 @@ export const create = {
     unknown: "Couldn’t start the game. Try again.",
     /**
      * Couldn't add the puzzle. Try again.
-     * Note: Shown when adding a puzzle failed for a reason the page has no better sentence for.
+     * Note: Shown when adding a puzzle failed for a reason there is no better sentence for.
      */
     notAdded: "Couldn’t add the puzzle. Try again.",
     /**
      * Couldn't read the file. Choose the file again.
-     * Note: Shown when the browser could not read the dropped or chosen file, or when a folder was dropped.
+     * Note: Shown when the browser or the phone could not read the dropped or chosen file, or when a folder was dropped.
      */
     fileRead: "Couldn’t read the file. Choose the file again.",
     /**
@@ -1866,7 +1866,7 @@ export const create = {
     words: "the end of a very long note",
     /**
      * some details of the puzzle
-     * Note: In "Added without …". Said once for anything the page has no phrase for.
+     * Note: In "Added without …". Said once for anything there is no phrase for.
      */
     other: "some details of the puzzle",
   },
@@ -6501,7 +6501,7 @@ export const puzzles = {
   retry: "Try again",
   /**
    * No puzzles yet. Upload one to start a game.
-   * Note: Shown in place of the library when the person has uploaded no puzzles.
+   * Note: Shown in place of the library when the person has no puzzles. In the apps the button Open a file is above the line. The names of the formats stay as they are.
    */
   empty: "No puzzles yet. Upload one to start a game.",
   /**

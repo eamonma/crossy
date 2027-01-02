@@ -236,4 +236,12 @@ final class MagicLinkGateTests: XCTestCase {
         XCTAssertTrue(
             gate.admit(AuthConfirmLink(tokenHash: "def456", type: "email"), now: t0))
     }
+
+    /// Whatever its name: a file called like a link is a file.
+    func test_aFileIsAFile() {
+        for name in ["friday.puz", "game/abc?code=BQ7XKM2A.ipuz"] {
+            let url = URL(filePath: "/private/var/mobile").appending(path: name)
+            XCTAssertEqual(DeepLinkRouter.route(url), .file(url))
+        }
+    }
 }

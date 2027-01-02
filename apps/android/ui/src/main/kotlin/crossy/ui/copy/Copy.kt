@@ -845,6 +845,80 @@ object Copy {
          */
         val yourPuzzles: String get() = CopyRuntime.string(R.string.create_your_puzzles)
 
+        object add {
+            /**
+             * Adding puzzle…
+             * Note: Shown while a dropped, chosen, opened or pasted puzzle is being added.
+             */
+            val adding: String get() = CopyRuntime.string(R.string.create_add_adding)
+
+            /**
+             * Adding puzzle {number} of {count}…
+             * Note: Shown while several dropped, chosen or opened files are being added, one after another. number is the file being added now and count is how many files there are, always two or more.
+             */
+            fun addingMany(number: Int, count: Int): String = CopyRuntime.string(R.string.create_add_adding_many, number, count)
+
+            /**
+             * {count, plural, one {# puzzle added} other {# puzzles added}}
+             * Note: Heading over the files that need a word, after several files were dropped, chosen or opened at once. In the apps also said by itself, for one file too, to somebody who is not looking at their puzzles, such as in a room. count is how many of the files are now in the person's puzzles, ones that were there already included, one or more.
+             */
+            fun added(count: Int): String = CopyRuntime.plural(R.plurals.create_add_added, count, count)
+
+            /**
+             * No puzzles added
+             * Note: The same heading when none of several files could be added.
+             */
+            val noneAdded: String get() = CopyRuntime.string(R.string.create_add_none_added)
+
+            /**
+             * {count, plural, one {# file not added} other {# files not added}}
+             * Note: After the words about how many puzzles were added, with a dot between, when some of several files were not. count is one or more.
+             */
+            fun notAdded(count: Int): String = CopyRuntime.plural(R.plurals.create_add_not_added, count, count)
+
+            /**
+             * Added without {things}.
+             * Note: Under a file's name, when the file had something Crossy doesn't keep. The puzzle was added all the same. things is one or more of the phrases under create.left, joined as a list, as in "Added without the pictures and the difficulty rating."
+             */
+            fun without(things: String): String = CopyRuntime.string(R.string.create_add_without, things)
+
+            /**
+             * Already in your puzzles.
+             * Note: Under a file's name, when the person had the puzzle in the file already. Nothing was added twice, and the puzzle is shown.
+             */
+            val already: String get() = CopyRuntime.string(R.string.create_add_already)
+
+            /**
+             * {count, plural, one {Sign in to add {file}.} other {Sign in to add # files.}}
+             * Note: On the sign-in screen, when somebody opened a puzzle file in Crossy while signed out. The files are kept, and are added once the person has signed in. file is the file's name, as "friday.puz", when there is one.
+             */
+            fun waits(count: Int, file: String): String = CopyRuntime.plural(R.plurals.create_add_waits, count, count, file)
+
+            /**
+             * Try again
+             * Note: Button under the files that could not be added because of the network or the server. It sends those files again.
+             */
+            val again: String get() = CopyRuntime.string(R.string.create_add_again)
+
+            /**
+             * Stop adding puzzles
+             * Note: Spoken label of the small × beside Adding puzzle. Puzzles that were added already stay.
+             */
+            val stop: String get() = CopyRuntime.string(R.string.create_add_stop)
+
+            /**
+             * Close the list of files
+             * Note: Spoken label of the small × that puts away what was said about dropped, chosen or opened files.
+             */
+            val closeFiles: String get() = CopyRuntime.string(R.string.create_add_close_files)
+
+            /**
+             * Open a file
+             * Note: Button at the top of Puzzles in the apps. It opens the phone's own file chooser, where one puzzle file or several can be chosen.
+             */
+            val openFile: String get() = CopyRuntime.string(R.string.create_add_open_file)
+        }
+
         object name {
             /**
              * Room name (optional)
@@ -852,12 +926,6 @@ object Copy {
              */
             val label: String get() = CopyRuntime.string(R.string.create_name_label)
         }
-
-        /**
-         * Puzzle id
-         * Note: Floating label of the field for pasting a puzzle's id, the identifier a puzzle gets when uploaded. Tapping a puzzle in the list below fills it.
-         */
-        val puzzleId: String get() = CopyRuntime.string(R.string.create_puzzle_id)
 
         /**
          * Cancel
@@ -901,6 +969,196 @@ object Copy {
              * Note: Shown when starting a game failed for any other reason.
              */
             val unknown: String get() = CopyRuntime.string(R.string.create_error_unknown)
+
+            /**
+             * Couldn't add the puzzle. Try again.
+             * Note: Shown when adding a puzzle failed for a reason there is no better sentence for.
+             */
+            val notAdded: String get() = CopyRuntime.string(R.string.create_error_not_added)
+
+            /**
+             * Couldn't read the file. Choose the file again.
+             * Note: Shown when the browser or the phone could not read the dropped or chosen file, or when a folder was dropped.
+             */
+            val fileRead: String get() = CopyRuntime.string(R.string.create_error_file_read)
+
+            /**
+             * The puzzle has a square no letter can fill, so the puzzle can't be solved in Crossy.
+             * Note: Shown when the crossword has a square whose answer cannot be typed.
+             */
+            val unsolvableSquare: String get() = CopyRuntime.string(R.string.create_error_unsolvable_square)
+
+            /**
+             * One square holds too many letters. Crossy allows {max, plural, one {# character} other {# characters}} in a square at most.
+             * Note: Shown when one square's answer has more characters than Crossy allows. max is that limit (10 today).
+             */
+            fun rebusTooLong(max: Int): String = CopyRuntime.plural(R.plurals.create_error_rebus_too_long, max, max)
+
+            /**
+             * The grid is bigger than {size} by {size}, the largest size Crossy supports.
+             * Note: Shown when the crossword is wider or taller than Crossy allows. size is the limit in squares on each side (25 today).
+             */
+            fun oversizeGrid(size: Int): String = CopyRuntime.string(R.string.create_error_oversize_grid, size)
+
+            /**
+             * The puzzle has more than one answer for a square, which Crossy doesn't support yet.
+             * Note: Shown when a square in the crossword has more than one accepted answer.
+             */
+            val ambiguousSolution: String get() = CopyRuntime.string(R.string.create_error_ambiguous_solution)
+
+            /**
+             * The grid has no squares to fill.
+             * Note: Shown when the crossword has no squares to fill.
+             */
+            val degenerateGrid: String get() = CopyRuntime.string(R.string.create_error_degenerate_grid)
+
+            /**
+             * The puzzle is diagramless, which Crossy doesn't support yet.
+             * Note: Shown for a diagramless crossword, one printed without its black squares, which the solver must place.
+             */
+            val diagramless: String get() = CopyRuntime.string(R.string.create_error_diagramless)
+        }
+
+        object file {
+            /**
+             * Crossy can't open {kind} files. Choose a .puz, .ipuz or JSON file.
+             * Note: kind is the end of the file's name with its dot, as ".pdf". The names of the formats stay as they are.
+             */
+            fun otherFormat(kind: String): String = CopyRuntime.string(R.string.create_file_other_format, kind)
+
+            /**
+             * Crossy couldn't find a crossword in the file. Choose a .puz, .ipuz or JSON file of a crossword.
+             * Note: The file's name or contents promised a puzzle, and there is none in the file. The names of the formats stay as they are.
+             */
+            val notAPuzzle: String get() = CopyRuntime.string(R.string.create_file_not_a_puzzle)
+
+            /**
+             * The file is too big to be a crossword. Choose the puzzle's own file.
+             * Note: Shown for a file over one megabyte, a hundred times the size of a crossword.
+             */
+            val tooBig: String get() = CopyRuntime.string(R.string.create_file_too_big)
+
+            /**
+             * The file is damaged. Download the file again.
+             * Note: The file is a puzzle, and part of the file is missing or has changed since the file was made.
+             */
+            val damaged: String get() = CopyRuntime.string(R.string.create_file_damaged)
+
+            /**
+             * The file stops after {count, plural, one {# clue} other {# clues}}. Download the file again.
+             * Note: The file ends in the middle of its clues. count is how many whole clues there are, one or more.
+             */
+            fun cutShort(count: Int): String = CopyRuntime.plural(R.plurals.create_file_cut_short, count, count)
+
+            /**
+             * The answers are locked. Ask the maker for an unlocked file.
+             * Note: The maker locked the answers in the file with a code. Crossy never unlocks a file.
+             */
+            val locked: String get() = CopyRuntime.string(R.string.create_file_locked)
+
+            /**
+             * The file has no answers, and Crossy needs the answers to check the grid. Ask the maker for a file with answers.
+             * Note: The file has the grid and the clues, and some or all of the answers are missing.
+             */
+            val noAnswers: String get() = CopyRuntime.string(R.string.create_file_no_answers)
+
+            /**
+             * {kind, select, sudoku {The file is a sudoku. Crossy plays crosswords.} wordsearch {The file is a word search. Crossy plays crosswords.} acrostic {The file is an acrostic. Crossy plays crosswords.} arrowword {The file is an arrowword. Crossy plays crosswords with numbered clues.} other {The file isn't a crossword Crossy can play. Crossy plays crosswords with across and down clues.}}
+             * Note: The file holds another kind of puzzle. kind is a fixed word from the server and is never shown.
+             */
+            fun otherKind(kind: String): String = when (kind) {
+                "sudoku" -> CopyRuntime.string(R.string.create_file_other_kind__sudoku)
+                "wordsearch" -> CopyRuntime.string(R.string.create_file_other_kind__wordsearch)
+                "acrostic" -> CopyRuntime.string(R.string.create_file_other_kind__acrostic)
+                "arrowword" -> CopyRuntime.string(R.string.create_file_other_kind__arrowword)
+                else -> CopyRuntime.string(R.string.create_file_other_kind__other)
+            }
+
+            /**
+             * The grid has bars between squares. Crossy plays grids with black squares.
+             * Note: In a barred grid, thick lines between squares end an answer, where most crosswords have a black square.
+             */
+            val barred: String get() = CopyRuntime.string(R.string.create_file_barred)
+
+            /**
+             * The clues don't match the grid. Ask the maker for a file with one clue for each answer.
+             * Note: The file has more or fewer clues than the grid has answers, or a clue with no answer.
+             */
+            val clues: String get() = CopyRuntime.string(R.string.create_file_clues)
+        }
+
+        object left {
+            /**
+             * the letters already filled in
+             * Note: In "Added without …". Somebody had started solving the puzzle in the file.
+             */
+            val letters: String get() = CopyRuntime.string(R.string.create_left_letters)
+
+            /**
+             * the different colours of squares
+             * Note: In "Added without …". Crossy shades all the colored squares alike.
+             */
+            val shades: String get() = CopyRuntime.string(R.string.create_left_shades)
+
+            /**
+             * the outlines around squares
+             * Note: In "Added without …". Heavy lines round groups of squares.
+             */
+            val areas: String get() = CopyRuntime.string(R.string.create_left_areas)
+
+            /**
+             * the marks in squares
+             * Note: In "Added without …". Small letters, pictures or lines in or on a square.
+             */
+            val marks: String get() = CopyRuntime.string(R.string.create_left_marks)
+
+            /**
+             * the gaps in the grid, now black squares
+             * Note: In "Added without …". The puzzle's shape had holes, and Crossy draws a black square in each.
+             */
+            val gaps: String get() = CopyRuntime.string(R.string.create_left_gaps)
+
+            /**
+             * the maker's own numbering
+             * Note: In "Added without …". Crossy numbers the grid the usual way.
+             */
+            val numbers: String get() = CopyRuntime.string(R.string.create_left_numbers)
+
+            /**
+             * the pictures
+             * Note: In "Added without …". Pictures in the clues, or the picture on the board.
+             */
+            val pictures: String get() = CopyRuntime.string(R.string.create_left_pictures)
+
+            /**
+             * the sounds in clues
+             * Note: In "Added without …".
+             */
+            val sounds: String get() = CopyRuntime.string(R.string.create_left_sounds)
+
+            /**
+             * the maker's explanation of the answers
+             * Note: In "Added without …". Words to read after the puzzle is solved.
+             */
+            val explanations: String get() = CopyRuntime.string(R.string.create_left_explanations)
+
+            /**
+             * the difficulty rating
+             * Note: In "Added without …".
+             */
+            val difficulty: String get() = CopyRuntime.string(R.string.create_left_difficulty)
+
+            /**
+             * the end of a very long note
+             * Note: In "Added without …".
+             */
+            val words: String get() = CopyRuntime.string(R.string.create_left_words)
+
+            /**
+             * some details of the puzzle
+             * Note: In "Added without …". Said once for anything there is no phrase for.
+             */
+            val other: String get() = CopyRuntime.string(R.string.create_left_other)
         }
     }
 
@@ -4900,8 +5158,8 @@ object Copy {
         val loading: String get() = CopyRuntime.string(R.string.puzzles_loading)
 
         /**
-         * No puzzles yet. Puzzles you upload on the web show up here.
-         * Note: Shown in place of the library when the person has uploaded no puzzles.
+         * No puzzles yet. Open a .puz, .ipuz or JSON file to start a game.
+         * Note: Shown in place of the library when the person has no puzzles. In the apps the button Open a file is above the line. The names of the formats stay as they are.
          */
         val empty: String get() = CopyRuntime.string(R.string.puzzles_empty)
 
