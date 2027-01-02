@@ -17,8 +17,9 @@
 // and re-send pending commands still inside the window, and all clients converge on the
 // rehydrated state.
 //
-// The second property (INV-7) gives one game to two processes, as a deploy does: each has people of its
-// own, types and saves in any order, and loads the game again when its save is refused.
+// Two more (INV-7) give one game to two processes, as a deploy does, each with people of its own. In one they
+// type and save in any order, and a process loads the game again when its save is refused. In the other each
+// takes the game before it loads it, stops, and may be paused for so long that the other takes it.
 
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -33,10 +34,13 @@ import { Sim, simUserId } from "./sim";
 import type { SimClientSpec, SimPuzzle } from "./sim";
 import { loadGameState, loadPuzzleSnapshot } from "../../apps/session/src/repo";
 import { hydrateGame, savedRowOf } from "../../apps/session/src/hydrate";
+import { GameHolds } from "../../apps/session/src/holds";
 import {
   AnotherWriterError,
   createPgPersistence,
+  newWriter,
 } from "../../apps/session/src/writer";
+import type { Writer } from "../../apps/session/src/writer";
 import { assertConvergence } from "./asserts";
 import { RUNS, simParams } from "./config";
 
@@ -259,7 +263,7 @@ describe("INV-5 bounded-loss consistency (Testcontainers Postgres)", () => {
             puzzle,
             clients,
             gameId,
-            persistence: createPgPersistence(sessionPool, null),
+            persistence: createPgPersistence(sessionPool, newWriter(null)),
             // Huge thresholds: only the explicit drain flushes, so the tail stays in memory.
             actorOptions: {
               flushEventThreshold: 100_000,
@@ -293,7 +297,7 @@ describe("INV-5 bounded-loss consistency (Testcontainers Postgres)", () => {
             expect(flushedSeq).toBe(0);
             sim.rehydrate(
               hydrateGame(puzzleSnap!, null),
-              createPgPersistence(sessionPool, null),
+              createPgPersistence(sessionPool, newWriter(null)),
             );
             await sim.settle();
             assertConvergence(sim);
@@ -314,7 +318,7 @@ describe("INV-5 bounded-loss consistency (Testcontainers Postgres)", () => {
           expect(hydrated.boardState.seq).toBe(flushedSeq);
           sim.rehydrate(
             hydrated,
-            createPgPersistence(sessionPool, savedRowOf(state)),
+            createPgPersistence(sessionPool, newWriter(savedRowOf(state))),
           );
           await sim.settle();
 
@@ -331,89 +335,178 @@ describe("INV-5 bounded-loss consistency (Testcontainers Postgres)", () => {
 
 interface TwoProcessStep {
   readonly process: 0 | 1;
-  /** Null saves the process's game; anything else is done by one of its people. */
-  readonly act: CrashStep | null;
+  /** What one of the process's people does, or what the process does with the game. */
+  readonly act: CrashStep | "save" | "stop" | "open" | "pause";
 }
 
-const twoProcessArb = fc.record({
-  puzzle: fc.constantFrom(...CRASH_PUZZLES),
-  steps: fc.array(
-    fc.record<TwoProcessStep>({
-      process: fc.constantFrom(0, 1),
-      act: fc.option(
-        fc.record({
-          kind: fc.constantFrom<CrashStep["kind"]>("place", "place", "clear"),
-          client: fc.constantFrom(0, 1),
-          cell: fc.integer({ min: 0, max: 24 }),
-          correct: fc.boolean(),
-          count: fc.constant(1),
-        }),
-        { freq: 3 },
-      ),
-    }),
-    { minLength: 4, maxLength: 24 },
-  ),
+const typingArb = fc.record({
+  kind: fc.constantFrom<CrashStep["kind"]>("place", "place", "clear"),
+  client: fc.constantFrom(0, 1),
+  cell: fc.integer({ min: 0, max: 24 }),
+  correct: fc.boolean(),
+  count: fc.constant(1),
 });
+
+/** Two processes that type, and do these things with their game. */
+const twoProcessArb = (...acts: Exclude<TwoProcessStep["act"], CrashStep>[]) =>
+  fc.record({
+    puzzle: fc.constantFrom(...CRASH_PUZZLES),
+    steps: fc.array(
+      fc.record<TwoProcessStep>({
+        process: fc.constantFrom(0, 1),
+        act: fc.oneof(
+          { weight: 3, arbitrary: typingArb },
+          { weight: acts.length, arbitrary: fc.constantFrom(...acts) },
+        ),
+      }),
+      { minLength: 4, maxLength: 24 },
+    ),
+  });
+
+/** One game with two processes, each with two people of its own. */
+async function twoProcesses(puzzle: SimPuzzle) {
+  const gameId = await seedGame(puzzle, 2);
+  const snapshot = (await loadPuzzleSnapshot(adminPool, gameId))!;
+  const sims = ["old-", "new-"].map(
+    (commandPrefix) =>
+      new Sim({
+        puzzle,
+        clients: [{ role: "solver" }, { role: "solver" }],
+        gameId,
+        commandPrefix,
+        persistence: createPgPersistence(sessionPool, newWriter(null)),
+        actorOptions: {
+          flushEventThreshold: 100_000,
+          flushIntervalMs: 6_000_000,
+        },
+      }),
+  );
+
+  let saved: readonly LoggedEvent[] = [];
+  return {
+    gameId,
+    sims,
+    /** Save what a process has. False when that was refused. */
+    async save(sim: Sim): Promise<boolean> {
+      let passed = true;
+      try {
+        await sim.actor.drain();
+      } catch (error) {
+        expect(error).toBeInstanceOf(AnotherWriterError);
+        passed = false;
+      }
+      const log = await loadLog(gameId);
+      expect(log.slice(0, saved.length)).toEqual(saved);
+      expect(log.map((e) => e.seq)).toEqual(log.map((_, i) => i + 1));
+      const state = await loadGameState(adminPool, gameId);
+      expect(state?.lastSeq ?? 0).toBe(log.length);
+      if (state !== null) assertSnapshotEqualsLogReplay(state.board, log);
+      saved = log;
+      return passed;
+    },
+    /** Load what is stored, and have everybody come back to that. */
+    async load(
+      sim: Sim,
+      actor: Pick<Writer, "id" | "holds"> = newWriter(null),
+    ): Promise<void> {
+      const state = await loadGameState(adminPool, gameId);
+      sim.rehydrate(
+        hydrateGame(snapshot, state),
+        createPgPersistence(sessionPool, {
+          id: actor.id,
+          holds: actor.holds,
+          found: savedRowOf(state),
+        }),
+      );
+      await sim.settle();
+    },
+  };
+}
 
 describe("INV-7 two processes with one game (Testcontainers Postgres)", () => {
   it("INV-7 what one has saved no other changes or skips, and both come to the stored board", async () => {
     await fc.assert(
-      fc.asyncProperty(twoProcessArb, async ({ puzzle, steps }) => {
-        const gameId = await seedGame(puzzle, 2);
-        const snapshot = (await loadPuzzleSnapshot(adminPool, gameId))!;
-        const processes = ["old-", "new-"].map(
-          (commandPrefix) =>
-            new Sim({
-              puzzle,
-              clients: [{ role: "solver" }, { role: "solver" }],
-              gameId,
-              commandPrefix,
-              persistence: createPgPersistence(sessionPool, null),
-              actorOptions: {
-                flushEventThreshold: 100_000,
-                flushIntervalMs: 6_000_000,
-              },
-            }),
-        );
-        for (const sim of processes) await sim.init();
-
-        let saved: readonly LoggedEvent[] = [];
-        const save = async (sim: Sim): Promise<void> => {
-          try {
-            await sim.actor.drain();
-          } catch (error) {
-            expect(error).toBeInstanceOf(AnotherWriterError);
-            await load(sim);
-          }
-          const log = await loadLog(gameId);
-          expect(log.slice(0, saved.length)).toEqual(saved);
-          expect(log.map((e) => e.seq)).toEqual(log.map((_, i) => i + 1));
-          const state = await loadGameState(adminPool, gameId);
-          expect(state?.lastSeq ?? 0).toBe(log.length);
-          if (state !== null) assertSnapshotEqualsLogReplay(state.board, log);
-          saved = log;
-        };
-        const load = async (sim: Sim): Promise<void> => {
-          const state = await loadGameState(adminPool, gameId);
-          sim.rehydrate(
-            hydrateGame(snapshot, state),
-            createPgPersistence(sessionPool, savedRowOf(state)),
-          );
-          await sim.settle();
-        };
-
+      fc.asyncProperty(twoProcessArb("save"), async ({ puzzle, steps }) => {
+        const { sims, save, load } = await twoProcesses(puzzle);
+        for (const sim of sims) await sim.init();
         for (const { process, act } of steps) {
-          const sim = processes[process]!;
-          if (act === null) await save(sim);
-          else await sim.step(toAction(act, puzzle));
+          const sim = sims[process]!;
+          if (typeof act !== "string") await sim.step(toAction(act, puzzle));
+          else if (!(await save(sim))) await load(sim);
         }
-
-        for (const sim of processes) {
+        for (const sim of sims) {
           await save(sim);
           await load(sim);
           assertConvergence(sim);
         }
       }),
+      simParams(RUNS.postgres),
+    );
+  }, 120_000);
+
+  it("INV-7 a game that is taken first is refused to nobody but a process that was paused and lost it, and no other letter is lost", async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        twoProcessArb("save", "stop", "open", "open", "pause"),
+        async ({ puzzle, steps }) => {
+          const { gameId, sims, save, load } = await twoProcesses(puzzle);
+          const processes = sims.map((sim) => ({
+            sim,
+            holds: new GameHolds(sessionPool),
+            isOpen: false,
+            isPaused: false,
+            hasLostIt: false,
+          }));
+          type Process = (typeof processes)[number];
+
+          const open = async (it: Process, other: Process): Promise<void> => {
+            const id = randomUUID();
+            const isFree = !other.isOpen || other.hasLostIt || other.isPaused;
+            expect(await it.holds.take(gameId, id)).toBe(
+              isFree ? "taken" : "elsewhere",
+            );
+            if (!isFree) return;
+            other.hasLostIt = other.isOpen;
+            Object.assign(it, { isOpen: true, hasLostIt: false });
+            await load(it.sim, { id, holds: true });
+          };
+          const saveIts = async (it: Process): Promise<void> => {
+            const has = it.sim.actor.pendingFlushCount > 0;
+            expect(await save(it.sim)).toBe(!(it.hasLostIt && has));
+            if (it.hasLostIt && has) it.isOpen = false;
+          };
+          const stop = async (it: Process): Promise<void> => {
+            await saveIts(it);
+            await it.sim.actor.giveBack();
+            it.isOpen = false;
+          };
+
+          for (const { process, act } of steps) {
+            const it = processes[process]!;
+            const other = processes[1 - process]!;
+            if (act === "open") {
+              if (!it.isOpen) await open(it, other);
+            } else if (act === "pause") {
+              const { rowCount } = await adminPool.query(
+                "update session_processes set alive_until = now() where process_id = $1",
+                [it.holds.processId],
+              );
+              // One that has never asked for a game has yet to say that it is alive.
+              it.isPaused ||= rowCount === 1;
+            } else if (it.isOpen) {
+              if (act === "save") await saveIts(it);
+              else if (act === "stop") await stop(it);
+              else await it.sim.step(toAction(act, puzzle));
+            }
+          }
+
+          for (const it of processes) if (it.isOpen) await stop(it);
+          for (const { sim } of processes) {
+            await load(sim);
+            assertConvergence(sim);
+          }
+        },
+      ),
       simParams(RUNS.postgres),
     );
   }, 120_000);

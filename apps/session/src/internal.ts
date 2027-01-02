@@ -11,7 +11,7 @@
 //    next connect, PROTOCOL.md §2), which is why this path never hydrates.
 //  - Abandon hydrates the actor on demand (only the actor may write game_state) and abandons
 //    it, which emits and synchronously flushes gameAbandoned; a no-op on a terminal game
-//    (INV-4).
+//    (INV-4). It is the one change that waits for a game another process has (ABANDON_WAIT_MS).
 //  - A screen change (a seat revoked, PROTOCOL.md §12b) re-reads the row of every seat connected
 //    to the LIVE actor and acts on what it finds, never on the body. The hint is a shortcut: the
 //    30 s re-read closes a revoked seat without it. A passivated game has no seat sockets.
@@ -32,6 +32,13 @@ export interface MembershipChangedBody {
   readonly by?: string;
 }
 
+/**
+ * The longest an abandon waits for a game that another process has (holds.ts). Whoever asked is told that it
+ * failed after that, and it does not happen. An app on Android gives up on an answer after ten seconds, and
+ * must not show a failure for something that then happens.
+ */
+export const ABANDON_WAIT_MS = 8_000;
+
 export interface InternalDeps {
   readonly pool: Pool;
   readonly registry: ActorRegistry;
@@ -40,6 +47,7 @@ export interface InternalDeps {
     gameId: string,
     userId: string,
   ) => Promise<PlayerConnectedMessage | null>;
+  readonly abandonWaitMs: number;
 }
 
 /** Parse and validate the request body into a `MembershipChangedBody`, or `null` if malformed. */
@@ -78,7 +86,10 @@ export async function applyMembershipChange(
   if (body.change === "abandon") {
     // Hydrate on demand so a passivated game can still be abandoned (only the actor writes
     // game_state). Abandon is a no-op on a terminal game (INV-4).
-    const actor = await deps.registry.getOrHydrate(gameId);
+    const actor = await deps.registry.getOrHydrateWithin(
+      gameId,
+      deps.abandonWaitMs,
+    );
     if (actor !== null) await actor.abandon(body.by ?? "");
     return;
   }

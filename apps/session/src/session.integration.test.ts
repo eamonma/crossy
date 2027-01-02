@@ -1215,9 +1215,13 @@ describe("write-behind flush atomicity and rehydrate (INV-5; DESIGN.md §6)", ()
       members: [{ userId, role: "solver" }],
     });
 
-    // Complete the game on the shared server; the terminal flush commits the stats
+    // Complete the game on a server that then stops; the terminal flush commits the stats
     // before this broadcast arrives (INV-3).
-    const { client } = await connectAndHello(gameId, userId);
+    const first = await createSessionServer({
+      authPort: auth,
+      pool: sessionPool,
+    });
+    const { client } = await connectAndHelloOn(first, gameId, userId);
     client.sendJson(placeLetter(0, "A"));
     client.sendJson(placeLetter(1, "B"));
     client.sendJson(placeLetter(2, "C"));
@@ -1227,6 +1231,7 @@ describe("write-behind flush atomicity and rehydrate (INV-5; DESIGN.md §6)", ()
       stats: Record<string, unknown>;
     };
     client.close();
+    await first.drain();
 
     // A fresh server over the same pool is the deploy/passivation case: its registry
     // holds no live actor, so this welcome comes from a rehydrated one. PROTOCOL.md §4:
@@ -4522,6 +4527,12 @@ describe("stays: when people were in a room (DESIGN.md §9, D41)", () => {
     const [open] = await staysOnce(gameId, (rows) => rows.length === 1);
     dead = true;
     await crashed.close();
+    // It could not say that it was ending, so its game opens again when its time has passed (holds.ts).
+    await adminPool.query(
+      `update session_processes set alive_until = now()
+        where process_id = (select process_id from game_holders where game_id = $1)`,
+      [gameId],
+    );
 
     const next = await stayServer();
     try {

@@ -16,12 +16,16 @@ import { randomUUID } from "node:crypto";
 import type { CellSet } from "@crossy/engine";
 import type { Stats } from "@crossy/protocol";
 import type { Pool, PoolClient } from "pg";
+import { giveBack, isStillHeld } from "./holds";
 import type { Stay } from "./stays/recorder";
 
 /**
  * One actor as the writer of its game (INV-7). Every save leaves `id` in the stored row, so the row says who
  * saved it last, and a save passes only when the row is as this writer left it or, until it has saved, as it
  * found it. Anything else is another writer's.
+ *
+ * A writer that holds its game (holds.ts) also proves with every save that it still does, so one whose game
+ * was taken is refused before whoever took it has saved anything.
  *
  * The id is what tells a save that is tried again from another writer. When the answer to a save is lost,
  * the row is either as it was before or has this id, and both pass. Nobody else has the id, while two
@@ -31,6 +35,8 @@ export interface Writer {
   readonly id: string;
   /** The row the game was loaded from, or null when it had none. */
   readonly found: SavedRow | null;
+  /** Whether it took its game before it loaded it. */
+  readonly holds: boolean;
 }
 
 /** Which save a stored row is from: where the game had got to, and who saved it. */
@@ -40,22 +46,19 @@ export interface SavedRow {
   readonly savedBy: string | null;
 }
 
-/** A writer for a game that was loaded from this row. */
+/** A writer for a game that was loaded from this row and that nobody took first. */
 export function newWriter(found: SavedRow | null): Writer {
-  return { id: randomUUID(), found };
+  return { id: randomUUID(), found, holds: false };
 }
 
 /**
- * A save that was refused because another process has saved the game since this one loaded it, or has ended
- * it (INV-7, INV-4). Nothing of the save is stored (INV-5), and no later one of this writer can pass.
+ * A save that was refused because another process has the game: it has taken it, or saved it since this one
+ * loaded it, or ended it (INV-7, INV-4). Nothing of the save is stored (INV-5), and no later one of this writer can pass.
  */
 export class AnotherWriterError extends Error {
-  constructor(
-    readonly gameId: string,
-    readonly lastSeq: number,
-  ) {
+  constructor(readonly gameId: string) {
     super(
-      `the save of game ${gameId} at seq ${lastSeq} was refused: another process has saved the game (INV-7)`,
+      `a save of game ${gameId} was refused: another process has the game (INV-7)`,
     );
     this.name = "AnotherWriterError";
   }
@@ -343,7 +346,7 @@ async function upsertSnapshot(
     ],
   );
   if (result.rowCount === 0) {
-    throw new AnotherWriterError(gameId, snap.lastSeq);
+    throw new AnotherWriterError(gameId);
   }
 }
 
@@ -377,14 +380,21 @@ export async function selectEventTimesAsc(
   return rows.map((r) => new Date(r.at).getTime());
 }
 
-/** Run `fn` inside one transaction on a dedicated client; rollback and rethrow on error. */
+/**
+ * Run `fn` inside one transaction on a dedicated client, if this writer still has its game; rollback and
+ * rethrow on error.
+ */
 async function inTransaction<T>(
   pool: Pool,
+  writer: Writer,
+  gameId: string,
   fn: (client: PoolClient) => Promise<T>,
 ): Promise<T> {
   const client = await pool.connect();
   try {
     await client.query("begin");
+    if (writer.holds && !(await isStillHeld(client, gameId, writer.id)))
+      throw new AnotherWriterError(gameId);
     const result = await fn(client);
     await client.query("commit");
     return result;
@@ -415,7 +425,7 @@ export async function flushToPostgres(
   voteEvents: readonly VoteEventRow[],
   snap: StateSnapshot,
 ): Promise<void> {
-  await inTransaction(pool, async (client) => {
+  await inTransaction(pool, writer, gameId, async (client) => {
     await insertEvents(client, gameId, events);
     await insertHands(client, gameId, events);
     await insertCheckEvents(client, gameId, checks);
@@ -447,7 +457,7 @@ export async function flushTerminalToPostgres(
     stats: Stats;
   },
 ): Promise<Stats> {
-  return inTransaction(pool, async (client) => {
+  return inTransaction(pool, writer, gameId, async (client) => {
     await insertEvents(client, gameId, events);
     await insertHands(client, gameId, events);
     await insertCheckEvents(client, gameId, checks);
@@ -572,17 +582,18 @@ export interface GamePersistence {
    * Optional, so a port that keeps none leaves the actor as it was.
    */
   writeStays?(gameId: string, stays: readonly Stay[]): Promise<void>;
+  /**
+   * Give the game back once nothing more will be saved, and say whether it was given (holds.ts). It does not
+   * reject. Optional, so a port whose game nobody took has nothing to give.
+   */
+  giveBack?(gameId: string): Promise<boolean>;
 }
 
-/**
- * Bind the persistence port to a `pg` Pool (the crossy_session-role connection, §9), for one actor: the one
- * that loaded its game from this row.
- */
+/** Bind the persistence port to a `pg` Pool (the crossy_session-role connection, §9), for one actor. */
 export function createPgPersistence(
   pool: Pool,
-  found: SavedRow | null,
+  writer: Writer,
 ): GamePersistence {
-  const writer = newWriter(found);
   return {
     flush: (gameId, events, checks, voteEvents, snap) =>
       flushToPostgres(pool, writer, gameId, events, checks, voteEvents, snap),
@@ -599,5 +610,8 @@ export function createPgPersistence(
     writeReactions: (gameId, records) =>
       insertReactionRecords(pool, gameId, records),
     writeStays: (gameId, stays) => upsertStays(pool, gameId, stays),
+    ...(writer.holds && {
+      giveBack: (gameId) => giveBack(pool, gameId, writer.id),
+    }),
   };
 }

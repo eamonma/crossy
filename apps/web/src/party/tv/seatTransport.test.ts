@@ -134,6 +134,21 @@ describe("the seat's socket", () => {
     expect(last().sent).toContainEqual({ type: "heartbeat" });
   });
 
+  it("waits for a welcome that is 20 seconds in coming, on the socket it has", () => {
+    last().open();
+    vi.advanceTimersByTime(20_000);
+    expect(sockets).toHaveLength(1);
+    expect(last().readyState).toBe(1);
+    last().frame({
+      type: "welcome",
+      protocolVersion: 1,
+      self: { kind: "screen", seatId: "s-1" },
+      board: BOARD,
+    });
+    expect(got).toHaveLength(1);
+    expect([lost, ended, idle]).toEqual([0, [], []]);
+  });
+
   it("sends a cue it is handed, and nothing while closed", () => {
     const cue = {
       type: "movePlayback" as const,

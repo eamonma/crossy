@@ -675,6 +675,34 @@ export const roomStays = pgTable(
 );
 
 /**
+ * `session_processes` (writer: session). The session's running processes (DESIGN.md section 9): each writes
+ * a row as it starts, moves `alive_until` every few seconds, and deletes the row as it ends. One that was
+ * killed leaves a row whose time has passed.
+ */
+export const sessionProcesses = pgTable("session_processes", {
+  processId: uuid("process_id").primaryKey(),
+  // Until when the games it has are its alone, by the database's clock.
+  aliveUntil: timestamp("alive_until", { withTimezone: true }).notNull(),
+});
+
+/**
+ * `game_holders` (writer: session). Which process has a game, and which actor in it (DESIGN.md section 9). A
+ * process takes a game before it loads it and gives it back once the last of it is saved, so a game that
+ * nobody has open has no row. Every save checks `actor_id`.
+ *
+ * Nobody is sent this, and no other role has a grant.
+ */
+export const gameHolders = pgTable("game_holders", {
+  gameId: uuid("game_id")
+    .primaryKey()
+    .references(() => games.gameId, { onDelete: "cascade" }),
+  processId: uuid("process_id")
+    .notNull()
+    .references(() => sessionProcesses.processId, { onDelete: "cascade" }),
+  actorId: uuid("actor_id").notNull(),
+});
+
+/**
  * `live_activity_tokens` (writer: API). The ActivityKit per-activity update tokens the emitter
  * pushes ContentState to (PROTOCOL.md "Live Activity push"). API-owned: the iOS client registers
  * and unregisters tokens through bearer-authed REST, so the single writer is `crossy_api` (INV-7).

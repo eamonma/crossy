@@ -23,7 +23,9 @@ import type { LiveActivityContentState } from "@crossy/protocol";
 import { assignRoomColors, colorForUser } from "@crossy/protocol";
 import { loadMembers } from "../repo";
 import type { RoomMembers } from "../repo";
-import { ApnsAdapter, createHttp2Transport, within } from "./apns";
+import { STOP_WAITS_MS } from "../stop";
+import { within } from "../within";
+import { ApnsAdapter, createHttp2Transport } from "./apns";
 import type {
   ApnsCredentials,
   ApnsEnvironment,
@@ -95,7 +97,8 @@ export interface ActivityPushEmitter {
   onWelcome(gameId: string, userId: string, facts: BoardFacts): void;
   /**
    * The server has stopped: take no more, and resolve once the pushes under way are done, so that the pool
-   * they read from can be ended. It waits `STOP_WAIT_MS` at most.
+   * they read from can be ended. It waits `STOP_WAITS_MS.sending` at most, since Apple has no deadline of its
+   * own.
    */
   stop(): Promise<void>;
 }
@@ -149,9 +152,6 @@ export interface EmitterDeps {
   /** Arm a debounce timer; defaults to setTimeout. Injectable so tests drive the debounce. */
   readonly setTimer?: (fn: () => void, ms: number) => { cancel: () => void };
 }
-
-/** The longest a stop waits for pushes under way. Apple has no deadline of its own, and a server must stop. */
-export const STOP_WAIT_MS = 5_000;
 
 /** How long Google has to answer one attempt. There are two at most, and nobody waits for them. */
 const ANDROID_WAIT_MS = 4_000;
@@ -228,7 +228,10 @@ export class LiveActivityPushEmitter implements ActivityPushEmitter {
       channel.timer?.cancel();
       channel.timer = null;
     }
-    await within(STOP_WAIT_MS, Promise.all(channels.map(({ tail }) => tail)));
+    await within(
+      STOP_WAITS_MS.sending,
+      Promise.all(channels.map(({ tail }) => tail)),
+    );
   }
 
   private channel(gameId: string): GameChannel {

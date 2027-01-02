@@ -6,6 +6,7 @@
 // (deliberate stop) but a thrown resolution as a transient failure (drop into backoff
 // and retry the hello), never acting on a socket a successor has already replaced.
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { WelcomeMessage } from "@crossy/protocol";
 import { WsTransport } from "./wsTransport";
 
 /** Flush pending microtasks and any 0 ms timers (the reconnect delay for attempt 0). */
@@ -372,6 +373,26 @@ describe("ws transport refusals (PROTOCOL.md section 11)", () => {
     sockets[0]!.open();
     return { transport, sockets, delivered, refused };
   }
+  const WELCOME: WelcomeMessage = {
+    type: "welcome",
+    protocolVersion: 1,
+    self: { userId: "u1", role: "solver" },
+    board: {
+      seq: 0,
+      status: "ongoing",
+      firstFillAt: null,
+      completedAt: null,
+      abandonedAt: null,
+      cells: [],
+      checkedWrongCells: [],
+      checkCount: 0,
+      checkVote: null,
+      participants: [],
+      cursors: [],
+      recentCommandIds: [],
+      stats: null,
+    },
+  };
   const say = (socket: FakeSocket, frame: unknown): void =>
     socket.onmessage?.({ data: JSON.stringify(frame) } as MessageEvent);
   const fatal = (code: string): unknown => ({
@@ -421,6 +442,26 @@ describe("ws transport refusals (PROTOCOL.md section 11)", () => {
       expect(sockets).toHaveLength(2);
     },
   );
+
+  it("waits for a welcome that is 20 seconds in coming, on the socket it has (section 2)", async () => {
+    vi.useFakeTimers();
+    try {
+      const { sockets, delivered, refused } = open();
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(sockets).toHaveLength(1);
+      expect(sockets[0]!.closedWith).toEqual([]);
+      const sent = sockets[0]!.sent.map(
+        (frame) => (JSON.parse(frame) as { type: string }).type,
+      );
+      expect(sent).toEqual(["hello", "heartbeat"]);
+
+      say(sockets[0]!, WELCOME);
+      expect(delivered).toEqual(["welcome"]);
+      expect(refused).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   it("a lost connection is dialled for ever", async () => {
     vi.useFakeTimers();

@@ -223,6 +223,29 @@ class SessionDriverTests {
         job.join()
     }
 
+    @Test
+    fun waitsForAWelcomeThatIsTwentySecondsInComingOnTheSocketItHas_PROTOCOL2() = runTest {
+        val waiting = ScriptedTransport()
+        val script = TransportScript(listOf(waiting))
+        val store = GameStore(backoff = BackoffSchedule(random = { 1.0 }))
+        val clock = FakeClock()
+        backgroundScope.launch { SessionDriver(store, clock, makeTransport = script::next).run() }
+
+        testScheduler.runCurrent()
+        clock.advance(15.0)
+        clock.resumeNext() // the heartbeat's tick, which says nothing before a welcome
+        testScheduler.runCurrent()
+        clock.advance(5.0)
+        testScheduler.runCurrent()
+        assertEquals(SyncState.CONNECTING, store.render.value.sync)
+
+        waiting.deliver(welcome())
+        testScheduler.runCurrent()
+        assertEquals(SyncState.LIVE, store.render.value.sync)
+        assertEquals(1, script.made.size, "nothing was dialled again")
+        assertEquals(0, waiting.closeCalls)
+    }
+
     // MARK: - A refusal (PROTOCOL.md §2, §11)
 
     private fun refusal(code: ErrorCode): ServerMessage =
