@@ -237,15 +237,13 @@ export function LinkPage({
             )}
           </>
         ) : (
-          <>
-            <p className="m-0 text-ui text-pretty text-text">{signIn}</p>
-            <SignInButtons
-              identity={identity}
-              config={config}
-              allowGuest={!over}
-              align="start"
-            />
-          </>
+          <SignInButtons
+            identity={identity}
+            config={config}
+            lead={signIn}
+            allowGuest={!over}
+            align="start"
+          />
         )}
         {isAppleMobile(navigator.userAgent, navigator.maxTouchPoints) && (
           <OpenInApp href={`crossy://slop/${token}`} />
