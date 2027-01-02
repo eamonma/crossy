@@ -39,6 +39,7 @@ const KIND: Readonly<Record<Problem["code"], "wrong" | "unfinished">> = {
   CLUE_NOT_ACCEPTED: "unfinished",
   ANSWER_FORM_GUESSED: "unfinished",
   TITLE_MISSING: "unfinished",
+  NAME_FROM_FILE: "unfinished",
   CLUE_REFERENCE_MISSING: "wrong",
   NOT_PLAYABLE_BARS: "wrong",
   NOT_PLAYABLE_GIVEN: "wrong",
@@ -85,6 +86,10 @@ export function errorLine({ code, squares, entries, data }: Problem): string {
       return text.error.answerFormGuessed({ count });
     case "TITLE_MISSING":
       return text.error.titleMissing;
+    case "NAME_FROM_FILE":
+      return data?.byline === undefined
+        ? text.error.copyrightFromFile({ line: String(data?.copyright) })
+        : text.error.bylineFromFile({ name: String(data.byline) });
     case "NOT_PLAYABLE_BARS":
       return text.error.notPlayableBars({ count });
     case "NOT_PLAYABLE_GIVEN":
@@ -112,6 +117,8 @@ export function adviceFor({
   switch (code) {
     case "ANSWER_FORM_GUESSED":
       return text.fix.answerFormGuessed;
+    case "NAME_FROM_FILE":
+      return text.fix.nameFromFile;
     case "NOT_PLAYABLE_BARS":
       return text.fix.notPlayableBars;
     case "NOT_PLAYABLE_GIVEN":

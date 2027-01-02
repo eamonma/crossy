@@ -56,6 +56,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
@@ -101,7 +102,7 @@ internal fun tapeOf(evs: List<EndgameKeystroke>, cell: Int, step: Int): Tape {
 @Composable
 internal fun WordDetail(
     word: RowWord,
-    clueText: String,
+    clue: AnnotatedString,
     log: PlayLog,
     stage: StageState,
     people: EndgamePeople,
@@ -205,8 +206,8 @@ internal fun WordDetail(
                 color = muted,
             )
         }
-        if (clueText.isNotEmpty()) {
-            Text(clueText, color = muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (clue.isNotEmpty()) {
+            Text(clue, color = muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Column(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 12.dp),

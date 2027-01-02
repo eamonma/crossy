@@ -34,12 +34,15 @@ object StudioVectors {
         .sorted()
         .toList()
 
-    fun cases(file: String): List<VectorCase> {
-        val cases = Json.parseToJsonElement(File(folder, file).readText()).jsonArray
-            .map { VectorCase(it.jsonObject.getValue("name").jsonPrimitive.content, it.jsonObject) }
-        check(cases.isNotEmpty() && cases.distinctBy { it.name }.size == cases.size) { "$file has no cases, or two of one name" }
-        return cases
-    }
+    fun cases(file: String): List<VectorCase> = casesIn(File(folder, file).readText())
+}
+
+/** The cases of one file. There are some, and each has a name of its own. */
+fun casesIn(text: String): List<VectorCase> {
+    val cases = Json.parseToJsonElement(text).jsonArray
+        .map { VectorCase(it.jsonObject.getValue("name").jsonPrimitive.content, it.jsonObject) }
+    check(cases.isNotEmpty() && cases.distinctBy { it.name }.size == cases.size) { "no cases, or two of one name" }
+    return cases
 }
 
 /** A document as vectors/studio/README.md draws one. */
@@ -76,7 +79,7 @@ fun draw(drawn: JsonObject): JsonObject {
             "answers" to (drawn["answers"] ?: JsonObject(emptyMap())),
             "meta" to fields("meta", """{"title":"","byline":""}"""),
             "autofill" to fields("autofill", """{"wordLists":[],"minScore":50,"excluded":[],"runs":{}}"""),
-        ) + drawn.filterKeys { it == "look" || it == "notes" },
+        ) + drawn.filterKeys { it == "look" || it == "notes" || it == "kept" },
     )
 }
 

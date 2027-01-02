@@ -49,7 +49,7 @@ final class ErrorMappingTests: XCTestCase {
         StubURLProtocol.install { _ in (422, body) }
 
         let error = await expectFailure {
-            _ = try await makeStubbedClient().createPuzzle(xwordInfoDocument: Data("{}".utf8))
+            _ = try await makeStubbedClient().addPuzzle(Data("{}".utf8))
         }
         XCTAssertEqual(error?.apiCode, .oversizeGrid)
     }

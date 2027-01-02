@@ -310,7 +310,7 @@ final class CrewsModelTests: XCTestCase {
         // Undo comes back under the hand that pressed it.
         model.pressed()
         server.list = Sample.list(waiting: [Sample.waiting(Sample.puzzle("p1"), toast: false)])
-        model.places.pressUndo(.invitation("p1"))
+        model.places.press(.invitation("p1"))
         await settle()
         XCTAssertEqual(drawn, ["p1"])
         XCTAssertTrue(model.places.said.isEmpty)

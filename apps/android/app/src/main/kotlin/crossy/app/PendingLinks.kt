@@ -46,6 +46,32 @@ internal enum class InvitePlace {
     }
 }
 
+/** Where a puzzle file from another app leaves the person. It is added on Puzzles, or on New game where they are choosing
+ *  a puzzle, and never takes somebody out of a room or off a page that leads to one. */
+internal enum class FilePlace {
+    /** The page they are on shows it. */
+    HERE,
+
+    /** They are taken to Puzzles. */
+    PUZZLES,
+
+    /** They stay where they are, and are told. */
+    SAID,
+
+    /** A gate that leads to the tabs by itself. */
+    WAITS;
+
+    companion object {
+        fun of(screen: Screen, tab: ShellTab): FilePlace = when (screen) {
+            Screen.Shell -> if (tab == ShellTab.PUZZLES) HERE else PUZZLES
+            Screen.Create -> HERE
+            is Screen.Crew, is Screen.CrewFloor, is Screen.Settings -> PUZZLES
+            is Screen.Room, is Screen.SlopAsk, is Screen.SlopWait -> SAID
+            Screen.SignIn, Screen.Arrival, is Screen.Onboarding -> WAITS
+        }
+    }
+}
+
 /** A held magic link, ready for completeMagicLink (roadmap I3b). */
 data class PendingMagicLink(val id: Int, val tokenHash: String, val type: String)
 
@@ -74,6 +100,11 @@ class PendingLinks {
     var play: PendingPlay? by mutableStateOf(null)
         private set
 
+    /** Files another app opened in Crossy are on their way, and nobody has been led to them. The files themselves are
+     *  PuzzleFilesModel's. */
+    var files: Boolean by mutableStateOf(false)
+        private set
+
     private var nextId = 0
 
     /** A new invite. It supersedes an unconsumed older one: only the newest deep link matters. */
@@ -89,6 +120,14 @@ class PendingLinks {
     /** A new play hand-off. Supersedes an unconsumed older one. */
     fun deliverPlay(puzzleId: String) {
         play = PendingPlay(nextId++, puzzleId)
+    }
+
+    fun deliverFiles() {
+        files = true
+    }
+
+    fun consumeFiles() {
+        files = false
     }
 
     /** A crew's link. Supersedes an unanswered older one. */

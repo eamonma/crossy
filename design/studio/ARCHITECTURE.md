@@ -5,7 +5,7 @@ status: proposed
 # The Studio: data model, versioning, API and services
 
 Proposed 2026-12-21. Built: the document, saving to the device and the account, publishing, rooms
-and versions, and files out of the Studio, on the web. Not built: opening a file (6.4), the account's copy of the maker's
+and versions, and puzzle files in and out, on the web. Not built: the account's copy of the maker's
 own words, clue book, layouts and preferences (6.1 to 6.3), renaming or deleting a named version
 in the web app, and a new puzzle from an old version (4.4).
 
@@ -185,6 +185,7 @@ interface StudioDocument {
   autofill: AutofillSettings;
   look?: Look; // how it is dressed (3.8); absent for a plain puzzle
   notes?: string; // the maker's private notes; never published
+  kept?: KeptFile; // parts of the file it was opened from that the Studio has no use for (6.4)
 }
 
 type Square =
@@ -236,8 +237,10 @@ type CluePart =
 interface Meta {
   title: string;
   byline: string;
+  bylineFrom?: "file"; // still the one in the file it was opened from (6.4)
   editor?: string;
   copyright?: string;
+  copyrightFrom?: "file";
   blurb?: string; // a note shown to solvers
   date?: string; // ISO date
 }
@@ -734,6 +737,7 @@ transaction the API:
    | `CLUE_REFERENCE_MISSING`                                   | a clue names an entry that has gone                      |
    | `ANSWER_FORM_GUESSED`                                      | counts are on and a written answer is only a guess       |
    | `TITLE_MISSING`                                            | no title                                                 |
+   | `NAME_FROM_FILE`                                           | the byline or the copyright line is still a file's (6.4) |
    | `NOT_PLAYABLE_BARS`, `NOT_PLAYABLE_GIVEN`, `OVERSIZE_GRID` | a room cannot play it yet                                |
    | `LOOK_LINE_NOT_IN_GRID`                                    | the line it is to end with cannot be read in its letters |
    | `LOOK_TOO_LONG`, `LOOK_TOO_MUCH`                           | the ending is over a limit every player holds it to      |
@@ -757,8 +761,9 @@ transaction the API:
      today's number in the text.
    - With counts on, the count goes at the end of the clue, unless the clue ends with it already.
      A space in the written answer is a comma, a hyphen a hyphen, and other marks count for nothing.
+   - The copyright line and the note to solvers go along, as `copyright` and `note`.
    - A shaded square is one of `shadedCircles`. Its colour stays in the Studio, and so do the
-     editor, copyright, note to solvers and date: a room has no place for them yet.
+     editor and the date: a room has no place for them yet.
    - The look is made into a strip of boards, and `dressPuzzle` (`apps/api/src/pictures/dressing.ts`) cuts it in two:
      what everybody is sent, and the ending, which waits with the answers (INV-6).
 4. Hands that to the puzzles module (`apps/api/src/puzzles/library.ts`), which runs its domain
@@ -783,7 +788,7 @@ device looks for the room among the maker's own.
 last; another device works it out from the version kept with the edition.
 
 **The same puzzle** is what the digest says it is: grid, letters, marks and clue text. It leaves out the
-title, the byline, the styling of clues and the look. A change to those alone is not an edition. Publishing
+title, the byline, the copyright line, the note to solvers, the styling of clues and the look. A change to those alone is not an edition. Publishing
 it brings the `puzzles` row up to date, so new rooms get the styling and the look, and every room the title.
 A room that is playing keeps the look it started with.
 
@@ -927,6 +932,30 @@ of version 2.0 with UTF-8 where it does not.
 **On paper** the Studio prints the pages a room prints (`apps/web/src/print`), and a page of answers that no
 room can ask for. A PDF is what the browser's print window saves.
 
+**Opening a file** makes a new puzzle. The reader of its kind checks the bytes, and the document that comes out
+passes every check of its own (INV-S4) or the file is refused by name. The letters are the maker's and not
+suggestions, and the clues are final. The rules are read off the grid, since a file says none. What the Studio has
+no place for is said before the puzzle opens:
+
+- A clue belongs to its answer's letters (D1), so a clue of an entry with an empty square has no place. It goes to
+  the maker's private notes. A file with no answers at all is refused.
+- An answer that is in the grid twice has one clue here. The second is a spare one.
+
+**What an ipuz file had that the Studio does not understand** is kept in the document (`kept`): its own fields, such
+as a difficulty rating; marks in squares; a picture in a clue; another program's fields. It is a stranger's data, so
+it is held to 200,000 characters and twelve deep (D12), never shown, run or published (INV-S12), and written back
+when an ipuz file is made again. What goes with something in the puzzle is not written back once that has changed.
+The specification asks this of another program's fields, which say so themselves (`volatile`). Of the format's own
+it is so of a checksum, a solve in progress, zones, and the puzzle's id and address. `was` has each field's
+fingerprint at opening, to tell.
+
+**Whose the puzzle is.** A byline and a copyright line from a file are kept, and marked as a file's (`bylineFrom`,
+`copyrightFrom`). While either is, the puzzle cannot be published (`NAME_FROM_FILE`). Everything else is free. A
+document cannot tell a pen name from a stranger's, nor say that two makers share a byline, so it does not try: it
+asks. The mark goes when the line is changed to another, or when the maker says in Puzzle settings that they made
+the puzzle, alone or with others (`ownNames`). That is their word and no proof. A name written in the Studio never has
+the mark. Every file gives it, Crossy's own included, since nothing in a document says whose it was.
+
 .jpz and .xd are not read or written.
 
 ### 6.5 Seams, not built
@@ -1002,7 +1031,7 @@ suggested, locked and given need a fill (D3); a run names an existing autofill r
 has an open square on both sides (D5); an answer key is valid letters and its written form spells
 it (D6); clue ids are unique, a final clue exists and is accepted, a maker's clue is accepted
 (D7); clue parts follow run laws 3 to 5 of PROTOCOL.md section 12 (D8), while the space laws wait
-for publishing, so a space just typed is kept; lists are sorted and unique, no record is empty (D9); sizes are within limits (D10). A look has two to six boards, ids for its things, and values its keys can have (D11).
+for publishing, so a space just typed is kept; lists are sorted and unique, no record is empty (D9); sizes are within limits (D10). A look has two to six boards, ids for its things, and values its keys can have (D11). What is kept of a file is within its limit and no deeper than it can be read (D12).
 
 ## 9. Tables and operations
 

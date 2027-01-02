@@ -17,6 +17,9 @@ internal object Limits {
     const val EXCLUDED = 20_000
     const val WORD_LISTS = 20
     const val ID = 64
+    /** What is kept of a file, written out as JSON, and how deep it goes. */
+    const val KEPT = 200_000
+    const val KEPT_DEPTH = 12
     /** Letters in one square. */
     const val FILL = 10
 }

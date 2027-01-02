@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,7 +58,7 @@ data class FlareLineContent(
     val people: List<FlareLinePerson>,
     val here: String,
     val tag: String,
-    val clue: String,
+    val clue: AnnotatedString,
     val wash: RGBColor,
     val goTo: String?,
     val back: String?,

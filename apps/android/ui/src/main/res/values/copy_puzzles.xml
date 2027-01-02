@@ -3,8 +3,8 @@
 <resources>
     <!-- Spoken by screen readers for the library while it first loads, once for the whole list. The placeholder cards on screen are silent. -->
     <string name="puzzles_loading">Loading your puzzles…</string>
-    <!-- Shown in place of the library when the person has uploaded no puzzles. -->
-    <string name="puzzles_empty">No puzzles yet. Puzzles you upload on the web show up here.</string>
+    <!-- Shown in place of the library when the person has no puzzles. In the apps the button Open a file is above the line. The names of the formats stay as they are. -->
+    <string name="puzzles_empty">No puzzles yet. Open a .puz, .ipuz or JSON file to start a game.</string>
     <!-- A puzzle's name when its file gave none. cols is the grid's width in squares, rows its height. × reads "by". -->
     <string name="puzzles_untitled">%1$,d × %2$,d crossword</string>
     <!-- Button on each puzzle. In the apps it starts a new game from the puzzle and opens the game's room; on web it opens New game with the puzzle chosen. -->

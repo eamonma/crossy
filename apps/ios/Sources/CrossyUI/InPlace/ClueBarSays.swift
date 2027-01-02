@@ -38,10 +38,10 @@ final class DynamicClueBar {
     func isSmall(_ said: PlaceMessage) -> Bool { said.standsAside || said.id == wentOnFrom }
 
     /// The person pressed a key or took up something else that is said in the bar. Words with nothing to press are
-    /// done; an Undo, or why something failed, stays small. Answers whether the message is over.
+    /// done; a button, or why something failed, stays small. Answers whether the message is over.
     func goOn(from said: PlaceMessage) -> Bool {
         guard !isSmall(said) else { return false }
-        guard said.hasUndo || said.isFailure else { return true }
+        guard said.hasButton || said.isFailure else { return true }
         wentOnFrom = said.id
         tell(said)
         return false
@@ -146,8 +146,8 @@ struct ClueBarSays: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onGoOn)
-            if said.hasUndo {
-                PlaceUndo(places: places, place: place, font: PlaceType.clue(slotType), text: said.text) {
+            if said.hasButton {
+                PlaceButton(places: places, place: place, said: said, font: PlaceType.clue(slotType)) {
                     glide.travelled < 8
                 }
             } else if let away = said.away {
@@ -160,7 +160,7 @@ struct ClueBarSays: View {
             }
         }
         .padding(.leading, ClueSlotContent.horizontalPadding)
-        .padding(.trailing, said.hasUndo ? 2 : said.away != nil ? 6 : ClueSlotContent.horizontalPadding)
+        .padding(.trailing, said.hasButton ? 2 : said.away != nil ? 6 : ClueSlotContent.horizontalPadding)
         .accessibilityElement(children: .contain)
         .modifier(BarHeld(grab: { grab(place) }, drag: { drag($0, said) }, release: { release($0, said, place) }))
         // The words can go from under the finger, as somebody types with another.
@@ -169,10 +169,12 @@ struct ClueBarSays: View {
 
     private func tile(_ said: PlaceMessage, _ place: Place) -> some View {
         Button {
-            if said.hasUndo { places.pressUndo(place) } else { bar.open(said) }
+            if said.hasButton { places.press(place) } else { bar.open(said) }
         } label: {
             VStack(spacing: 2) {
-                Image(systemName: said.hasUndo ? "arrow.uturn.backward" : "exclamationmark.triangle.fill")
+                Image(
+                    systemName: said.hasUndo
+                        ? "arrow.uturn.backward" : said.way != nil ? "arrow.right" : "exclamationmark.triangle.fill")
                 if said.hasUndo { Text(verbatim: place.undo) }
             }
             .font(PlaceType.tag(slotType))
@@ -188,8 +190,8 @@ struct ClueBarSays: View {
         .disabled(said.isTooLate)
         .opacity(said.isTooLate ? 0.4 : 1)
         .standsWhileFocused(places, place)
-        .accessibilityLabel(Text(verbatim: said.hasUndo ? place.undo : said.text))
-        .accessibilityHint(Text(verbatim: said.hasUndo ? said.text : ""))
+        .accessibilityLabel(Text(verbatim: said.way ?? (said.hasUndo ? place.undo : said.text)))
+        .accessibilityHint(Text(verbatim: said.hasButton ? said.text : ""))
     }
 
     // MARK: - A finger on the words

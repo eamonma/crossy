@@ -164,12 +164,12 @@ final class EndpointTests: XCTestCase {
 
     // MARK: - Creates
 
-    func test_createPuzzle_uploadsTheDocumentVerbatimAndDecodesThePuzzleView() async throws {
+    func test_addPuzzle_uploadsTheDocumentVerbatimAndDecodesThePuzzleView() async throws {
         try stub(201, fixture: "puzzle-view")
         // The XWord Info document is a third-party payload uploaded verbatim (section
         // 12: its schema is ingestion's to pin), so the client must not reshape it.
         let document = Data(#"{"title":"Feline pets","size":{"rows":1,"cols":2}}"#.utf8)
-        let view = try await makeStubbedClient().createPuzzle(xwordInfoDocument: document)
+        let view = try await makeStubbedClient().addPuzzle(document)
 
         let request = try onlyRequest()
         XCTAssertEqual(request.method, "POST")
@@ -438,7 +438,7 @@ final class EndpointTests: XCTestCase {
         }
 
         let client = makeStubbedClient()
-        _ = try await client.createPuzzle(xwordInfoDocument: Data("{}".utf8))
+        _ = try await client.addPuzzle(Data("{}".utf8))
         _ = try await client.listPuzzles()
         _ = try await client.createGame(CreateGameRequest(puzzleId: puzzleId))
         _ = try await client.listGames()
