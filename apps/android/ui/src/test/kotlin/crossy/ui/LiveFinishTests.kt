@@ -281,6 +281,20 @@ class LiveFinishTests {
         play.assertExists()
     }
 
+    /** The ceremony ends on how long it took, which only the play log says to the second. */
+    @Test
+    fun theCeremonyEndsOnHowLongItTook() {
+        played = RouteResult.Ok(whole())
+        open()
+        finish()
+        picks.complete(titled())
+        ending.complete(null)
+        until {
+            listOf(hasContentDescription("24 seconds", substring = true), hasText("24 seconds", substring = true)).any { compose.onAllNodes(it, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        }
+        assertFalse("while it still plays", isOffered())
+    }
+
     /** Two were there, and one of them had every square right first. */
     @Test
     fun theTimeSaysWhoSolvedIt_onceThatIsKnown() {
