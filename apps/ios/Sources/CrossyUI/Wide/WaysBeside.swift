@@ -70,7 +70,7 @@ struct WaysBeside: View {
                 .popover(isPresented: $isListOpen, arrowEdge: .top) {
                     EveryClue(lists: lists, ground: ground) { isListOpen = false }
                 }
-            note(isYours: false)
+            note(isYours: false).padding(.trailing, clue.end)
         }
         .opacity(clue.isCovered ? 0 : 1)
         .allowsHitTesting(!clue.isCovered)

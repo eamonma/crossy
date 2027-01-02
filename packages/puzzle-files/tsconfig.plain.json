@@ -1,0 +1,9 @@
+// What ships runs in a browser and in a server, so it has what both have: no Buffer, and no node.
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM"],
+    "types": []
+  },
+  "files": ["src/index.ts"]
+}

@@ -3519,7 +3519,7 @@ export const crews = {
     },
     /**
      * Make a new crew
-     * Note: Third and quietest button under that heading. It opens the dialog that makes a crew of everyone who solved this puzzle, and the crew in the heading stays as it is.
+     * Note: Last and quietest button under that heading, or under the one that offers the crew another puzzle when some of the crew were not there. It opens the dialog that makes a crew of everyone who solved this puzzle, and the crew in the heading stays as it is.
      */
     newCrew: "Make a new crew",
     /**
@@ -3632,7 +3632,7 @@ export const crews = {
       near: (args: { crew: string }): string => "You already have a crew with most of these people: " + args.crew + ".",
       /**
        * You already have a crew with these people: {crew}.
-       * Note: In the same place when the people in the dialog are exactly one of the reader's crews. Make a crew is then off.
+       * Note: In the same place when everyone in the dialog is in one of the reader's crews. Make a crew is off when nobody else is in that crew.
        */
       same: (args: { crew: string }): string => "You already have a crew with these people: " + args.crew + ".",
       /**
@@ -6470,6 +6470,11 @@ export const print = {
      * Note: On the printed page under a square code. A phone's camera on the code opens the room the page was printed from.
      */
     code: "Open the room in Crossy",
+    /**
+     * Answers
+     * Note: On the printed page beside the puzzle's title, over the filled grid. Only whoever made the puzzle can print the page.
+     */
+    answers: "Answers",
   },
 } as const;
 

@@ -309,7 +309,7 @@
       "then": null
     },
     {
-      "name": "three of a crew of ten are not that crew",
+      "name": "three of a crew of ten: everyone who solved is in it",
       "given": {
         "you": "maya",
         "people": [
@@ -375,7 +375,413 @@
           }
         ]
       },
+      "then": {
+        "crewId": "ten",
+        "missing": ["p4", "p5", "p6", "p7", "p8", "p9", "p10"],
+        "extra": [],
+        "fits": true
+      }
+    },
+    {
+      "name": "two of a crew of twelve",
+      "given": {
+        "you": "maya",
+        "people": [
+          {
+            "userId": "maya",
+            "role": "host"
+          },
+          {
+            "userId": "p2",
+            "role": "solver"
+          }
+        ],
+        "roomCrewId": null,
+        "crews": [
+          {
+            "crewId": "twelve",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              },
+              {
+                "userId": "p2",
+                "asked": false
+              },
+              {
+                "userId": "p3",
+                "asked": false
+              },
+              {
+                "userId": "p4",
+                "asked": false
+              },
+              {
+                "userId": "p5",
+                "asked": false
+              },
+              {
+                "userId": "p6",
+                "asked": false
+              },
+              {
+                "userId": "p7",
+                "asked": false
+              },
+              {
+                "userId": "p8",
+                "asked": false
+              },
+              {
+                "userId": "p9",
+                "asked": false
+              },
+              {
+                "userId": "p10",
+                "asked": false
+              },
+              {
+                "userId": "p11",
+                "asked": false
+              },
+              {
+                "userId": "p12",
+                "asked": false
+              }
+            ]
+          }
+        ]
+      },
+      "then": {
+        "crewId": "twelve",
+        "missing": [
+          "p3",
+          "p4",
+          "p5",
+          "p6",
+          "p7",
+          "p8",
+          "p9",
+          "p10",
+          "p11",
+          "p12"
+        ],
+        "extra": [],
+        "fits": true
+      }
+    },
+    {
+      "name": "two of a crew of five, one of them asked and still to answer",
+      "given": {
+        "you": "maya",
+        "people": [
+          {
+            "userId": "maya",
+            "role": "host"
+          },
+          {
+            "userId": "theo",
+            "role": "solver"
+          }
+        ],
+        "roomCrewId": null,
+        "crews": [
+          {
+            "crewId": "five",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              },
+              {
+                "userId": "theo",
+                "asked": true
+              },
+              {
+                "userId": "priya",
+                "asked": false
+              },
+              {
+                "userId": "june",
+                "asked": false
+              },
+              {
+                "userId": "lena",
+                "asked": false
+              }
+            ]
+          }
+        ]
+      },
+      "then": {
+        "crewId": "five",
+        "missing": ["priya", "june", "lena"],
+        "extra": [],
+        "fits": true
+      }
+    },
+    {
+      "name": "three of a crew of five and somebody new are not that crew",
+      "given": {
+        "you": "maya",
+        "people": [
+          {
+            "userId": "maya",
+            "role": "host"
+          },
+          {
+            "userId": "theo",
+            "role": "solver"
+          },
+          {
+            "userId": "priya",
+            "role": "solver"
+          },
+          {
+            "userId": "oskar",
+            "role": "solver"
+          }
+        ],
+        "roomCrewId": null,
+        "crews": [
+          {
+            "crewId": "five",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              },
+              {
+                "userId": "theo",
+                "asked": false
+              },
+              {
+                "userId": "priya",
+                "asked": false
+              },
+              {
+                "userId": "june",
+                "asked": false
+              },
+              {
+                "userId": "lena",
+                "asked": false
+              }
+            ]
+          }
+        ]
+      },
       "then": null
+    },
+    {
+      "name": "two crews with everyone who solved: fewest missing, before the crew that played last",
+      "given": {
+        "you": "maya",
+        "people": [
+          {
+            "userId": "maya",
+            "role": "host"
+          },
+          {
+            "userId": "theo",
+            "role": "solver"
+          }
+        ],
+        "roomCrewId": null,
+        "crews": [
+          {
+            "crewId": "five",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              },
+              {
+                "userId": "theo",
+                "asked": false
+              },
+              {
+                "userId": "priya",
+                "asked": false
+              },
+              {
+                "userId": "june",
+                "asked": false
+              },
+              {
+                "userId": "lena",
+                "asked": false
+              }
+            ]
+          },
+          {
+            "crewId": "four",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              },
+              {
+                "userId": "theo",
+                "asked": false
+              },
+              {
+                "userId": "priya",
+                "asked": false
+              },
+              {
+                "userId": "june",
+                "asked": false
+              }
+            ]
+          }
+        ]
+      },
+      "then": {
+        "crewId": "four",
+        "missing": ["priya", "june"],
+        "extra": [],
+        "fits": true
+      }
+    },
+    {
+      "name": "two crews with everyone who solved and as many missing: the one that played last",
+      "given": {
+        "you": "maya",
+        "people": [
+          {
+            "userId": "maya",
+            "role": "host"
+          },
+          {
+            "userId": "theo",
+            "role": "solver"
+          }
+        ],
+        "roomCrewId": null,
+        "crews": [
+          {
+            "crewId": "late",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              },
+              {
+                "userId": "theo",
+                "asked": false
+              },
+              {
+                "userId": "priya",
+                "asked": false
+              },
+              {
+                "userId": "june",
+                "asked": false
+              }
+            ]
+          },
+          {
+            "crewId": "early",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              },
+              {
+                "userId": "theo",
+                "asked": false
+              },
+              {
+                "userId": "june",
+                "asked": false
+              },
+              {
+                "userId": "lena",
+                "asked": false
+              }
+            ]
+          }
+        ]
+      },
+      "then": {
+        "crewId": "late",
+        "missing": ["priya", "june"],
+        "extra": [],
+        "fits": true
+      }
+    },
+    {
+      "name": "a crew with everyone who solved goes before one that somebody would be added to",
+      "given": {
+        "you": "maya",
+        "people": [
+          {
+            "userId": "maya",
+            "role": "host"
+          },
+          {
+            "userId": "theo",
+            "role": "solver"
+          },
+          {
+            "userId": "priya",
+            "role": "solver"
+          }
+        ],
+        "roomCrewId": null,
+        "crews": [
+          {
+            "crewId": "duo",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              },
+              {
+                "userId": "theo",
+                "asked": false
+              }
+            ]
+          },
+          {
+            "crewId": "six",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              },
+              {
+                "userId": "theo",
+                "asked": false
+              },
+              {
+                "userId": "priya",
+                "asked": false
+              },
+              {
+                "userId": "june",
+                "asked": false
+              },
+              {
+                "userId": "lena",
+                "asked": false
+              },
+              {
+                "userId": "oskar",
+                "asked": false
+              }
+            ]
+          }
+        ]
+      },
+      "then": {
+        "crewId": "six",
+        "missing": ["june", "lena", "oskar"],
+        "extra": [],
+        "fits": true
+      }
     },
     {
       "name": "a crew of two with a different second person is another two",
@@ -622,12 +1028,20 @@
           {
             "userId": "priya",
             "role": "solver"
+          },
+          {
+            "userId": "oskar",
+            "role": "solver"
+          },
+          {
+            "userId": "lena",
+            "role": "solver"
           }
         ],
         "roomCrewId": null,
         "crews": [
           {
-            "crewId": "two",
+            "crewId": "three",
             "people": [
               {
                 "userId": "maya",
@@ -636,11 +1050,15 @@
               {
                 "userId": "theo",
                 "asked": false
+              },
+              {
+                "userId": "priya",
+                "asked": false
               }
             ]
           },
           {
-            "crewId": "four",
+            "crewId": "five",
             "people": [
               {
                 "userId": "maya",
@@ -655,6 +1073,10 @@
                 "asked": false
               },
               {
+                "userId": "oskar",
+                "asked": false
+              },
+              {
                 "userId": "june",
                 "asked": false
               }
@@ -663,9 +1085,9 @@
         ]
       },
       "then": {
-        "crewId": "two",
+        "crewId": "three",
         "missing": [],
-        "extra": ["priya"],
+        "extra": ["oskar", "lena"],
         "fits": true
       }
     },

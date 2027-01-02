@@ -55,6 +55,16 @@
   background: var(--color-panel);
 }
 
+/* Where the puzzle leaves the Studio: what there is to say of publishing, and Export beside it where there
+ * is room for both. */
+.sw-panel[data-form="phone"] > .sw-foot-last {
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+.sw-panel[data-form="phone"] > .sw-foot-last > .sp-foot {
+  flex-basis: 12rem;
+}
+
 /* ---- A message with something to do ---- */
 .sw-card {
   display: flex;

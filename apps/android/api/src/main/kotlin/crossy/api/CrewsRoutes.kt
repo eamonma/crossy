@@ -129,7 +129,7 @@ public suspend fun CrossyApiClient.joinCrewSlop(crewId: String, waitingRoomId: S
  *  ask is `crossy.crews.InvitationTiming`. The list can hold what somebody typed for Slop, so a failure
  *  does not quote it. */
 public suspend fun CrossyApiClient.invitations(ifNoneMatch: String?): InvitationsRead {
-    val endpoint = Endpoint("GET", listOf("invitations"), ifNoneMatch = ifNoneMatch, secret = true)
+    val endpoint = Endpoint("GET", listOf("invitations"), headers = unless(ifNoneMatch), secret = true)
     val (list, tag) = sendIfChanged(endpoint, Invitations) ?: return InvitationsRead.Unchanged
     return InvitationsRead.Listed(list, tag)
 }
