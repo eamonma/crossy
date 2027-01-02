@@ -215,7 +215,7 @@ test("what is typed offline is all in the account after coming back, its page cl
   const [page, other, id] = await openOnBoth();
   await here.setOffline(true);
   await type(page, 3, "WORLD");
-  await says(page, "Saved on this device");
+  await says(page, "Saved in this browser only");
   await type(page, 4, "AGAIN");
   await expect(letters(page)).toHaveText("HELLOWORLDAGAIN");
   // Back to the list, still offline: the puzzle is no longer open anywhere.
