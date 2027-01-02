@@ -10,7 +10,7 @@ internal data class StudioPlace(val step: DeskStep, val at: PuzzleToOpen.At)
 
 internal class StudioPlaces(private val words: KeptWords) {
     fun read(id: String): StudioPlace? {
-        val (step, cursor, direction) = words.read()[NAME + id]?.split(' ')?.takeIf { it.size == 3 } ?: return null
+        val (step, cursor, direction) = words.read()[PLACE + id]?.split(' ')?.takeIf { it.size == 3 } ?: return null
         return StudioPlace(
             DeskStep.entries.firstOrNull { it.name == step } ?: return null,
             PuzzleToOpen.At(
@@ -20,9 +20,9 @@ internal class StudioPlaces(private val words: KeptWords) {
     }
 
     fun keep(id: String, place: StudioPlace) =
-        words.keep(NAME + id, "${place.step.name} ${place.at.cursor} ${place.at.direction.name}")
+        words.keep(PLACE + id, "${place.step.name} ${place.at.cursor} ${place.at.direction.name}")
 
     private companion object {
-        const val NAME = "place/"
+        const val PLACE = "place/"
     }
 }

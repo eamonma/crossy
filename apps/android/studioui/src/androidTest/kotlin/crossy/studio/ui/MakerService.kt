@@ -78,7 +78,7 @@ class MakerService : Service() {
                 puzzle.pressed(DeskPress.key(letter))
                 val kept = SystemClock.elapsedRealtimeNanos()
                 drawing.join()
-                answered.appendText("$i ${(drawn - began) / 1e6} ${(kept - drawn) / 1e6}\n")
+                answered.appendText("$i ${(drawn - began) / 1e6} ${(kept - drawn) / 1e6} ms\n")
             }
         }
         return START_NOT_STICKY

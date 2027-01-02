@@ -28,11 +28,17 @@ class KilledAppTests {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     private class Answered(lines: List<String>) {
-        val pid = lines.first().substringBefore(' ').toInt()
-        val id = lines.first().substringAfter(' ')
+        val pid: Int
+        val id: String
+
+        init {
+            val (pid, id) = lines.first().split(' ')
+            this.pid = pid.toInt()
+            this.id = id
+        }
 
         /** The last line may be half written. */
-        val letters = lines.drop(1).filter { it.count(' '::equals) == 2 && '.' in it.substringAfterLast(' ') }.map { it.split(' ') }
+        val letters = lines.drop(1).filter { it.count(' '::equals) == 3 && it.endsWith(" ms") }.map { it.split(' ') }
     }
 
     private fun read(folder: File): Answered? =
