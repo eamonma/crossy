@@ -60,10 +60,13 @@ internal fun StudioGrid(
         val (rows, cols) = picture.rows to picture.cols
         val (wide, high) = maxWidth.value to maxHeight.value
         var zoomed by remember(rows, cols) { mutableStateOf<GridCamera?>(null) }
+
+        /** Somebody chose how large the squares are. Until then the grid has the size that suits its place, as that changes. */
+        var isPinched by remember(rows, cols) { mutableStateOf(false) }
         val rest = remember(rows, cols, wide, restHeight) { GridCamera.initial(wide, restHeight.value, rows, cols) }
         // What is smaller than its place is in the middle of it, and the rest is held at its edges.
         fun settled(camera: GridCamera) = if (high >= restHeight.value) camera.clamped(wide, high, rows, cols) else camera.held(wide, high, rows, cols)
-        val camera = settled(zoomed ?: rest)
+        val camera = settled((zoomed ?: rest).run { if (isPinched) this else copy(scale = rest.scale) })
         LaunchedEffect(picture.follows, high) {
             val (word, square) = picture.follows ?: return@LaunchedEffect
             camera.following(word, square, wide, high, rows, cols)?.let { zoomed = it.copy(scale = camera.scale) }
@@ -91,6 +94,7 @@ internal fun StudioGrid(
                     }
 
                     override fun moved(zoom: Float, from: Offset, to: Offset) {
+                        isPinched = true
                         zoomed = latest.pinched(zoom, from.x / density, from.y / density, to.x / density, to.y / density, wide, high, rows, cols)
                     }
                 }

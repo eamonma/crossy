@@ -25,6 +25,8 @@ data class ScreenInsets(val left: Float = 0f, val top: Float = 0f, val right: Fl
  */
 data class StudioLayout(
     val bar: Rect,
+    /** Under the bar, one line that says the account does not have the puzzle. Of no height when it does. */
+    val sign: Rect,
     val grid: Rect,
     /** What is in hand and what can be done with it. */
     val card: Rect,
@@ -53,6 +55,13 @@ data class StudioLayout(
     fun gridAtTheTop(rows: Int, cols: Int): StudioLayout =
         if (!isBeside) this else copy(grid = grid.copy(bottom = min(grid.bottom, grid.top + grid.width * rows / cols)))
 
+    /** The grid makes room for the line. With no bar there is none either: everything is for what is being written. */
+    fun withSign(fontScale: Float): StudioLayout {
+        if (bar.height <= 0) return this
+        val line = Rect(bar.left, bar.bottom, if (isBeside) grid.right else bar.right, bar.bottom + SIGN * fontScale.coerceIn(1f, LARGEST_SIGN) + SIGN_SPACE)
+        return copy(sign = line, grid = grid.copy(top = line.bottom))
+    }
+
     /** Over a keyboard on a low screen the bar gives its place to what is being written, and is back once that is done. */
     fun overKeyboard(isLow: Boolean): StudioLayout =
         if (!isLow) this else copy(bar = bar.copy(bottom = bar.top), grid = grid.copy(top = bar.top), panel = panel.copy(top = if (isBeside) bar.top else panel.top))
@@ -66,6 +75,11 @@ data class StudioLayout(
         private const val WORDS = 40f
         private const val LOW_WORDS = 24f
         private const val LARGEST_WORDS = 1.8f
+
+        /** A line of the sign, and what is over and under that. Its words have to fit one line of a small phone. */
+        private const val SIGN = 16f
+        private const val SIGN_SPACE = 8f
+        const val LARGEST_SIGN = 1.4f
 
         private const val BAR = 56f
         private const val LOW_BAR = 48f
@@ -146,7 +160,7 @@ data class StudioLayout(
             var x = letters.left
             fun key(wide: Float) = Rect(x, top, x + wide, top + keyHeight).also { x += wide + space }
             return StudioLayout(
-                bar, grid, card, cardRow, panel, letters, keyHeight, pitch, black = key(small), previous = key(arrow),
+                bar, sign = Rect(bar.left, bar.bottom, bar.right, bar.bottom), grid, card, cardRow, panel, letters, keyHeight, pitch, black = key(small), previous = key(arrow),
                 direction = key(letters.width - small - wide - arrow * 2 - space * 4), next = key(arrow), autofill = key(wide), isBeside,
             )
         }

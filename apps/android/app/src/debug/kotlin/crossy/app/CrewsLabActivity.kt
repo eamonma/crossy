@@ -309,6 +309,7 @@ class CrewsLabActivity : ComponentActivity() {
                                     puzzles = puzzles, ground = ground, isLoading = false, isRefreshing = false, error = null, startingId = null,
                                     startFailures = emptyMap(), onStart = { if (crews.hasChoice(next)) choosing = it }, onRefresh = {}, onLoadMore = {},
                                     onCreate = {}, showsBlocks = true, playWith = PlayWith(crews, next) { _, _ -> }, slop = SlopOnPuzzles(slop, onAsk = { asking = true }, onRoom = { waiting = true }, onGame = {}),
+                                    onStudio = {},
                                 )
                             }
                         }

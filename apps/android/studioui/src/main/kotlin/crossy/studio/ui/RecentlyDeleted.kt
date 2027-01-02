@@ -56,7 +56,7 @@ internal fun RecentlyDeleted(home: StudioHome, paint: StudioPaint, onBack: () ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = inside) {
             items(listing.deleted, key = { it.id }) { puzzle ->
                 val face = @Composable { modifier: Modifier ->
-                    PuzzleFace(puzzle, paint, modifier, note = Copy.studio.trash.left(daysLeft(puzzle.deletedAt ?: 0, System.currentTimeMillis())))
+                    PuzzleFace(puzzle, paint, modifier, PuzzleNote(Copy.studio.trash.left(daysLeft(puzzle.deletedAt ?: 0, System.currentTimeMillis()))))
                 }
                 val restore = @Composable {
                     StudioButton(Copy.studio.trash.restore, paint, spoken = Copy.studio.trash.restoreNamed(puzzle.title)) {

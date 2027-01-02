@@ -294,9 +294,22 @@ class StudioDesk(
         return deskJson.decodeFromString(ask(visit, "press", press.toString()).text())
     }
 
-    /** The puzzle as another device left it. The undo steps end here. */
+    /** Returns when nothing is in the line. Whoever asks goes on in the same turn of the thread, before anything else gets there. */
+    suspend fun isQuiet() {
+        while (inLine > 0) addToLine {}.await()
+    }
+
+    /**
+     * The puzzle as another device left it. The undo steps end here. Ask for quiet first: what is in the line was pressed on the
+     * puzzle as it was, and comes out as the whole of that one.
+     */
     fun take(document: StudioDocument) {
-        inLine { ask(it, "hear", "document", JsonObject(mapOf("document" to document.json)).toString()) }
+        addToLine {
+            // A program that cannot be had now opens on this one later.
+            remember(document, steps = null)
+            val visit = visit ?: start()
+            ask(visit, "hear", "document", JsonObject(mapOf("document" to document.json)).toString())
+        }
     }
 
     fun choose(typing: DeskTyping) {

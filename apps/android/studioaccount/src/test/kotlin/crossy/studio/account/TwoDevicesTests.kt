@@ -72,6 +72,8 @@ private class Phone(private val schedule: Schedule, private val corner: Int) : S
 
     private inner class Page : WorkingCopy {
         override val document get() = working
+        override suspend fun quiet() = Unit
+
         override fun show(document: StudioDocument) {
             working = document
         }

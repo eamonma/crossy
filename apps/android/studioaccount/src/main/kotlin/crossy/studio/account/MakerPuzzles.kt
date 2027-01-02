@@ -69,8 +69,17 @@ class MakerPuzzles internal constructor(
      * What the account would not take. The same again would be refused again, unless a full account has room since.
      * `revision` is the phone's, that was sent. Null: the puzzle was to come out of the account's trash.
      */
-    private class Refused(val revision: Int?, val isFull: Boolean)
+    private class Refused(val revision: Int?, val why: Waits) {
+        val isFull: Boolean get() = why == Waits.TOO_MANY
+    }
     private val refused = mutableMapOf<String, Refused>()
+
+    /** Puzzles deleted in the account, with work here that it never had. */
+    private val deletedThere = mutableSetOf<String>()
+
+    /** Why the account gave no answer the last time it was asked. Null: it gave one, or has not been asked. */
+    var unanswered: NoAnswer? = null
+        private set
     private var isClosed = false
 
     /** Counts sign-ins and sign-outs. */
@@ -105,6 +114,8 @@ class MakerPuzzles internal constructor(
         turn += 1
         heard.clear()
         refused.clear()
+        deletedThere.clear()
+        unanswered = null
         sendingSync?.stop()
         openPages().forEach { it.refollow() }
         changed.tell()
@@ -145,8 +156,16 @@ class MakerPuzzles internal constructor(
         override suspend fun restore(id: String) = ask { port.restore(id) }
     }
 
+    /** `asked`: the turn the question was asked in. What comes of it later is about someone else. */
+    private fun heard(why: NoAnswer?, asked: Int) {
+        if (asked != turn || session.now.isPaused || why == unanswered) return
+        unanswered = why
+        changed.tell()
+    }
+
     /** False: the account did not say. */
     private suspend fun readList(account: String, port: AccountPort): Boolean {
+        val asked = turn
         askedAt = time.now()
         val known = heard.toMap()
         val (kept, deleted) = coroutineScope {
@@ -154,6 +173,7 @@ class MakerPuzzles internal constructor(
             val deleted = async { port.list(Shelf.DELETED) }
             kept.await() to deleted.await()
         }
+        heard((kept as? Reply.None)?.why ?: (deleted as? Reply.None)?.why, asked)
         if (isClosed || session.now.account != account || kept !is Reply.Said || deleted !is Reply.Said) return false
         val before = seen?.kept?.size ?: Int.MAX_VALUE
         seen = Seen(account, kept.answer, deleted.answer)
@@ -201,7 +221,10 @@ class MakerPuzzles internal constructor(
             AccountWork.REMOVE -> true
             AccountWork.RESTORE -> false
         }
-        when (val answer = if (isDeleted) port.remove(id) else port.restore(id)) {
+        val asked = turn
+        val answer = if (isDeleted) port.remove(id) else port.restore(id)
+        heard((answer as? AccountAnswer.None)?.why, asked)
+        when (answer) {
             AccountAnswer.Removed, AccountAnswer.Restored -> {
                 ifStored { device.ask { it.accountDeleted(id, isDeleted) } }
                 refused.remove(id)
@@ -209,7 +232,7 @@ class MakerPuzzles internal constructor(
             }
             AccountAnswer.Gone -> ifStored { device.forgetAccount(id) }
             // A full account may still take what is typed in the puzzles it has.
-            is AccountAnswer.Refused -> refused[id] = Refused(revision = null, isFull = answer.why == Refusal.TOO_MANY)
+            is AccountAnswer.Refused -> refused[id] = Refused(revision = null, answer.why.waits)
             else -> return false
         }
         return true
@@ -231,17 +254,27 @@ class MakerPuzzles internal constructor(
         val found = ifStored { device.ask { it.open(id) } } ?: return true
         val document = (openDocument(found.document) as? Opened.Document)?.document ?: return true
         val copy = UnopenedPuzzle(found, document, device)
+        val asked = turn
         val sync = start(id, copy, unlessTaken = true).sync ?: return true
         sendingSync = sync
         sync.rest()
         sync.stop()
         sync.finished()
-        when (val status = sync.notice.status) {
-            SyncStatus.Offline, SyncStatus.NotSignedIn -> return false
-            is SyncStatus.Refused -> refused[id] = Refused(copy.revision, isFull = status.why == Refusal.TOO_MANY)
-            SyncStatus.TooNew -> refused[id] = Refused(copy.revision, isFull = false)
+        val status = sync.notice.status
+        val why = when (status) {
+            SyncStatus.Offline -> NoAnswer.Offline()
+            SyncStatus.NotSignedIn -> NoAnswer.NotSignedIn
+            else -> null
+        }
+        heard(why, asked)
+        if (why != null) return false
+        when (status) {
+            is SyncStatus.Refused -> refused[id] = Refused(copy.revision, status.why.waits)
+            SyncStatus.TooNew -> refused[id] = Refused(copy.revision, Waits.TOO_NEW)
             else -> refused.remove(id)
         }
+        if (status == SyncStatus.Deleted) deletedThere += id else deletedThere -= id
+        changed.tell()
         return true
     }
 
@@ -432,8 +465,27 @@ class MakerPuzzles internal constructor(
         if (who.account != null && isOld) goRound(look = true)
         val there = seen?.takeIf { it.account == who.account }
         val listed = if (shelf == Shelf.KEPT) there?.kept else there?.deleted
-        return shelfOf(shelf, rows, listed.orEmpty(), who).map { it.copy(isPublished = heard[it.id] ?: it.isPublished) }
+        val rowOf = rows.associateBy { it.id }
+        return shelfOf(shelf, rows, listed.orEmpty(), who).map { puzzle ->
+            puzzle.copy(isPublished = heard[puzzle.id] ?: puzzle.isPublished, waits = rowOf[puzzle.id]?.let { waits(it, who) })
+        }
     }
+
+    private fun waits(row: DevicePuzzle, who: MakerSession): Waits? {
+        if (row.deletedAt != null || row.workFor(who) == null) return null
+        refused[row.id]?.let { if (it.revision == null || it.revision == row.revision) return it.why }
+        return when (unanswered) {
+            null -> if (row.id in deletedThere) Waits.DELETED else Waits.SENDING
+            is NoAnswer.Offline -> Waits.OFFLINE
+            NoAnswer.NotSignedIn -> Waits.SIGN_IN
+        }
+    }
+    private val Refusal.waits: Waits
+        get() = when (this) {
+            Refusal.TOO_LARGE -> Waits.TOO_LARGE
+            Refusal.TOO_MANY -> Waits.TOO_MANY
+            Refusal.OTHER -> Waits.REFUSED
+        }
 
     /** Ask the account for its list now. False: it did not say. */
     suspend fun refresh(): Boolean {
@@ -507,6 +559,8 @@ private class UnopenedPuzzle(stored: StoredPuzzle, document: StudioDocument, pri
         private set
     var revision = stored.revision
         private set
+
+    override suspend fun quiet() = Unit
 
     override fun show(document: StudioDocument) {
         this.document = document

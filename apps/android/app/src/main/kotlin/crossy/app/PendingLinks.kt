@@ -41,7 +41,8 @@ internal enum class InvitePlace {
             Screen.Shell -> OPENS
             Screen.SignIn, Screen.Arrival, is Screen.Onboarding -> WAITS
             is Screen.Room -> if (screen.inviteCode == code) HERE else SAID
-            is Screen.Crew, is Screen.CrewFloor, is Screen.Settings, Screen.Create, is Screen.SlopAsk, is Screen.SlopWait -> SAID
+            is Screen.Crew, is Screen.CrewFloor, is Screen.Settings, Screen.Create, is Screen.SlopAsk, is Screen.SlopWait,
+            is Screen.Studio -> SAID
         }
     }
 }
@@ -66,7 +67,7 @@ internal enum class FilePlace {
             Screen.Shell -> if (tab == ShellTab.PUZZLES) HERE else PUZZLES
             Screen.Create -> HERE
             is Screen.Crew, is Screen.CrewFloor, is Screen.Settings -> PUZZLES
-            is Screen.Room, is Screen.SlopAsk, is Screen.SlopWait -> SAID
+            is Screen.Room, is Screen.SlopAsk, is Screen.SlopWait, is Screen.Studio -> SAID
             Screen.SignIn, Screen.Arrival, is Screen.Onboarding -> WAITS
         }
     }

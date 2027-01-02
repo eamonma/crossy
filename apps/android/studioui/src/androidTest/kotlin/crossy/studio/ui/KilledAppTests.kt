@@ -12,6 +12,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,13 +46,19 @@ class KilledAppTests {
         File(folder, "answered").takeIf { it.exists() }?.readText()?.split('\n')?.dropLast(1)?.takeIf { it.isNotEmpty() }?.let(::Answered)
 
     @Test
-    fun everyLetterThatWasAnsweredIsThere_andNoneButTheOneBeingWrittenIsLost(): Unit = runBlocking {
+    fun everyLetterThatWasAnsweredIsThere_andNoneButTheOneBeingWrittenIsLost() = killedAsTheyType(hasAccount = false)
+
+    /** Most of the times it is killed a save is on its way, and nobody knows whether that landed. */
+    @Test
+    fun withAnAccount_everyLetterThatWasAnsweredIsOnThePhoneAndThenInTheAccount_INVS6() = killedAsTheyType(hasAccount = true)
+
+    private fun killedAsTheyType(hasAccount: Boolean): Unit = runBlocking {
         val chance = Random(7)
         val drawn = mutableListOf<Double>()
         val kept = mutableListOf<Double>()
         repeat(TIMES) { time ->
             val folder = File(context.cacheDir, "killed-$time").apply { deleteRecursively(); mkdirs() }
-            context.startService(Intent(context, MakerService::class.java).putExtra("folder", folder.path))
+            context.startService(Intent(context, MakerService::class.java).putExtra("folder", folder.path).putExtra("account", hasAccount))
             val least = chance.nextInt(1, 120)
             withTimeout(60.seconds) { while ((read(folder)?.letters?.size ?: 0) < least) delay(5) }
             // At some moment of a letter, and never at the end of one.
@@ -63,10 +70,19 @@ class KilledAppTests {
             val last = answered.letters.last()[0].toInt()
             val grid = withTimeout(60.seconds) {
                 withContext(Dispatchers.Main) {
-                    val home = StudioOnPhone(context, File(folder, "puzzles")).home
-                    val puzzle = (home.open(answered.id) as OpenedStudio.Open).puzzle
+                    val server = if (hasAccount) ServerInAFile(File(folder, "server")) else null
+                    val phone = StudioOnPhone(context, File(folder, "puzzles"), server)
+                    val puzzle = (phone.home.open(answered.id) as OpenedStudio.Open).puzzle
+                    val letters = puzzle.state.value.puzzle!!.letters
+                    while (server != null && server.puzzles[answered.id]?.document?.squares?.map { it.fill.orEmpty() } != letters) {
+                        phone.home.isOnline()
+                        delay(20)
+                    }
+                    assertEquals("nothing came back from the account in place of it", letters, puzzle.state.value.puzzle!!.letters)
                     // Android has one sandbox for the app, and the next round needs it.
-                    puzzle.state.value.puzzle!!.letters.also { home.leave() }
+                    phone.door.leave()
+                    while (phone.door.home != null) delay(5)
+                    letters
                 }
             }
             // The one after the last that was answered may have got to the disk or not. No other may be missing.
@@ -82,7 +98,7 @@ class KilledAppTests {
             folder.deleteRecursively()
         }
         fun say(what: String, times: List<Double>) = times.sorted().let { Log.i("StudioSizes", "$what: ${it[it.size / 2]} ms, ${it[it.size * 95 / 100]} at most of 19 in 20, ${it.last()} at most, of ${it.size}") }
-        say("from a press to the screen", drawn)
+        say("from a press to the screen${if (hasAccount) ", with an account" else ""}", drawn)
         say("from the screen to the disk", kept)
     }
 

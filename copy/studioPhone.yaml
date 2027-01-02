@@ -19,6 +19,48 @@ messages:
   studioPhone.list.empty:
     text: No puzzles yet.
     note: In place of the list. The button over it is New puzzle.
+  studioPhone.list.offline:
+    text: "Your account can't be reached. Changes are saved on this phone, and go to your account later."
+    platforms: [android]
+    note: Line under the list, for a person whose puzzles go to their account, while there is no connection.
+  studioPhone.list.waits.sending:
+    text: "Saving to your account…"
+    inProgress: true
+    platforms: [android]
+    note: On a puzzle in the list, once that takes more than a second. Nothing is said of a puzzle that is saved.
+  studioPhone.list.waits.changes:
+    text: "Changes not in your account yet"
+    platforms: [android]
+    note: On a puzzle in the list with changes that are on this phone only, because there is no connection or the person has to sign in again. They go to the account by themselves.
+  studioPhone.list.waits.newer:
+    text: "Update Crossy to save to your account"
+    platforms: [android]
+    note: On a puzzle in the list that a newer version of the app has changed in the account.
+  studioPhone.list.waits.deleted:
+    text: "Deleted on another device"
+    platforms: [android]
+    note: On a puzzle in the list that was deleted on another device while this phone had changes to send. Opening the puzzle offers to restore it.
+  studioPhone.signIn:
+    text: "Sign in"
+    platforms: [android]
+    note: Button beside every line that asks the person to sign in again. After signing in they are back where they were.
+  # An open puzzle and the account, said short where all of it would cover the grid
+  studioPhone.account.clash:
+    text: "Also changed on another device"
+    platforms: [android]
+    note: Over the foot of the grid, for studio.account.clash where that has no room. A press says all of it.
+  studioPhone.account.keptApart:
+    text: "Your version is a separate puzzle"
+    platforms: [android]
+    note: Over the foot of the grid, for studio.kept.body where that has no room. The button beside it is Open.
+  studioPhone.account.openYours:
+    text: "Open"
+    platforms: [android]
+    note: Button beside that line, for Open your version. A screen reader says Open your version.
+  studioPhone.account.save:
+    text: "Save"
+    platforms: [android]
+    note: Button beside On this phone only and Not in your account, for Save to your account. A screen reader says Save to your account.
   studioPhone.withdrawAndDelete:
     text: Withdraw and delete puzzle
     note: Button in the question before a published puzzle is deleted. The other button deletes the puzzle and leaves what was published. The web has a checkbox for this.
