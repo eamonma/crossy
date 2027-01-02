@@ -14,14 +14,11 @@ describe("the Scene pages' copy", () => {
     expect(Copy.arrival.welcome.start).toBeUndefined();
   });
 
-  it("invites with the room's own words, and offers a guest only where one can watch", () => {
+  it("invites with the room's own words, and leaves what each way in leads to for the way in to say", () => {
     expect(Copy.join.invite.title).toBe("Solve this one together.");
-    expect(Copy.join.invite.body).toBe(
-      "Your friends have this puzzle open. Sign in to join them.",
-    );
-    expect(Copy.join.invite.bodyGuest).toBe(
-      "Your friends have this puzzle open. Sign in to join them, or watch as a guest.",
-    );
+    expect(Copy.join.invite.body).toBe("Your friends have this puzzle open.");
+    expect(Copy.join.invite.signIn).toBe("Sign in to solve");
+    expect(Copy.arrival.guest.watch).toBe("Watch as a guest");
     expect(Copy.join.invite.bodyWithoutCode).toBe(
       "This link is missing its invite. If you’ve already joined the room, sign in. If not, ask your friends for the invite link.",
     );
@@ -53,7 +50,6 @@ describe("the Scene pages' copy", () => {
     const pages = [
       Copy.arrival.welcome.headline,
       Copy.join.invite.body,
-      Copy.join.invite.bodyGuest,
       Copy.join.invite.bodyWithoutCode,
       Copy.site.description,
       Copy.site.image.alt,

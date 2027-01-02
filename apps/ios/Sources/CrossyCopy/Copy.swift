@@ -6091,8 +6091,8 @@ public enum Copy {
             /// Note: Over the sign-in buttons while the puzzle is being made. Signing in comes back to the page.
             public static var signInWait: String { CopyTable.string("slop.link.signInWait", "Slop") }
 
-            /// Sign in to join the puzzle.
-            /// Note: Over the sign-in buttons while the puzzle is being solved. Signing in comes back to the page.
+            /// Sign in to solve the puzzle.
+            /// Note: Over the sign-in buttons while the puzzle is being solved. Signing in comes back to the page. On web, Watch as a guest (arrival.guest.watch) stands under them, and the two are read as a choice.
             public static var signInSolve: String { CopyTable.string("slop.link.signInSolve", "Slop") }
 
             /// Sign in to start a room and solve the puzzle.

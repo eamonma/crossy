@@ -168,7 +168,7 @@ class StudioHome(private val ports: StudioPorts) : DeskListener {
             OpenResult.Failed -> return OpenedStudio.Failed
         }
         val opened = desk.open(
-            PuzzleToOpen(id, page.document.json, page.history, places.read(id)?.at, ports.typing()),
+            PuzzleToOpen(id, page.document.json, page.history, places.read(id)?.at, ports.typing(), draws = true),
         )
         if (opened != OpenedPuzzle.OPEN) {
             page.close()

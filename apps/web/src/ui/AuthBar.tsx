@@ -8,13 +8,13 @@
 // slim top-bar affordance: the signed-in name plus a sign-out menu, or a single "Sign in" link
 // that routes to the landing, where the provider choice is presented in full).
 import { initialOf } from "@crossy/protocol";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { ComponentType } from "react";
 import { Copy } from "@crossy/copy/web";
 import { ExitIcon, PersonIcon } from "@radix-ui/react-icons";
 import type { AppConfig } from "../config/config";
 import type { Identity, IdentitySession, SignInProvider } from "../identity";
-import { Divider } from "./primitives";
+import { WordedRule } from "./primitives";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -96,16 +96,22 @@ const orderedProviders: readonly ProviderSpec[] = [...PROVIDERS].sort(
  * invite gate uses it when no code is present: a guest without an invite would sign in
  * anonymously only to hit a 403 dead end, so we offer the account providers alone there
  * (DESIGN.md §8). The landing suppresses it too: a cold arrival has no room to watch yet.
+ *
+ * The ways to sign in are one group under `lead`, and the guest path comes after all of them, so that
+ * what each leads to is said where it is pressed.
  */
 export function SignInButtons({
   identity,
   config,
+  lead,
   allowGuest = true,
   align = "center",
   providerTone = "primary",
 }: {
   identity: Identity;
   config: AppConfig;
+  /** What signing in is for, over the buttons, where the page has not said so already. */
+  lead?: string | undefined;
   allowGuest?: boolean;
   /** Where "Continue another way" sits: centred under a card's buttons, or at the start of a
    *  left-aligned page (the Scene). */
@@ -128,36 +134,52 @@ export function SignInButtons({
   }
 
   const { turnstileSiteKey } = config;
-  const guestReady = guestPathReady(config, allowGuest);
+  const leadId = useId();
 
   return (
     <div className="flex flex-col gap-2.5">
-      {orderedProviders.map((provider) => {
-        const Icon = provider.icon;
-        return (
-          <Button
-            key={provider.id}
-            variant={providerTone === "secondary" ? "secondary" : "inverse"}
-            size="lg"
-            onClick={() => onProvider(provider)}
-            className={SIGN_IN_CTA}
-          >
-            <Icon />
-            {Copy.arrival.welcome.continueWith({ provider: provider.id })}
-          </Button>
-        );
-      })}
-      {providerNotice !== null && <ErrorLine>{providerNotice}</ErrorLine>}
-      {guestReady && turnstileSiteKey !== undefined && (
+      <div
+        className="flex flex-col gap-2.5"
+        {...(lead !== undefined && {
+          role: "group",
+          "aria-labelledby": leadId,
+        })}
+      >
+        {lead !== undefined && (
+          <p id={leadId} className="m-0 text-ui text-pretty text-text">
+            {lead}
+          </p>
+        )}
+        {orderedProviders.map((provider) => {
+          const Icon = provider.icon;
+          return (
+            <Button
+              key={provider.id}
+              variant={providerTone === "secondary" ? "secondary" : "inverse"}
+              size="lg"
+              onClick={() => onProvider(provider)}
+              className={SIGN_IN_CTA}
+            >
+              <Icon />
+              {Copy.arrival.welcome.continueWith({ provider: provider.id })}
+            </Button>
+          );
+        })}
+        {providerNotice !== null && <ErrorLine>{providerNotice}</ErrorLine>}
+        {/* The quiet tertiary path: Hisbaan or an email one-time code, in a self-contained modal so it
+          drops into every gate this control renders without shifting the layout. Subordinate to the
+          provider buttons by design. The site key threads through so the email send carries a captcha
+          token when the project's captcha is on; it is undefined in dev/local, where the send goes
+          through without one. */}
+        <ContinueAnotherWay
+          identity={identity}
+          turnstileSiteKey={turnstileSiteKey}
+          align={align}
+        />
+      </div>
+      {allowGuest && config.guestsEnabled && turnstileSiteKey !== undefined && (
         <>
-          {/* The system's dashed rule carries the fork in the road; "or" sits in it. */}
-          <div className="flex items-center gap-3" aria-hidden>
-            <Divider className="m-0 flex-1" />
-            <span className="text-caption text-text-subtle">
-              {Copy.arrival.guest.or}
-            </span>
-            <Divider className="m-0 flex-1" />
-          </div>
+          <WordedRule>{Copy.arrival.guest.or}</WordedRule>
           <GuestSignIn
             identity={identity}
             siteKey={turnstileSiteKey}
@@ -170,28 +192,7 @@ export function SignInButtons({
           {guestNotice !== null && <ErrorLine>{guestNotice}</ErrorLine>}
         </>
       )}
-      {/* The quiet tertiary path: Hisbaan or an email one-time code, in a self-contained modal so it
-          drops into every gate this control renders without shifting the layout. Subordinate to the
-          provider buttons by design, sitting a step below the guest "or" treatment. The site key
-          threads through so the email send carries a captcha token when the project's captcha is on;
-          it is undefined in dev/local, where the send goes through without one. */}
-      <ContinueAnotherWay
-        identity={identity}
-        turnstileSiteKey={turnstileSiteKey}
-        align={align}
-      />
     </div>
-  );
-}
-
-/** Whether SignInButtons offers the guest path: the caller allows it and the flag and the captcha
- *  site key are both set. A page that mentions watching as a guest asks this first. */
-export function guestPathReady(
-  config: AppConfig,
-  allowGuest: boolean,
-): boolean {
-  return (
-    allowGuest && config.guestsEnabled && config.turnstileSiteKey !== undefined
   );
 }
 

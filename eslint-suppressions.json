@@ -5,9 +5,6 @@
     }
   },
   "apps/web/src/LiveApp.tsx": {
-    "shadcn/no-arbitrary-values": {
-      "count": 1
-    },
     "shadcn/no-restyle": {
       "count": 2
     }

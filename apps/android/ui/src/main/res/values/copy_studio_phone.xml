@@ -27,6 +27,10 @@
     <string name="studio_phone_engine_old_action">Update %1$s</string>
     <!-- In place of a puzzle. The button under it is Try again. -->
     <string name="studio_phone_engine_broken">The Studio didn\'t start. Your puzzles are saved.</string>
+    <!-- On the card of an open puzzle, when the phone ended the Studio's program and it did not start again. The button beside it is Try again. -->
+    <string name="studio_phone_engine_stopped">The Studio stopped. What you typed is saved.</string>
+    <!-- On the card, when the phone needed the memory and ended a search. Autofill can be pressed again. -->
+    <string name="studio_phone_engine_search_stopped">Your phone stopped autofill. The grid is as it was.</string>
     <!-- On the card when the selected square is black or in no entry. What to do about that stands under it. -->
     <string name="studio_phone_no_entry">No entry here</string>
     <!-- On the card for the second or two in which the letters that autofill found arrive in the grid. -->

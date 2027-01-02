@@ -272,8 +272,8 @@
     <string name="slop_link_play">Solve the puzzle</string>
     <!-- Over the sign-in buttons while the puzzle is being made. Signing in comes back to the page. -->
     <string name="slop_link_sign_in_wait">Sign in to wait with friends and solve the puzzle.</string>
-    <!-- Over the sign-in buttons while the puzzle is being solved. Signing in comes back to the page. -->
-    <string name="slop_link_sign_in_solve">Sign in to join the puzzle.</string>
+    <!-- Over the sign-in buttons while the puzzle is being solved. Signing in comes back to the page. On web, Watch as a guest (arrival.guest.watch) stands under them, and the two are read as a choice. -->
+    <string name="slop_link_sign_in_solve">Sign in to solve the puzzle.</string>
     <!-- Over the sign-in buttons once the puzzle has been solved by others. -->
     <string name="slop_link_sign_in_play">Sign in to start a room and solve the puzzle.</string>
 </resources>

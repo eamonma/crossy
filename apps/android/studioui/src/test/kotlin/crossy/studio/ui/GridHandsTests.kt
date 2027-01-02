@@ -47,7 +47,7 @@ class GridHandsTests {
         assertTrue(hands.begin(0))
         // A quick finger is not heard of in every square.
         hands.move(4)
-        assertEquals(BlackStroke(adding = true, listOf(0, 1, 2, 3, 4)), hands.stroke)
+        assertEquals(listOf(0, 1, 2, 3, 4), hands.stroke?.squares)
         assertEquals(emptyList<Int>(), puzzle.settled().puzzle?.black)
         hands.end()
         assertNull(hands.stroke)
@@ -64,6 +64,23 @@ class GridHandsTests {
         assertEquals(listOf(0, 4), puzzle.settled().puzzle?.black)
         hands.tap(2)
         assertEquals(listOf(0, 2, 4), puzzle.settled().puzzle?.black)
+    }
+
+    /** Both ends of the grid turn as the finger goes, and the puzzle has what was shown. */
+    @Test
+    fun theMatchingSquaresAreShownDuringTheStroke() = onGrid { puzzle, hands ->
+        puzzle.press(DeskPress.symmetry("rotational"))
+        puzzle.run("tool.blackSquares")
+        puzzle.settled()
+        hands.begin(0)
+        hands.move(1)
+        assertEquals(setOf(0, 1, 23, 24), hands.stroke?.shown)
+        hands.end()
+        assertEquals(listOf(0, 1, 23, 24), puzzle.settled().puzzle?.black)
+        hands.begin(24)
+        assertEquals(setOf(0, 24), hands.stroke?.shown)
+        hands.end()
+        assertEquals(listOf(1, 23), puzzle.settled().puzzle?.black)
     }
 
     /** A second finger came down: it was a pinch. */

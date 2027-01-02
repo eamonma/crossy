@@ -48,14 +48,8 @@ import { RoomPrint } from "./print/RoomPrint";
 import type { ViewPuzzle } from "./domain/puzzleView";
 import { peopleSaid, readEnding, standing } from "./domain/ending";
 import type { Member } from "./domain/ending";
-import {
-  buildAppLink,
-  buildIosAppUrl,
-  buildShareUrl,
-  resolveInviteField,
-} from "./domain/invite";
+import { buildShareUrl, resolveInviteField } from "./domain/invite";
 import { isSignedOut } from "./domain/authGate";
-import { isAppleMobile } from "./lib/platform";
 import type { Clue, Puzzle } from "./domain/types";
 import {
   cellClick,
@@ -77,7 +71,6 @@ import { DEFAULT_RESOLVED_REACTION_SET } from "./reactions/reactionSet";
 import { ReactionHud } from "./reactions/ReactionHud";
 import { ReactionStickers } from "./reactions/ReactionStickers";
 import type { StackMember } from "./ui/primitives";
-import { Divider } from "./ui/primitives";
 import {
   GameToolbar,
   GameToolbarSkeleton,
@@ -124,14 +117,9 @@ import { lettersLeft } from "./endgame/playLog";
 import { useTvInRoom } from "./party/remote/useTvInRoom";
 import { caughtUpAt } from "./endgame/titles/scene";
 import { useRoomPicks } from "./endgame/useRoomPicks";
-import { SIGN_IN_CTA, SignInButtons, guestPathReady } from "./ui/AuthBar";
-import { QUIET_LINK } from "./ui/ContinueAnotherWay";
-import { SceneControls, SceneIntro, SceneShell } from "./ui/scene/SceneShell";
+import { InvitePage } from "./ui/InvitePage";
 import { lostKind } from "./ui/arrivals/arrivals";
 import { LostPlinth } from "./ui/arrivals/LostPlinth";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SolveFrame, blankShape, shapeOf } from "./solveLayout/SolveFrame";
 import { useDesk, useOpensWithKeys, useWideKeys } from "./solveLayout/desk";
@@ -275,7 +263,7 @@ export interface Ready {
 
 type LoadState =
   | { phase: "loading" }
-  | { phase: "needs-auth"; invited: boolean }
+  | { phase: "needs-auth" }
   /** `retry`: the failure may pass (the network, the server), so the page offers to try again. */
   | { phase: "error"; message: string; retry?: boolean }
   | { phase: "ready"; ready: Ready };
@@ -404,7 +392,7 @@ export function LiveApp({
       // invite experience never leaks a deploy detail (audit voice: no error codes).
       const token = await bearer.getToken();
       if (token === null) {
-        setState({ phase: "needs-auth", invited: code !== null });
+        setState({ phase: "needs-auth" });
         return;
       }
       if (api === "") {
@@ -425,7 +413,7 @@ export function LiveApp({
       const gateOrError = (): void => {
         setState(
           isSignedOut(tokenParam, identity.getSession() !== null)
-            ? { phase: "needs-auth", invited: code !== null }
+            ? { phase: "needs-auth" }
             : {
                 phase: "error",
                 message: Copy.common.errors.network,
@@ -614,82 +602,15 @@ export function LiveApp({
     );
   }
   if (state.phase === "needs-auth") {
-    // A signed-out invitee on iOS almost never has the app: it is TestFlight-only in the beta era,
-    // so install-first is the honest default. Lead with "Get the Crossy app", routing to the /ios
-    // install page (which stays in the browser, since /ios is not an app-claimed Universal Link
-    // path) and carrying the code so that page can offer a re-entry link once installed. The
-    // crossy:// deep link is demoted to the quiet "already have it" escape hatch: Universal Links
-    // do not fire for a same-domain Safari tap or an in-app browser (Discord), which is exactly
-    // where this page loads, so an existing user needs the custom scheme to reach the app they
-    // already installed. Everyone else signs in on the web below. The install button shows for
-    // every iOS visitor; the deep link stays null without a code, hiding only the "already have it"
-    // link (never a dead one), and off iOS the whole block is absent.
-    const isIos = isAppleMobile(navigator.userAgent, navigator.maxTouchPoints);
-    const iosUrl = buildIosAppUrl({ code: params.get("code") });
-    const appLink = isIos
-      ? buildAppLink({
-          gameId,
-          code: params.get("code"),
-        })
-      : null;
-    // The words under the heading say only what the buttons below offer: watching as a guest is
-    // mentioned where the guest path is there.
-    const inviteBody = !state.invited
-      ? Copy.join.invite.bodyWithoutCode
-      : guestPathReady(config, true)
-        ? Copy.join.invite.bodyGuest
-        : Copy.join.invite.body;
-    const invite = (
-      <>
-        <SceneIntro title={Copy.join.invite.title} body={inviteBody} />
-        <SceneControls>
-          {isIos && (
-            <div className="mb-1.5 flex flex-col gap-2.5">
-              {/* Install-first leads, in ink: the only gold on the page is his cell. The
-                  sign-in buttons step down a tier below it, so the screen keeps one primary. */}
-              <Button
-                asChild
-                variant="inverse"
-                size="lg"
-                className={SIGN_IN_CTA}
-              >
-                <a href={iosUrl}>{Copy.join.invite.getApp}</a>
-              </Button>
-              {/* Quiet escape hatch for people who already installed it (only when a code is
-                  present, so the crossy:// deep link is never dead). */}
-              {appLink !== null && (
-                <a href={appLink} className={cn(QUIET_LINK, "self-start")}>
-                  {Copy.join.invite.openApp}
-                </a>
-              )}
-              {/* The system's dashed rule carries the fork: get the app, or solve here. */}
-              <div className="flex items-center gap-3" aria-hidden>
-                <Divider className="m-0 flex-1" />
-                <span className="text-caption text-text-subtle">
-                  {Copy.join.invite.orWeb}
-                </span>
-                <Divider className="m-0 flex-1" />
-              </div>
-            </div>
-          )}
-          <SignInButtons
-            identity={identity}
-            config={config}
-            allowGuest={state.invited}
-            align="start"
-            providerTone={isIos ? "secondary" : "primary"}
-          />
-        </SceneControls>
-      </>
-    );
-    return inShell ? (
-      <ShellGate>
-        <div className="enter flex flex-col gap-6">{invite}</div>
-      </ShellGate>
-    ) : (
-      <SceneShell page="invite" onHome={() => navigate("/")}>
-        {invite}
-      </SceneShell>
+    return (
+      <InvitePage
+        gameId={gameId}
+        code={params.get("code")}
+        identity={identity}
+        config={config}
+        inShell={inShell}
+        onHome={() => navigate("/")}
+      />
     );
   }
   if (state.phase === "error") {
@@ -788,20 +709,6 @@ export function WontOpen({
       }}
       page={{ onHome: () => navigate("/") }}
     />
-  );
-}
-
-/** The gate frame in the signed-in shell: the sidebar is the chrome, so the gate centers in the
- * content frame. Standalone (signed out, the projector screen) the gates wear the Scene. */
-function ShellGate({ children }: { children: React.ReactNode }) {
-  return (
-    <main className="relative h-full flex items-center justify-center px-4 py-6 overflow-y-auto">
-      {/* The sidebar toggle, anchored top-left like the other in-shell surfaces. */}
-      <div className="absolute left-3 top-3 hidden md:block">
-        <SidebarTrigger />
-      </div>
-      <div className="w-full max-w-[28rem] pb-9">{children}</div>
-    </main>
   );
 }
 

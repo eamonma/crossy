@@ -30,6 +30,7 @@ import crossy.studio.desk.DeskState
 import crossy.studio.desk.DeskStep
 import crossy.ui.copy.Copy
 import crossy.ui.layoutFrame
+import crossy.ui.rememberReduceMotion
 import crossy.ui.rememberSolveHapticPlayer
 import kotlinx.coroutines.launch
 
@@ -40,15 +41,20 @@ internal fun PuzzleScreen(puzzle: StudioPuzzle, paint: StudioPaint, onBack: () -
     val kept by puzzle.kept.collectAsStateWithLifecycle()
     val step by puzzle.step.collectAsStateWithLifecycle()
     val isWriting by puzzle.isWriting.collectAsStateWithLifecycle()
+    val showsWords by puzzle.showsWords.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val haptics = rememberSolveHapticPlayer()
     // Somebody else has signed in, and the puzzle is not theirs to see.
     LaunchedEffect(kept.isSomeoneElses) { if (kept.isSomeoneElses) onBack() }
 
     val picture = remember(state.puzzle, state.place, state.hand, state.autofill?.survey, step) { GridPicture.of(state, step) } ?: return
+    val motion = remember(puzzle) { GridMotion(puzzle::story, puzzle::placed) }
+    motion.hasLessMotion = rememberReduceMotion()
+    LaunchedEffect(motion) { puzzle.state.collect(motion::hear) }
+    LaunchedEffect(motion) { motion.run() }
     val hands = remember(puzzle) { GridHands({ puzzle.state.value }, puzzle::press) }
     BackHandler(state.hasBegun, puzzle::endWhatIsBegun)
-    val said = kept.saving.said { scope.launch { puzzle.saveAgain() } } ?: state.said { puzzle.press(DeskPress.way(it)) }
+    val said = kept.saving.said { scope.launch { puzzle.saveAgain() } } ?: state.systemSays?.said(puzzle::startAgain) ?: state.said { puzzle.press(DeskPress.way(it)) }
     BoxWithConstraints(Modifier.fillMaxSize().background(paint.canvas)) {
         val density = LocalDensity.current
         fun inDp(px: Int) = with(density) { px.toDp().value }
@@ -66,14 +72,23 @@ internal fun PuzzleScreen(puzzle: StudioPuzzle, paint: StudioPaint, onBack: () -
         if (layout.bar.height > 0) PuzzleBar(step, state, paint, puzzle::go, puzzle::run, onBack, Modifier.layoutFrame(layout.bar))
         val grid = @Composable { modifier: Modifier ->
             StudioGrid(
-                picture, paint, hands, layout.grid.height.dp, Copy.studio.list.size(picture.cols, picture.rows), spoken(state),
+                picture, paint, hands, motion, layout.grid.height.dp, Copy.studio.list.size(picture.cols, picture.rows), spoken(state),
                 gridActions(state, puzzle::press), onHold = haptics::keyTick, modifier,
             )
         }
         if (step == DeskStep.FILL) {
             grid(Modifier.layoutFrame(layout.grid))
-            FillCard(state, said, layout, paint, puzzle::commands, puzzle::press)
-            FillKeys(
+            val isListing = showsWords && !layout.wordsAreBeside
+            FillCard(
+                state, said, layout, paint, puzzle::commands, puzzle::press,
+                onWords = ({ puzzle.showWords(true) }).takeIf { !isListing && !layout.wordsAreBeside },
+            )
+            LaunchedEffect(layout.wordsAreBeside) { if (layout.wordsAreBeside) puzzle.showWords(true) }
+            if (isListing || layout.wordsAreBeside) {
+                WordList(state, paint, puzzle::press, Modifier.layoutFrame(layout.words), onClose = ({ puzzle.showWords(false) }).takeIf { isListing })
+            }
+            BackHandler(isListing) { puzzle.showWords(false) }
+            if (!isListing) FillKeys(
                 state, layout, paint, haptics, puzzle::press, puzzle::blackKey, puzzle::commands,
                 isRefused = { puzzle.state.value.says.any { it.kind == DeskSaying.Kind.REFUSAL } },
             )
