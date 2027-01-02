@@ -102,7 +102,7 @@ when nobody else is connected.
 **A8 After a call.** A hold is never the only way to ask. When the sender's line `room.flare.sent` shows and
 somebody of the room is away, the same line shows their faces, the most recently here first, as many as fit.
 Pressing one asks that person about the clue just called. With faces the line lives about 6 seconds in place
-of F5's 2.5, and does not leave while a finger, a pointer or the focus is on it. Without anybody away it is F5's
+of F5's 2.5, and does not leave while a finger, a pointer or the focus is on it. In the clue bar the first press ends it (A27). Without anybody away it is F5's
 line, unchanged. Each face's spoken label is `asking.menu.person`. In the phone apps all of it is in
 the clue bar, the faces beside the words.
 
@@ -159,10 +159,9 @@ TV. It is not in the replay. The reader's own other devices show it, since it is
 
 **A25 How long the line stays.** Until its reader does something about it.
 
-- **Whole** for at least 5 seconds, counted only while it can be seen. After that it stays whole for as long as
-  nobody touches the room.
-- **Shrunk** by the first key or press on the board after those 5 seconds. The key types and the press lands as if
-  the line were not there. Shrunk, it is the faces of A12 with the clue's tag (`solve.clueTag`, "36D"), so
+- **Whole** for as long as nobody touches the room.
+- **Shrunk** by the first key or press on the board (A27). The key types and the press lands as if the line were
+  not there. Shrunk, it is the faces of A12 with the clue's tag (`solve.clueTag`, "36D"), so
   that it is not taken for the mark of the clue the cursor is on. Its spoken label is `asking.asked`. It
   stands where the line stood or on the clue bar, covers no letter, no clue and no key, and on a phone is a
   finger wide to press and out of the way of a typing thumb.
@@ -171,15 +170,36 @@ TV. It is not in the replay. The reader's own other devices show it, since it is
   latest goes, the next takes its place, small. A new ask is a whole line of its own again.
 - **Gone** with the ask (A13, A26), and once the reader has gone to the clue, by the line or by themselves. Then
   the mark is where the clue is.
-- **A call goes first,** as in A14. The line is back when the call has gone.
+- **A call goes first,** as in A14. The line is back when the call has gone, and small for somebody who went on
+  solving under the call. So is the way back of A14, which on an iPhone is small at the bar's end from the start.
 
 An ask that was waiting when the room opened has its mark, and no line.
+
+### Clue first
+
+**A27 Nothing stands over the clue once somebody is solving.** The dynamic clue bar is the bar your clue is in: the
+clue is its content, and everything else is a guest.
+
+- **A guest waits for no longer than the hands do.** It has the clue's place only until the first press: a letter, a
+  square, an arrow, a swipe, a clue in the list, or the guest's own words. The clue can be read at once, and the press
+  does what it does as if the guest were not there. Going to a clue is such a press, since whoever goes there goes to
+  read it.
+- **What can still be answered stays, small.** At the end of the bar, clear of the clue's words: whoever called or
+  asked with the clue's tag, the way back, an Undo, why something failed. Words with nothing to press are over.
+- **What is over and done with is never a guest,** such as a clue that was dismissed (A26).
+- **Whoever cannot see an Undo has no time to press it.** Its time waits while anything stands over it.
+- **A guest that has another place takes that.** A call and an ask stand in the room's own bar on Android and over the
+  reactions on the website. So do the website's toasts, its vote to check and a lost connection. The last takes
+  the reactions' place, since nobody can send one meanwhile. On an iPhone they
+  have no place but the clue's.
+- **The clue is whole where it fits.** It steps down in type before it is cut, on a phone's website in two lines.
 
 ### Dismissing
 
 **A26 Dismiss, with Undo.** Whoever was asked says when they are done with a clue, answered or not.
 
-- **Where.** In the room, the × of the line, and a control on the clue's mark in the clue list: both are
+- **Where.** In the room, the × of the line, which on an iPhone is at the line's start so that a second press never
+  lands on the Undo at its end, and a control on the clue's mark in the clue list: both are
   `asking.dismiss.clue` and dismiss the one clue. On home, `asking.dismiss.button` on a room's card dismisses every
   clue that waits in the room, for a room the reader is in and for one they are not.
 - **What goes.** Everything the reader was asked about the clue, by everybody, up to the latest ask the app has.
@@ -287,8 +307,8 @@ A22 (the asker's screen is the same for every `204`). The wire is the vectors': 
 `vectors/asks/receive.json` and `filled.json`, and a phone its own half of `notification.json`. The website also
 pins A24: when the message is up, what is seen, a muted room, and the hidden tab's interval, hour and stop. Each
 platform pins A26 (what goes at once, Undo, when the server hears, and one that arrives meanwhile), by the
-`dismissed` cases of `vectors/asks/standing.json`, and A25 (the 5 seconds, what shrinks the line, opening it
-again, and several clues).
+`dismissed` cases of `vectors/asks/standing.json`, A25 (what shrinks the line, opening it again, and several
+clues), and A27 (each press gives the clue back and still does what it does).
 
 ## Left to each platform
 

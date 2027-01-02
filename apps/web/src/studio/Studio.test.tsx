@@ -330,9 +330,9 @@ describe("the first page", () => {
 /** A step, by its name in the bar and whatever it has left. */
 const step = (name: string): RegExp => new RegExp(`^${name}(,|$)`);
 const goTo = (name: string): Promise<void> =>
-  press(step(name), '.st-step[role="radio"]');
+  press(step(name), '[data-layout][role="radio"]');
 const useLayout = async (name: string): Promise<void> => {
-  const menu = document.querySelector<HTMLElement>(".st-more-layouts")!;
+  const menu = document.querySelector<HTMLElement>("[data-more-layouts]")!;
   await doing(async () => {
     menu.focus();
     menu.dispatchEvent(

@@ -1,4 +1,4 @@
-// Who has the clue bar's words (ClueBarSays.kt), the twin of iOS ClueBarStateTests by name.
+// Who has the clue bar's words (ClueBarSays.kt), the twin of iOS DynamicClueBarTests by name.
 
 package crossy.ui.inplace
 
@@ -8,8 +8,8 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-class ClueBarStateTests {
-    private val bar = ClueBarState()
+class DynamicClueBarTests {
+    private val bar = DynamicClueBar()
 
     private fun said(id: Int = 1, undo: Boolean = false, fails: Boolean = false, way: String? = null) = PlaceMessage(id, "Said", hasUndo = undo, isFailure = fails, way = way)
 

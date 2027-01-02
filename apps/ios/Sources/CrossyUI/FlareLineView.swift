@@ -6,9 +6,10 @@
 // It is people moving under L3, not chrome: it arrives on its own, and leaves on its own.
 //
 // Two rows, set like the slot's own words: the callers' pucks and "Mara is here", then the
-// clue's label and its text cut to one line. A tap goes there (F12); after going, the same
-// line offers the way back. The close mark dismisses it on this screen only. VoiceOver
-// reaches it right after the clue slot, with its action and Dismiss (F18).
+// clue's label and its text cut to one line. A tap goes there (F12). The close mark dismisses
+// it on this screen only. VoiceOver reaches it right after the clue slot, with its action and
+// Dismiss (F18). At the first press on the board, and once the reader has gone there, what is
+// left of it is small (InPlace/BarTile.swift).
 
 import CrossyCopy
 import CrossyDesign
@@ -29,6 +30,8 @@ struct FlareLineView: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 0) {
+            // Where the line of an ask has its × (Asks/AskLineView.swift).
+            dismiss
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {
                     pucks
@@ -39,11 +42,10 @@ struct FlareLineView: View {
                 }
                 where_
             }
-            .padding(.leading, ClueSlotContent.horizontalPadding)
+            .padding(.trailing, ClueSlotContent.horizontalPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
             .onTapGesture { if line.action != .none { onAction() } }
-            dismiss
         }
         .frame(width: size.width, height: size.height)
         .background {
@@ -63,37 +65,25 @@ struct FlareLineView: View {
         .accessibilityAction(named: Text(verbatim: Copy.room.flare.dismiss)) { onDismiss() }
     }
 
-    /// The second row: the clue's label and text, or after going, the way back.
-    @ViewBuilder
+    /// The second row: the clue's label and text.
     private var where_: some View {
-        if case .back = line.action, let label = line.actionLabel {
-            HStack(spacing: 6) {
-                Image(systemName: "arrow.uturn.backward")
+        HStack(spacing: 0) {
+            Text(verbatim: line.tag)
+                .font(.system(size: slotType.tag, weight: .semibold))
+                .tracking(ClueSlotMeasure.labelTracking)
+                .monospacedDigit()
+                .foregroundStyle(quiet)
+                .frame(width: labelColumn, alignment: .leading)
+            Text(verbatim: line.clue)
+                .font(.system(size: slotType.clue, weight: .medium))
+                .foregroundStyle(ink)
+                .lineLimit(1)
+                .truncationMode(.tail)
+            if case .go = line.action {
+                Image(systemName: "arrow.right")
                     .font(.system(size: slotType.tag, weight: .semibold))
-                Text(verbatim: label)
-                    .font(.system(size: slotType.clue, weight: .medium))
-                    .lineLimit(1)
-            }
-            .foregroundStyle(ink)
-        } else {
-            HStack(spacing: 0) {
-                Text(verbatim: line.tag)
-                    .font(.system(size: slotType.tag, weight: .semibold))
-                    .tracking(ClueSlotMeasure.labelTracking)
-                    .monospacedDigit()
                     .foregroundStyle(quiet)
-                    .frame(width: labelColumn, alignment: .leading)
-                Text(verbatim: line.clue)
-                    .font(.system(size: slotType.clue, weight: .medium))
-                    .foregroundStyle(ink)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                if case .go = line.action {
-                    Image(systemName: "arrow.right")
-                        .font(.system(size: slotType.tag, weight: .semibold))
-                        .foregroundStyle(quiet)
-                        .padding(.leading, 6)
-                }
+                    .padding(.leading, 6)
             }
         }
     }

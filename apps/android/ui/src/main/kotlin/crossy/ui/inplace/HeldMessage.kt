@@ -72,14 +72,16 @@ internal class MessageGlide(private val scope: CoroutineScope) {
     }
 }
 
-/** A message a finger can hold and put away. [onMoved]: how far from its place it is and is going, in pixels. */
+/** A message a finger can hold and put away. [onMoved]: how far from its place it is and is going, in pixels. [onPress]:
+ *  a press on it that no button of its own took. */
 @Composable
 internal fun HeldMessage(
-    places: Places, place: Place, said: PlaceMessage, modifier: Modifier = Modifier, onMoved: (Float) -> Unit = {}, content: @Composable BoxScope.() -> Unit,
+    places: Places, place: Place, said: PlaceMessage, modifier: Modifier = Modifier, onMoved: (Float) -> Unit = {}, onPress: () -> Unit = {}, content: @Composable BoxScope.() -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val glide = remember(said.id) { MessageGlide(scope) }
     val moved by rememberUpdatedState(onMoved)
+    val pressed by rememberUpdatedState(onPress)
     // Undo pressed on the way, or a newer message, has its own end.
     fun over() {
         if (places.said[place]?.id == said.id) places.finish(place)
@@ -113,6 +115,7 @@ internal fun HeldMessage(
                     } else {
                         // A press, or somebody else's drag: the time stands until every finger has gone.
                         while (currentEvent.changes.any { it.pressed }) awaitPointerEvent(PointerEventPass.Final)
+                        if (currentEvent.changes.none { it.isConsumed }) pressed()
                     }
                     glide.release(
                         if (start != null && isLifted) speed.calculateVelocity().x else 0f, size.width.toFloat(), MessageGlide.FAR.toPx(),

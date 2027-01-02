@@ -13,7 +13,7 @@ import type { AskSlopRequest } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
 import { ErrorLine } from "../ui/ErrorLine";
-import { Segmented } from "../ui/settings/layout";
+import { Segmented } from "@/components/ui/segmented";
 import type { WhyNot } from "./api";
 import { COUNT_FROM, lengthOf, requestOf } from "./asking";
 import type { Asking } from "./asking";

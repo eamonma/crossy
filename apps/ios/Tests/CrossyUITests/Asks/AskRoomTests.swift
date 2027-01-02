@@ -51,18 +51,18 @@
 
         // MARK: - A25
 
-        /// A room with an ask about another clue whose line is whole, and has been seen for five seconds.
+        /// A room with an ask about another clue whose line is whole.
         private func seen(_ rig: AskRoomRig, _ asked: ClueEntry) async {
             rig.store.receive(notice(asked))
             await rig.until("the line is up") { rig.asks.line.showing != nil && rig.asks.line.isSeen }
-            rig.ahead.seconds += 6
         }
 
         func test_A25_aKeyMakesTheLineSmall_andTypesAsIfTheLineWereNotThere() async {
             let rig = await AskRoomRig().settled()
             let was = rig.selection.selection
             await seen(rig, empty(rig, after: 3))
-            XCTAssertTrue(rig.asks.line.isWhole, "and it stays for as long as nobody touches the room")
+            _ = await rig.settled()
+            XCTAssertTrue(rig.asks.line.isWhole, "it stays for as long as nobody touches the room")
             rig.chrome.scriptDeckTouch(.letter("Q"), down: true)
             await rig.until("small") { !rig.asks.line.isWhole }
             XCTAssertEqual(rig.store.renderValue(was.cell), "Q")
@@ -96,13 +96,14 @@
                         screen: CGSize(width: width, height: height),
                         safeArea: SolveSafeArea(top: top, bottom: bottom), textSize: text)
                     for (count, more) in [(1, 0), (2, 1), (5, 12)] {
-                        let line = AskLine.Showing(clue: long, people: Array(people.prefix(count)))
-                        let tile = AskLineTile(line, more: more, slot: layout.clueSlot, type: layout.slotType)
+                        let tile = BarTile(
+                            .people(Array(people.prefix(count))), tag: long.tag, more: more, label: "",
+                            slot: layout.clueSlot, type: layout.slotType)
                         XCTAssertTrue(layout.clueSlot.contains(tile.frame), "in the bar, so over no letter and no key")
                         XCTAssertGreaterThanOrEqual(tile.frame.height, 44)
                         XCTAssertGreaterThanOrEqual(tile.frame.width, 44)
                         let words = layout.clueSlot.maxX - tile.reserve - ClueSlotContent.horizontalPadding
-                        XCTAssertLessThanOrEqual(words, tile.frame.minX - AskLineTile.gap)
+                        XCTAssertLessThanOrEqual(words, tile.frame.minX - BarTile.gap)
                         XCTAssertGreaterThan(words - layout.clueSlot.minX, layout.clueSlot.width / 2)
                     }
                 }
@@ -135,6 +136,88 @@
             _ = await rig.settled()
             rig.asks.dismiss(clue.ref)
             _ = await rig.settled()
+        }
+
+        // MARK: - A27, FLARE F10: the clue comes first
+
+        /// What can have the clue's place.
+        private enum Guest: String, CaseIterable { case ask, call, message }
+
+        private func bring(_ guest: Guest, to rig: AskRoomRig) async {
+            let words = clueWords(rig)
+            switch guest {
+            case .ask: rig.store.receive(notice(empty(rig, after: 5)))
+            case .call: rig.store.receive(.flare(FlareNotice(userId: "ana", cell: empty(rig, after: 5).cells[0], direction: .across)))
+            case .message: rig.notice.post(.endGameFailed)
+            }
+            await rig.until("\(guest) has the clue's place") { clueWords(rig) != words }
+        }
+
+        /// The clue's first words, as they are drawn.
+        private func clueWords(_ rig: AskRoomRig) -> Data? {
+            let slot = rig.layout.clueSlot
+            return rig.ink(in: CGRect(x: slot.minX + 8, y: slot.minY + 4, width: slot.width * 0.5, height: slot.height - 8))
+        }
+
+        /// By everything there is to press: a letter, the keys under them, a square.
+        func test_A27_F10_theFirstPress_givesTheClueItsPlaceBack_andDoesWhatItDoes() async throws {
+            let presses: [(String, @MainActor (AskRoomRig) -> Void)] = [
+                ("letter", { $0.chrome.scriptDeckTouch(.letter("Q"), down: true) }),
+                ("arrow", { $0.chrome.scriptRoom(.verb(.nextClue)) }),
+                ("square", { $0.chrome.scriptRoom(.square($0.clues.across[6].cells[1])) }),
+                ("held square", { $0.hold($0.clues.across[6]) }),
+            ]
+            for (name, press) in presses {
+                let plain = await AskRoomRig().settled()
+                let was = plain.selection.selection
+                press(plain)
+                _ = await plain.settled()
+                XCTAssertTrue(
+                    plain.selection.selection != was || plain.store.renderValue(was.cell) == "Q", "\(name) does something")
+                for guest in Guest.allCases {
+                    let rig = await AskRoomRig().settled()
+                    await bring(guest, to: rig)
+                    press(rig)
+                    await rig.until("the clue is back from a \(guest) by a \(name)") { clueWords(rig) == clueWords(plain) }
+                    XCTAssertEqual(rig.selection.selection, plain.selection.selection, "\(guest) \(name)")
+                }
+            }
+        }
+
+        /// Whoever goes to a clue goes to read it. What is left is the way back, small.
+        func test_A27_F12_goingToTheClue_isReadingIt() async throws {
+            let clue = empty(await AskRoomRig().settled(), after: 5)
+            let plain = await AskRoomRig().settled()
+            plain.selection.jump(to: ClueBrowserList.rowTapTarget(clue, filled: []))
+            _ = await plain.settled()
+            let asked = await AskRoomRig().settled()
+            await bring(.ask, to: asked)
+            let there = try XCTUnwrap(asked.asks.pressLine(selection: asked.selection.selection, filled: []))
+            asked.selection.jump(to: there)
+            let called = await AskRoomRig().settled()
+            await bring(.call, to: called)
+            called.chrome.scriptRoom(.flareGo)
+            for (name, rig) in [("asked", asked), ("called", called)] {
+                await rig.until("the clue can be read, \(name)") { clueWords(rig) == clueWords(plain) }
+                XCTAssertEqual(rig.selection.selection.cell, clue.cells[0], name)
+                try rig.save("went-\(name)")
+            }
+            called.chrome.scriptRoom(.flareBack)
+            await called.until("back where they were") { called.selection.selection.cell != clue.cells[0] }
+        }
+
+        /// A call is over the Undo, whose time waits for it.
+        func test_A27_undoHasItsWholeTime_afterWhatStoodOverIt() async throws {
+            let rig = await AskRoomRig().settled()
+            let clue = empty(rig, after: 3)
+            await seen(rig, clue)
+            rig.asks.dismiss(clue.ref)
+            _ = await rig.settled()
+            await bring(.call, to: rig)
+            XCTAssertTrue(rig.notice.places.isHeld(.room(rig.notice.gameId)))
+            rig.chrome.scriptDeckTouch(.letter("Q"), down: true)
+            await rig.until("the time goes on") { !rig.notice.places.isHeld(.room(rig.notice.gameId)) }
+            XCTAssertEqual(rig.notice.said?.hasUndo, true)
         }
 
         private struct Room {

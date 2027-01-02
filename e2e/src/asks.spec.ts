@@ -9,7 +9,6 @@ import type { Browser, Locator, Page } from "@playwright/test";
 import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import { live, openRoom } from "./room";
-import { pauseFor } from "./settle";
 import { signedIn } from "./signedIn";
 
 let harness: SmokeHarness;
@@ -114,9 +113,7 @@ test("the person asked dismisses a clue, brings it back, and dismisses it for go
   const small = other.locator("[data-ask-small]");
   await expect(line).toContainText("asked you about 7 Across");
 
-  // Whole for 5 seconds, and then until the reader goes on solving. The key types all the same.
-  await pauseFor(5_200, "the line is whole for its first 5 seconds");
-  await expect(line).toBeVisible();
+  // Whole until the reader goes on solving.
   await square(other, 0).click();
   await expect(line).toHaveCount(0);
   await expect(small).toContainText("7A");

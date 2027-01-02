@@ -4,6 +4,7 @@
 // bottom-sheet browser. The finished room keeps both active-clue bars. Empty axes state themselves
 // plainly.
 import { memo, useEffect, useLayoutEffect, useRef } from "react";
+import type { RefObject } from "react";
 import { Copy } from "@crossy/copy/web";
 import {
   ChevronLeftIcon,
@@ -123,50 +124,40 @@ function DismissAsk({
   );
 }
 
-/** The type steps the band's clue takes, largest first: one line, then two, then three. */
+/** The type steps a clue takes in its one place, largest first: one line, then two, then three over a desk's
+ * board. A phone's bar holds two. */
 const BAND_STEPS = ["lead", "body", "ui"] as const;
+const BAR_STEPS = ["body", "ui"] as const;
 
-/** Set the clue in the largest step the band holds; past the last, the clue is cut and the whole of
+/** Set the clue in the largest step its place holds; past the last, the clue is cut and the whole of
  * it is the title. Direct DOM writes, measured before paint. */
-export function fitBand(el: HTMLElement): void {
+export function fitBand(
+  el: HTMLElement,
+  steps: readonly string[] = BAND_STEPS,
+): void {
   el.removeAttribute("title");
-  for (const step of BAND_STEPS) {
+  for (const step of steps) {
     el.dataset.size = step;
     if (el.scrollHeight <= el.clientHeight + 1) return;
   }
   el.title = el.textContent ?? "";
 }
 
-/** Desktop only: the chosen clue, as wide as the board under it. Navigation lives in the lists and
- * the keyboard, so the band carries no controls. Its height is the frame's, whatever the clue: a
- * long one steps down the type scale and never moves the board. */
-export function ClueStrip({
-  clue,
-  hidden = false,
-  loading = false,
-  onOpen,
-}: {
-  clue: Clue | undefined;
-  /** Hidden on desktop while the check vote takes the band (it replaces this chrome, then returns
-   * it on close). The mobile clue bar is untouched. */
-  hidden?: boolean;
-  /** The room's loading skeleton. */
-  loading?: boolean;
-  /** Opens every clue, where the frame has no room for the lists: an upright tablet over its keys. */
-  onOpen?: (() => void) | undefined;
-}) {
-  const frame = useFrameState();
-  const behind = frame !== null && frame.solved.across === null;
-  const prose = useRef<HTMLSpanElement>(null);
-  const tag = useRef<HTMLSpanElement>(null);
-  const { mark, action } = useClueAsk(clue);
-  const said = mark?.tag;
+/** Fit a clue before it is painted, and again at a new width (the window, a line dragged) or as the face
+ * arrives. `beside` is what else its line holds. */
+function useFitted(
+  prose: RefObject<HTMLElement | null>,
+  clue: Clue | undefined,
+  beside: unknown,
+  fitTo: (el: HTMLElement) => void,
+): void {
+  const fitting = useRef(fitTo);
+  fitting.current = fitTo;
   useLayoutEffect(() => {
     const el = prose.current;
     if (!el) return;
-    const fit = () => fitBandBeside(el, tag.current);
+    const fit = () => fitting.current(el);
     fit();
-    // A new width (the window, a line dragged) or the face arriving re-fits the clue.
     const resize = new ResizeObserver(fit);
     if (el.parentElement) resize.observe(el.parentElement);
     let live = true;
@@ -177,11 +168,33 @@ export function ClueStrip({
       live = false;
       resize.disconnect();
     };
-  }, [clue, said]);
+  }, [prose, clue, beside]);
+}
+
+/** Desktop only: the chosen clue, as wide as the board under it. Navigation lives in the lists and
+ * the keyboard, so the band carries no controls. Its height is the frame's, whatever the clue: a
+ * long one steps down the type scale and never moves the board. */
+export function ClueStrip({
+  clue,
+  loading = false,
+  onOpen,
+}: {
+  clue: Clue | undefined;
+  /** The room's loading skeleton. */
+  loading?: boolean;
+  /** Opens every clue, where the frame has no room for the lists: an upright tablet over its keys. */
+  onOpen?: (() => void) | undefined;
+}) {
+  const frame = useFrameState();
+  const behind = frame !== null && frame.solved.across === null;
+  const prose = useRef<HTMLSpanElement>(null);
+  const tag = useRef<HTMLSpanElement>(null);
+  const { mark, action } = useClueAsk(clue);
+  useFitted(prose, clue, mark?.tag, (el) => fitBandBeside(el, tag.current));
   return (
     <div
       data-part="clue-band"
-      className={`${hidden ? "md:hidden" : "md:flex"} hidden min-h-0 flex-1 items-center`}
+      className="hidden min-h-0 flex-1 items-center md:flex"
     >
       <div className="flex w-full min-w-0 items-baseline">
         {loading ? (
@@ -285,6 +298,8 @@ export function ClueBar({
   onNext: () => void;
 }) {
   const { mark, action } = useClueAsk(clue);
+  const prose = useRef<HTMLSpanElement>(null);
+  useFitted(prose, clue, mark?.people.length, (el) => fitBand(el, BAR_STEPS));
   return (
     <div
       data-part="clue-band"
@@ -305,7 +320,7 @@ export function ClueBar({
         onClick={onOpen}
         disabled={loading}
         aria-description={mark?.spoken}
-        className="hit-target-y hit-target-low flex-1 min-w-0 flex items-center gap-2.5 px-1 py-2 text-left"
+        className="hit-target-y hit-target-low flex h-10.5 flex-1 min-w-0 items-center gap-2.5 px-1 text-left"
         aria-label={Copy.solve.clueList.show}
       >
         {loading ? (
@@ -325,7 +340,7 @@ export function ClueBar({
                 direction: clue.direction,
               })}
             </span>
-            <span className="min-w-0 truncate text-body font-medium text-text">
+            <span ref={prose} className="bar-prose font-medium text-text">
               <ClueText clue={clue} />
             </span>
           </>
@@ -356,12 +371,11 @@ export function ClueBar({
   );
 }
 
-/** The responsive active-clue chrome. It is deliberately status-stable: completing a room freezes
- * mutations, not clue navigation, so neither the desktop strip nor mobile bar is unmounted. */
-export function ActiveClueHeader({
+/** The dynamic clue bar: the clue is its content, and everything else is a guest, which here stands elsewhere
+ * (design/solve/ASKING.md A27). A band on a desk, a bar on a phone. */
+export function DynamicClueBar({
   clue,
   note,
-  hideStripOnDesktop = false,
   onOpen,
   onPrev,
   onNext,
@@ -369,15 +383,13 @@ export function ActiveClueHeader({
   clue: Clue | undefined;
   /** The maker's, which a phone has a line for here. */
   note?: string | undefined;
-  /** Hide the desktop clue strip while the vote Proscenium occupies its band. */
-  hideStripOnDesktop?: boolean;
   onOpen: () => void;
   onPrev: () => void;
   onNext: () => void;
 }) {
   return (
     <>
-      <ClueStrip clue={clue} hidden={hideStripOnDesktop} onOpen={onOpen} />
+      <ClueStrip clue={clue} onOpen={onOpen} />
       <ClueBar clue={clue} onOpen={onOpen} onPrev={onPrev} onNext={onNext} />
       <MakersNoteBar note={note} />
     </>

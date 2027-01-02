@@ -285,6 +285,37 @@ final class FlareBookTests: XCTestCase {
             "the same square in the other direction is another word")
     }
 
+    // MARK: - F10 The clue comes first
+
+    /// The clue is readable from the first key, and the call is still there to be answered.
+    func test_theFirstPressMakesTheLineSmall_andTheMarksAndTheWayThereStand_F10_F12() {
+        var book = FlareBook()
+        _ = flare(&book, "bee", 8, at: 0)
+        XCTAssertTrue(book.isWhole)
+        book.act()
+        XCTAssertFalse(book.isWhole)
+        XCTAssertEqual(book.marksOpacity(at: 4.9, reduceMotion: false), 1)
+        let from = GridSelection(cell: 15, isAcross: false)
+        XCTAssertNotNil(book.go(from: from, at: 1))
+    }
+
+    func test_whoeverJoinsACallThatIsSmallLeavesItSmall_andAnotherCallIsWhole_F10_F14() {
+        var book = FlareBook()
+        _ = flare(&book, "bee", 8, at: 0)
+        book.act()
+        _ = flare(&book, "jun", 9, at: 1)
+        XCTAssertFalse(book.isWhole, "somebody is solving")
+        _ = flare(&book, "jun", 16, at: 2)
+        XCTAssertTrue(book.isWhole)
+    }
+
+    func test_afterGoingOnlyTheWayBackIsLeft_andItIsSmall_F12() {
+        var book = FlareBook()
+        _ = flare(&book, "bee", 8, at: 0)
+        _ = book.go(from: GridSelection(cell: 15, isAcross: false), at: 1)
+        XCTAssertFalse(book.isWhole, "whoever goes to a clue goes to read it")
+    }
+
     // MARK: - F17 Reduced motion
 
     func test_underReducedMotionTheMarksLeaveWithAFadeOf150MillisecondsOrLess_F17() {

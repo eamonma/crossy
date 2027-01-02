@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { Copy } from "@crossy/copy/web";
 import { describe, expect, it, vi } from "vitest";
 import type { Clue } from "../domain/types";
-import { ActiveClueHeader, ClueStrip, fitBand } from "./Clues";
+import { DynamicClueBar, ClueStrip, fitBand } from "./Clues";
 
 const clue: Clue = {
   number: 18,
@@ -14,7 +14,7 @@ const clue: Clue = {
 
 function header(c: Clue | undefined): string {
   return renderToStaticMarkup(
-    createElement(ActiveClueHeader, {
+    createElement(DynamicClueBar, {
       clue: c,
       onOpen: vi.fn(),
       onPrev: vi.fn(),
@@ -23,7 +23,7 @@ function header(c: Clue | undefined): string {
   );
 }
 
-describe("ActiveClueHeader", () => {
+describe("DynamicClueBar", () => {
   it("has the clue in both bars, with the phone's steps to either side", () => {
     const html = header(clue);
     expect(html.match(/Capital of France/g)).toHaveLength(2);
@@ -64,7 +64,7 @@ describe("ActiveClueHeader", () => {
 describe("the band's clue", () => {
   /** A box `room` wide holding `need` points of text at the largest size: each step down is
    * narrower and holds a line more. */
-  function band(need: number, room: number) {
+  function band(need: number, room: number, sizes?: readonly string[]) {
     const steps: Record<string, { size: number; lines: number }> = {
       lead: { size: 1, lines: 1 },
       body: { size: 16 / 20, lines: 2 },
@@ -87,7 +87,7 @@ describe("the band's clue", () => {
         if (name === "title") this.title = "";
       },
     };
-    fitBand(el as unknown as HTMLElement);
+    fitBand(el as unknown as HTMLElement, sizes);
     return el;
   }
 
@@ -105,6 +105,12 @@ describe("the band's clue", () => {
     expect(el.dataset["size"]).toBe("ui");
     expect(el.title).toBe("Charles and Ray");
     expect(band(900, 1000).title).toBe("");
+  });
+
+  it("on a phone is one line, then two smaller ones", () => {
+    const bar = ["body", "ui"];
+    expect(band(900, 1000, bar).dataset["size"]).toBe("body");
+    expect(band(4000, 1000, bar).dataset["size"]).toBe("ui");
   });
 
   it("gives the strip no height of its own: the frame holds the band's", () => {

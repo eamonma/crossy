@@ -80,6 +80,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.util.lerp
 import crossy.design.RGBColor
 import crossy.ui.copy.Copy
@@ -100,6 +101,10 @@ private fun lerp(a: Rect, b: Rect, t: Float): Rect =
  *  as the system keyboard's do not), drawn at exactly these dp. */
 @Composable
 fun fixedSp(dpValue: Float): TextUnit = with(LocalDensity.current) { dpValue.dp.toSp() }
+
+/** The line of a [fixedSp] size, both in dp. A part of the size, as a line given in sp is drawn taller than asked at a
+ *  large font scale, which grows small sizes more than large ones. */
+internal fun fixedLine(size: Float, line: Float): TextUnit = (line / size).em
 
 /** The chrome spring (response 0.30, no overshoot) and the key press's quicker one (0.14). */
 internal const val CHROME_STIFFNESS = 438.6f

@@ -1418,9 +1418,7 @@ svg[data-lamp="out"] .crossy-lamp {
  * the rule, so every piece has a reduced-motion answer.
  */
 
-/* The Proscenium and the mobile strip slide-and-fade in as one object. There is no leave animation:
- * the surface unmounts exactly as the ClueStrip returns, and both bands are pinned to one height
- * (VOTE_BAND_MIN_H), so the swap is one-for-one with zero board shift (Wave 15.7 layout stability). */
+/* The Proscenium and the mobile strip slide-and-fade in as one object. There is no leave animation. */
 .vote-surface-enter {
   animation: vote-surface-in 260ms var(--ease-out) both;
 }

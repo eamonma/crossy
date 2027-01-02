@@ -19,7 +19,6 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -110,7 +109,7 @@ import crossy.store.endgame.picksOnly
 import crossy.ui.asks.width
 import crossy.ui.finishsound.rememberFinishSound
 import crossy.ui.inplace.ClueBarSays
-import crossy.ui.inplace.ClueBarState
+import crossy.ui.inplace.DynamicClueBar
 import crossy.ui.inplace.Place
 import crossy.ui.inplace.Places
 import crossy.ui.inplace.RoomSays
@@ -460,15 +459,17 @@ fun RoomScreen(
     // words.
     val noticeScope = rememberCoroutineScope()
     val roomNotices = remember(puzzle, notices) { notices ?: RoomNoticeModel(Places(noticeScope, announce = ::announceVote), gameId.orEmpty()) }
-    val clueBar = remember(puzzle) { ClueBarState() }
+    val clueBar = remember(puzzle) { DynamicClueBar() }
     // The person went on with the puzzle, and has the clue.
     fun goOnFromMessage() {
         val (place, said) = roomNotices.places.heading(roomNotices.gameId) ?: return
         if (clueBar.goOn(said)) roomNotices.places.finish(place)
     }
-    // The person did something in the room: a key, a square, a swipe.
+    // The person did something in the room, a key, a square or a swipe: whatever stands over the clue makes way for it
+    // (design/solve/ASKING.md A27).
     fun actInRoom() {
         asks?.act()
+        goOnFromMessage()
         clueBar.act()
     }
     // The reader's side of the vote, and the keyboard's way to its two keys and back.
@@ -1008,7 +1009,6 @@ fun RoomScreen(
     // key back.
     fun performKey(action: HardwareKeyAction): Boolean {
         keyTurn.press()
-        goOnFromMessage()
         actInRoom()
         val step = SolveKeys.perform(action, env(), keyMode()) { values[it] }
         applyStep(step)
@@ -1025,7 +1025,6 @@ fun RoomScreen(
     // A clue step and the direction bar are moves, so an open rebus entry writes first (R13).
     fun onVerb(verb: VerbKey) {
         keyTurn.press()
-        goOnFromMessage()
         stepping.close()
         actInRoom()
         when (verb) {
@@ -1969,7 +1968,10 @@ fun RoomScreen(
                     isOpen = clueListOpen,
                     onOpenChange = { clueListOpen = it },
                     // A move, so an open rebus entry writes first (R13); it relays.
-                    onJump = { row -> moveAway { InputEffect(ClueBrowser.landing(row, filled)) } },
+                    onJump = { row ->
+                        actInRoom()
+                        moveAway { InputEffect(ClueBrowser.landing(row, filled)) }
+                    },
                     asks = ClueRowAsks(
                         avatars,
                         onAsk = if (!offersAsking) null else { row ->
@@ -2010,11 +2012,15 @@ fun RoomScreen(
                 // What the room has to say, in the bar. Whoever is pressed round the board has the words before it.
                 LaunchedEffect(pickedMember != null) { if (pickedMember != null) goOnFromMessage() }
                 val isAside = clueList.isOut || pickedMember != null && clueBar.tile > 0.dp
+                // A clue dismissed in the list says so on its own row, with its Undo.
+                val isOnItsRow = clueList.isOut && roomNotices.places.heading(roomNotices.gameId)?.second?.clue != null
                 if (!bare) ClueBarSays(
                     roomNotices.places, roomNotices.gameId, clueBar, solveLayout.slotType, ground, avatars,
                     end = askedSmall?.showing?.let { AskTile(it, askedSmall.more) {}.width(solveLayout.slotType) + AskTile.GAP } ?: 0.dp,
                     onAsk = { person, called -> asks?.let { relayScope.launch { it.ask(person, called.clue.named) } } },
-                    modifier = Modifier.layoutFrame(lineSlot).then(if (isAside) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier)
+                    onGoOn = ::goOnFromMessage,
+                    isAside = isAside, waits = isAside && !isOnItsRow,
+                    modifier = Modifier.layoutFrame(lineSlot)
                         // Read right after the clue.
                         .semantics { isTraversalGroup = true; traversalIndex = 1f },
                 )
