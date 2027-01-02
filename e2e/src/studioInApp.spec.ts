@@ -134,7 +134,9 @@ test("Review says what is in the way, and marks the places on the grid", async (
   const panel = page.locator('[data-panel="problems"]');
   const verdict = panel.getByRole("heading", { level: 2 });
   await expect(verdict).toHaveText("Not ready to publish");
-  await expect(panel).toContainText("2 things to do first.");
+  await expect(
+    panel.getByRole("heading", { name: "To finish 2" }),
+  ).toBeVisible();
   await expect(step(page, "Review")).toHaveAccessibleName("Review, 2 left");
   const rings = page.locator('[data-layer="corners"] circle');
   await expect(rings).toHaveCount(25);

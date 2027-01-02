@@ -9,13 +9,11 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { ReactNode } from "react";
 import { Cross1Icon } from "@radix-ui/react-icons";
 import { Copy } from "@crossy/copy/studio";
 import { Copy as Shared } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { ListRow, ListRowNote, ListRowText } from "@/components/ui/list-row";
 import { useStudio } from "../contracts";
 import type {
   ChosenVersion,
@@ -29,6 +27,8 @@ import type {
   VersionsState,
 } from "../contracts";
 import { SignInButton } from "../SignInButton";
+import { FieldWithButton } from "../parts/FieldWithButton";
+import { PanelHead, SectionHead } from "../parts/Head";
 import { useKeptFocus } from "../useKeptFocus";
 import { byDay, timeOf } from "./byDay";
 import { differences } from "./differences";
@@ -81,19 +81,23 @@ function List({
       data-form={form}
       aria-labelledby={id}
     >
-      <header className="sv-top">
-        <h2 id={id} className="sv-title">
-          {words.title}
-        </h2>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={words.close}
-          onClick={onClose}
+      <div className="py-3 pr-3 pl-4">
+        <PanelHead
+          id={id}
+          action={
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={words.close}
+              onClick={onClose}
+            >
+              <Cross1Icon />
+            </Button>
+          }
         >
-          <Cross1Icon />
-        </Button>
-      </header>
+          {words.title}
+        </PanelHead>
+      </div>
       <div className="sv-scroll">
         <Naming versions={versions} state={state} />
         {state.stop !== null && <Stopped stop={state.stop} online={online} />}
@@ -104,14 +108,15 @@ function List({
             quiet
           />
         )}
-        <ul className="sv-rows">
+        <ul>
           <li>
-            <Row
-              on={chosen === null}
+            <ListRow
+              aria-current={chosen === null || undefined}
               disabled={busy === "using"}
-              onChoose={() => void versions.choose(null)}
-              first={words.now}
-            />
+              onClick={() => void versions.choose(null)}
+            >
+              <ListRowText>{words.now}</ListRowText>
+            </ListRow>
           </li>
         </ul>
         {state.versions === null ? (
@@ -123,8 +128,8 @@ function List({
         ) : (
           days.map((day) => (
             <section key={day.name}>
-              <h3 className="sv-day">{day.name}</h3>
-              <ul className="sv-rows sv-kept">
+              <SectionHead quiet>{day.name}</SectionHead>
+              <ul className="mt-1">
                 {day.versions.map((version) => (
                   <VersionRow
                     key={version.id}
@@ -156,73 +161,32 @@ function Naming({
   versions: Versions;
   state: VersionsState;
 }) {
-  const id = useId();
   const [name, setName] = useState("");
   const { named, busy, chosen } = state;
   // What it names is the puzzle, which is not what is on screen now.
   if (chosen !== null) return null;
   return (
-    <form
-      className="sv-naming"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (name.trim() === "") return;
-        void versions.name(name).then(() => {
-          if (versions.read().named !== null) setName("");
-        });
-      }}
-    >
-      <Label htmlFor={id}>{words.nameLabel}</Label>
-      <div className="sv-name">
-        <Input
-          id={id}
-          autoComplete="off"
-          maxLength={200}
-          placeholder={words.namePlaceholder}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <Button
-          type="submit"
-          variant="secondary"
-          size="lg"
-          disabled={name.trim() === "" || busy !== null}
-        >
-          {words.nameAction}
-        </Button>
-      </div>
+    <>
+      <FieldWithButton
+        label={words.nameLabel}
+        labelled
+        placeholder={words.namePlaceholder}
+        button={words.nameAction}
+        value={name}
+        ready={name.trim() !== "" && busy === null}
+        maxLength={200}
+        onType={setName}
+        onPress={() =>
+          void versions.name(name).then(() => {
+            if (versions.read().named !== null) setName("");
+          })
+        }
+      />
       {/* The list shows it, to whoever sees the list. */}
       <p role="status" className="sr-only">
         {named !== null && words.named({ name: named.name ?? "" })}
       </p>
-    </form>
-  );
-}
-
-function Row({
-  on,
-  disabled,
-  onChoose,
-  first,
-  children,
-}: {
-  on: boolean;
-  disabled: boolean;
-  onChoose: () => void;
-  first: ReactNode;
-  children?: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      className="sv-row"
-      aria-current={on || undefined}
-      disabled={disabled}
-      onClick={onChoose}
-    >
-      <span className="sv-first">{first}</span>
-      {children}
-    </button>
+    </>
   );
 }
 
@@ -239,34 +203,30 @@ function VersionRow({
   versions: Versions;
   studio: StudioStore;
 }) {
-  const time = <time className="sv-time">{timeOf(version.keptAt)}</time>;
+  const { name, kind } = version;
+  const why = words.why[kind];
   return (
-    <li>
-      <Row
-        on={chosen !== null}
+    <li className="relative">
+      <ListRow
+        aria-current={chosen !== null || undefined}
         disabled={busy === "using" && chosen === null}
-        onChoose={() => void versions.choose(version)}
-        first={
-          <>
-            <span className="sv-name-text">
-              {version.name ?? words.why[version.kind]}
-            </span>
-            {time}
-          </>
-        }
+        onClick={() => void versions.choose(version)}
       >
-        {version.name !== null && version.kind !== "named" && (
-          <span className="sv-why">{words.why[version.kind]}</span>
-        )}
-        <span className="sv-why">
+        <ListRowText className="wrap-anywhere">{name ?? why}</ListRowText>
+        {/* Room after every time for the menu that a named one has, so the times are in one line. */}
+        <time className="mr-6 flex-none text-caption text-text-muted">
+          {timeOf(version.keptAt)}
+        </time>
+        {name !== null && kind !== "named" && <ListRowNote>{why}</ListRowNote>}
+        <ListRowNote>
           {words.progress({
             filled: version.filled,
             squares: version.squares,
             clued: version.clued,
             entries: version.entries,
           })}
-        </span>
-      </Row>
+        </ListRowNote>
+      </ListRow>
       {version.kind === "named" && (
         <VersionMenu
           version={version}
