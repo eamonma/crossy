@@ -175,6 +175,21 @@ describe("a pattern's colors by night", () => {
     }
   });
 
+  it("leave ivy green, and rain falling", () => {
+    const leaves = [block(1, 0, 0, 12, 0, 12, 8, 0, 8)];
+    const [, ivy] = Looks.patternByNight(["#b9c4bd", "#3f8f45"], {
+      parts: [{ id: "a", every: leaves }],
+    });
+    expect(strength(ivy!)).toBeGreaterThanOrEqual(35);
+    const streaks = [1, 4, 7, 10].map((x) =>
+      block(1, x, 0, x + 1.2, 0, x + 1.2, 12, x, 12),
+    );
+    const [cloud, rain] = Looks.patternByNight(["#3f5f78", "#bfe3f5"], {
+      parts: [{ id: "a", every: streaks }],
+    });
+    expect(Looks.contrast(cloud!, rain!)).toBeGreaterThanOrEqual(1.55);
+  });
+
   it("show a mark on its ground that could be seen there by day", () => {
     fc.assert(
       fc.property(color, color, (ground, mark) => {
