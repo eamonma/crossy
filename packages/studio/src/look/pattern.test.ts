@@ -224,7 +224,7 @@ describe("a pattern under the letters", () => {
           for (const light of ["day", "night"] as const)
             for (const color of shown[light])
               expect(apart(rgb(color), rgb(OPEN[light]))).toBeLessThanOrEqual(
-                0.115,
+                light === "day" ? 0.115 : 0.085,
               );
         },
       ),
