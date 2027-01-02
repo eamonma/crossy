@@ -15,16 +15,7 @@ export interface Preset {
 }
 export interface Step extends Preset {
   readonly id: StepId;
-  /** The number key that opens it, with Option or Alt. */
-  readonly key: string;
 }
-/** A plain number is a letter to the grid, so a step takes Option or Alt with it. Option changes
- * what the key types, so it is known by its place. */
-export const keyOfStep = ({ key }: Step): KeyBinding => ({
-  key,
-  alt: true,
-  code: `Digit${key}`,
-});
 
 const column = (...panels: PanelId[]): LayoutColumn => ({
   w: null,
@@ -42,26 +33,31 @@ const preset = <Id extends PresetId>(id: Id, ...cols: LayoutColumn[]) => ({
   layout: { v: LAYOUT_VERSION, from: id, cols } satisfies Layout,
 });
 
-/** Look stands between Clues and Review, and has the whole room and no layout: so it is none of these, and its key comes
- * after theirs, which people know. */
-export const LOOK_KEY: KeyBinding = { key: "5", alt: true, code: "Digit5" };
-
 /** The steps, in the order people work. */
 export const STEPS: readonly Step[] = [
-  {
-    key: "1",
-    ...preset("theme", column("themeEntries"), main("grid"), entry("fill")),
-  },
-  { key: "2", ...preset("fill", column("todo"), main("grid"), entry("fill")) },
-  {
-    key: "3",
-    ...preset("clues", column("todo"), main("grid"), entry("clues")),
-  },
-  {
-    key: "4",
-    ...preset("review", column("problems"), main("grid"), entry("clues")),
-  },
+  preset("theme", column("themeEntries"), main("grid"), entry("fill")),
+  preset("fill", column("todo"), main("grid"), entry("fill")),
+  preset("clues", column("todo"), main("grid"), entry("clues")),
+  preset("review", column("problems"), main("grid"), entry("clues")),
 ];
+/** Look has the whole room and no layout, so it is a step and none of these. */
+export type StepInRow = StepId | "look";
+/** The steps as a maker sees them, left to right. Look stands before Review, which is where the work ends. */
+export const stepRow = (look: boolean): readonly StepInRow[] =>
+  STEPS.flatMap(({ id }): StepInRow[] =>
+    look && id === "review" ? ["look", id] : [id],
+  );
+/**
+ * The key that opens a step: the number of its place in the row, and none for what is not in the row. Everything that
+ * says a step's key or answers to one asks here.
+ *
+ * A plain number is a letter to the grid, so a step takes Option or Alt with it. Option changes what the key types, so
+ * it is known by its place.
+ */
+export function keyOfStep(id: string, look: boolean): KeyBinding | undefined {
+  const key = String(1 + stepRow(look).findIndex((one) => one === id));
+  return key === "0" ? undefined : { key, alt: true, code: `Digit${key}` };
+}
 /** The ones that show more panels at once. */
 export const MORE_LAYOUTS: readonly Preset[] = [
   preset(

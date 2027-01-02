@@ -46,11 +46,11 @@ import type {
 import { Figures } from "../Figures";
 import type { DeskState, LayoutStore } from "../layout/layoutStore";
 import {
-  LOOK_KEY,
   MORE_LAYOUTS,
   PRESETS,
-  STEPS,
   keyOfStep,
+  presetById,
+  stepRow,
 } from "../layout/presets";
 import { findingsOf, stepsLeft } from "@crossy/studio-desk";
 import type { StepsLeft } from "@crossy/studio-desk";
@@ -280,33 +280,26 @@ function StepRow({
       : [...MORE_LAYOUTS, ...layout.saved].find(
           ({ id }) => id === layout.current,
         );
-  /** Look stands before Review, which is where the work ends. */
-  const steps = STEPS.flatMap((step) => {
-    const { id, name } = step;
-    const own = {
-      id: id as string,
-      name,
-      key: keyOfStep(step),
-      count: left[id],
-      current: look?.open !== true && id === layout.current,
-      changed: layout.changed,
-      select: () => layouts.select(id),
-    };
-    return id !== "review" || look === undefined
-      ? [own]
-      : [
-          {
-            id: "look",
-            name: Copy.studioLook.step,
-            key: LOOK_KEY,
-            count: look.left,
-            current: look.open,
-            changed: false,
-            select: look.onOpen,
-          },
-          own,
-        ];
-  });
+  const hasLook = look !== undefined;
+  const steps = stepRow(hasLook).map((id) => ({
+    id,
+    key: keyOfStep(id, hasLook),
+    ...(id === "look"
+      ? {
+          name: Copy.studioLook.step,
+          count: look!.left,
+          current: look!.open,
+          changed: false,
+          select: look!.onOpen,
+        }
+      : {
+          name: presetById(id)!.name,
+          count: left[id],
+          current: look?.open !== true && id === layout.current,
+          changed: layout.changed,
+          select: () => layouts.select(id),
+        }),
+  }));
   const said = (name: string, count: number | null): string =>
     count === null
       ? name
