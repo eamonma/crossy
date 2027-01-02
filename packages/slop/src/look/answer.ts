@@ -349,7 +349,7 @@ function stepsFor(
     ...(ending.spread !== undefined ? (["spread"] as const) : []),
     ...(ending.tints !== undefined ? (["tints"] as const) : []),
     ...(ending.hidden === true ? (["hidden"] as const) : []),
-    ...(ending.line !== undefined ? (["line"] as const) : []),
+    ...(ending.lines !== undefined ? (["line"] as const) : []),
   ]);
   const steps = listOf(said)
     .flatMap(stepIn)
@@ -373,6 +373,23 @@ function fitted(steps: readonly DescribedStep[]): DescribedStep[] {
     ms: Math.max(1, Math.round(step.ms * by)),
   }));
 }
+/** What a line of the model's may be: letters and spaces alone, and short enough to be read as it lights. */
+const LINE = { letters: 40, words: 7 } as const;
+/** The maker's words in quotation marks, as they typed them, and then the model's own lines, its best first. */
+function linesIn(said: unknown, words: string): string[] {
+  const own = [...words.matchAll(/["“”]([^"“”]+)["“”]/g)].map(([, line]) =>
+    line!.trim().toUpperCase(),
+  );
+  const offered = listOf(said).map((line) => textOf(line).toUpperCase());
+  const may = offered.filter(
+    (line) =>
+      /^[A-Z]+(?: [A-Z]+)*$/.test(line) &&
+      line.replaceAll(" ", "").length <= LINE.letters &&
+      line.split(" ").length <= LINE.words,
+  );
+  // With no line wanted, a quotation is only the name of something.
+  return offered.length === 0 ? [] : [...new Set([...own, ...may])];
+}
 const strengthOf = (value: unknown): number =>
   typeof value === "number" && value > 0 ? Math.min(1, value) : 0;
 
@@ -383,7 +400,6 @@ function endingIn(
   ask: LookAsk,
 ): DescribedEnding {
   const said = (key: string): boolean => raw[key] !== undefined;
-  const typed = typedWords(ask.words);
   const spread = strengthOf(raw["spread"]);
   const only = listOf(raw["spreadOnly"]).map((name) =>
     textOf(name).toUpperCase(),
@@ -393,9 +409,7 @@ function endingIn(
       only.length === 0 ||
       (name !== undefined && only.includes(name.toUpperCase())),
   );
-  const line = textOf(raw["line"]).toUpperCase();
-  // The letters may light up to spell what the maker typed, and never a sentence of the model's.
-  const isTyped = [...typedWords(line)].every((word) => typed.has(word));
+  const lines = linesIn(raw["lines"], ask.words);
   const tints = tintsIn(raw["squares"], ask);
   const next: Omit<DescribedEnding, "steps"> = {
     ...(said("ground")
@@ -415,9 +429,9 @@ function endingIn(
     ...((said("letters")
       ? raw["letters"] === "leave"
       : was?.hidden === true) && { hidden: true as const }),
-    ...(said("line")
-      ? line !== "" && isTyped && { line }
-      : was?.line !== undefined && { line: was.line }),
+    ...(said("lines")
+      ? lines.length > 0 && { lines }
+      : was?.lines !== undefined && { lines: was.lines }),
   };
   return {
     ...next,
@@ -578,32 +592,48 @@ function sound(look: DescribedLook): DescribedLook {
   };
 }
 
-// ---- Names
+// ---- Words that are not the maker's
 
-/** The names in a look that the maker did not type. Each has to be looked up before anybody is shown it. */
-export function namesToCheck(
-  { name, pattern }: DescribedLook,
+const isTypedIn = (words: string): ((line: string) => boolean) => {
+  const typed = typedWords(words);
+  return (line) => [...typedWords(line)].every((word) => typed.has(word));
+};
+/** A line's words, and all of its letters in one, since it is read across the grid with no spaces. */
+const readAs = (line: string): readonly string[] => [
+  ...typedWords(line),
+  line.toUpperCase().replace(/[^A-Z]/g, ""),
+];
+/** The words in a look that the maker did not type. Each has to be looked up before anybody is shown it. */
+export function wordsToCheck(
+  { name, pattern, ending }: DescribedLook,
   words: string,
 ): readonly string[] {
-  const typed = typedWords(words);
-  return [name, ...(pattern?.parts ?? []).map((part) => part.name)].filter(
-    (one): one is string => one !== undefined && !typed.has(one.toUpperCase()),
-  );
+  const isTyped = isTypedIn(words);
+  const said = [
+    name,
+    ...(pattern?.parts ?? []).map((part) => part.name),
+    ...(ending?.lines ?? []),
+  ].filter((one) => one !== undefined && !isTyped(one)) as string[];
+  return [...new Set(said.flatMap(readAs))];
 }
-/** The look without the names that will not do: one of them, or a word of the title standing for the pattern. */
-export function withNames(
+/** The look without what will not do: a name or a line with a word that may not be said, or a word of the title
+ * standing for the pattern. */
+export function withWords(
   look: DescribedLook,
   ask: Pick<LookAsk, "title" | "words">,
-  mayBeSaid: (name: string) => boolean,
+  mayBeSaid: (word: string) => boolean,
 ): DescribedLook {
-  const [typed, title] = [typedWords(ask.words), typedWords(ask.title)];
-  const passes = (name: string | undefined): name is string =>
-    name !== undefined && (typed.has(name.toUpperCase()) || mayBeSaid(name));
-  const { name, ...rest } = look;
+  const isTyped = isTypedIn(ask.words);
+  const passes = (said: string | undefined): said is string =>
+    said !== undefined && (isTyped(said) || readAs(said).every(mayBeSaid));
+  const { name, ending, ...rest } = look;
   const isTitle =
     name !== undefined &&
-    title.has(name.toUpperCase()) &&
-    !typed.has(name.toUpperCase());
+    typedWords(ask.title).has(name.toUpperCase()) &&
+    !isTyped(name);
+  const lines = ending?.lines?.filter(passes) ?? [];
+  const { lines: _lines, ...dark } = ending ?? { steps: [] };
+  void _lines;
   return {
     ...(passes(name) && !isTitle && { name }),
     ...rest,
@@ -614,5 +644,14 @@ export function withNames(
         return passes(name) ? part : bare;
       }),
     },
+    ...(ending !== undefined && {
+      ending: {
+        ...dark,
+        ...(lines.length > 0 && { lines }),
+        steps: dark.steps.filter(
+          ({ what }) => what !== "line" || lines.length > 0,
+        ),
+      },
+    }),
   };
 }

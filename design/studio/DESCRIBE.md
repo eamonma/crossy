@@ -76,9 +76,9 @@ the part or the squares pointed at.
 **Never sent:** the answers, the letters in the grid, the clues, the notes, or the account. The API sends the
 maker an id for the ask and no account.
 
-The browser has the letters, so two things are settled there. Whether the grid can spell a line for the ending is
-checked in the browser, as for a line a maker types in Look. A place such as "beside the black squares" becomes a
-list of squares in the browser.
+The browser has the letters, so two things are settled there. A line for the ending arrives as up to four
+candidates, best first, and the browser uses the first that the grid can spell. With none, the ending has no line. A
+place such as "beside the black squares" becomes a list of squares in the browser.
 
 **Each row has one writer (INV-7):**
 
@@ -116,11 +116,14 @@ parts that pass are sent on. The browser reads each line again with the same rea
 - **A closed set.** Colors are `#rrggbb`. Shapes are one of five, with numbers in a range. The rest is where
   marks repeat, how marks move, and an ending's steps with their times. The reader has no form for code,
   markup, an address or a picture.
-- **No sentence by the model is shown.** Two kinds of word can reach the screen, and each is one whole word of at
-  most 16 letters. A name, of a pattern or a part, is the maker's own word or a word with no caution in Slop's
-  dictionary; anything else arrives without a name. A pattern is never named after a word of the title, and no two parts
-  share a name. A thing that was left out is named only with a word that the maker typed. Our own copy makes the
-  sentence round that word. The letters can light up only to spell words the maker typed.
+- **No sentence by the model speaks for Crossy.** What was drawn and what was left out is told in our own copy. A name,
+  of a pattern or a part, is one whole word of at most 16 letters: the maker's own word, or one with no caution in
+  Slop's dictionary. Anything else arrives without a name. A pattern is never named after a word of the title, and no
+  two parts share a name. A thing that was left out is named only with a word that the maker typed.
+- **A line for the ending is the maker's to keep.** When the maker asks for a message, the model offers up to four
+  lines of letters and spaces, each at most 40 letters and 7 words. Every word is looked up as names are, and so are the
+  letters of the line run together. One failure drops the line whole. Words the maker typed in quotation marks come
+  first, as typed. The maker sees the line before anybody else, and can change or clear it in Look.
 - **A failed part is dropped.** When too little is left to be the thing described, the maker asks the model
   once more. After a second failure the ask has failed.
 - **No large figures.** One drawing across the whole grid shows only through the open squares, so black

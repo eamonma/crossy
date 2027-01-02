@@ -21,6 +21,7 @@ export const DESCRIBED_MOST = {
   /** Of every list of places. */
   places: 60,
   steps: 12,
+  lines: 4,
   /** All of an ending. Longer is not worth waiting for. */
   ms: 8_000,
 } as const;
@@ -41,6 +42,12 @@ export const isPlainWord = (value: unknown): value is string =>
   typeof value === "string" &&
   value.length <= DESCRIBED_MOST.name &&
   /^[a-z]+(?:[-'][a-z]+)*$/i.test(value);
+
+/** A line that letters can light up to spell. */
+const isLine = (value: unknown): value is string =>
+  typeof value === "string" &&
+  value.length <= LINE_MAX &&
+  /^[A-Z0-9](?:[A-Z0-9 '’!?.,:&-]*[A-Z0-9!?.])?$/i.test(value);
 
 // ---- The pattern
 
@@ -155,12 +162,13 @@ function endingOf(
   pattern: LookPattern | null,
 ): DescribedEnding | null {
   if (value === undefined || value === null) return null;
-  const { ground, spread, tints, dark, hidden, line, steps } = rawOf(value);
+  const { ground, spread, tints, dark, hidden, lines, steps } = rawOf(value);
   const { parts, strength } = rawOf(spread);
   const over = listOf(parts).filter((id) =>
     pattern?.parts.some((part) => part.id === id),
   ) as string[];
   const after = tintsOf(tints);
+  const lit = listOf(lines).filter(isLine).slice(0, DESCRIBED_MOST.lines);
   const hex = hexOf(ground);
   return {
     ...(hex !== null && pattern !== null && { ground: hex }),
@@ -170,9 +178,7 @@ function endingOf(
     ...(after.length > 0 && { tints: after }),
     ...(dark === true && { dark }),
     ...(hidden === true && { hidden }),
-    ...(typeof line === "string" &&
-      line.trim() !== "" &&
-      line.length <= LINE_MAX && { line: line.trim() }),
+    ...(lit.length > 0 && { lines: lit }),
     steps: stepsOf(steps),
   };
 }

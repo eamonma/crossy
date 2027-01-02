@@ -38,6 +38,7 @@ import {
 import { PATTERN, SQUARES } from "../look/kit";
 import { colorsOf } from "../look/patternEdit";
 import { patternByNight } from "../look/patternNight";
+import { spell } from "../look/spell";
 import { stripOf } from "../look/strip";
 import { changesTo, timeOf } from "../look/times";
 
@@ -152,10 +153,11 @@ const squaresOn = (
 /** The board's own light, letters and line, where the ending says any. */
 const boardKeys = (
   ending: DescribedEnding | undefined,
+  line: string | undefined,
 ): Record<string, LookValue> => ({
   ...(ending?.dark === true && { [STEP_OF.dark]: 1 }),
   ...(ending?.hidden === true && { [STEP_OF.hidden]: true }),
-  ...(ending?.line !== undefined && { [STEP_OF.line]: { line: ending.line } }),
+  ...(line !== undefined && { [STEP_OF.line]: { line } }),
 });
 
 /**
@@ -163,11 +165,21 @@ const boardKeys = (
  */
 function layAll(look: Look, next: DescribedLook, grid: Grid): Look {
   const bare = undress(look);
-  const { pattern, colors, name, ending } = next;
+  const { pattern, colors, name } = next;
+  const line = next.ending?.lines?.find(
+    (one) => spell(one, grid).missing.length === 0,
+  );
+  // Without a line there is no time to light one.
+  const ending = next.ending && {
+    ...next.ending,
+    steps: next.ending.steps.filter(
+      ({ what }) => what !== "line" || line !== undefined,
+    ),
+  };
   const end = last(bare);
   const things: LookThing[] = [];
   const first: Record<string, LookValue> = {};
-  const final: Record<string, LookValue> = boardKeys(ending);
+  const final: Record<string, LookValue> = boardKeys(ending, line);
   const put = (made: Made, thing: Omit<LookThing, "id" | "look">): string => {
     things.push({ id: MADE[made], look: true, ...thing });
     return MADE[made];
@@ -213,7 +225,7 @@ function layAll(look: Look, next: DescribedLook, grid: Grid): Look {
     final,
   );
   // What the grid already had is the maker's, and what this brought is the look's.
-  const brought = Object.keys(boardKeys(ending)).filter((key) =>
+  const brought = Object.keys(boardKeys(ending, line)).filter((key) =>
     Object.hasOwn(dressed.boards[end]!.own ?? {}, key),
   );
   return timed(spreadOver(cameWith(dressed, end, brought), next, grid), ending);
@@ -478,7 +490,7 @@ export function describedOf(
     ...(came.has(STEP_OF.dark) && { dark: true as const }),
     ...(came.has(STEP_OF.hidden) && { hidden: true as const }),
     ...(came.has(STEP_OF.line) &&
-      lit?.line !== undefined && { line: lit.line }),
+      lit?.line !== undefined && { lines: [lit.line] }),
     steps,
   };
   const hasEnding = steps.length > 0 || Object.keys(ending).length > 1;

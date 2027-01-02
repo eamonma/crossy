@@ -38,7 +38,7 @@ const FENCE: DescribedLook = {
   ending: {
     spread: { parts: ["p3"], strength: 0.6 },
     tints: [{ color: "#dff0c8", where: { rows: [2] } }],
-    line: "TEA",
+    lines: ["HEAT HAZE", "TEA"],
     steps: [
       { what: "pattern", way: "foot", ms: 2000 },
       { what: "spread", way: "foot", ms: 1500, together: true },
@@ -100,10 +100,14 @@ describe("reading a described look", () => {
       ...FENCE,
       onload: "alert(1)",
       picture: "https://example.com/a.png",
-      ending: { ...FENCE.ending, html: "<b>", line: "x".repeat(200) },
+      ending: {
+        ...FENCE.ending,
+        html: "<b>",
+        lines: ["<b>", "x".repeat(200), 7],
+      },
     };
-    const { line: _line, ...ending } = FENCE.ending!;
-    void _line;
+    const { lines: _lines, ...ending } = FENCE.ending!;
+    void _lines;
     expect(Described.readDescribed(more)).toEqual({ ...FENCE, ending });
   });
   it("gives no name that is not one whole word, and never one name to two parts", () => {
@@ -180,7 +184,7 @@ describe("laying a described look", () => {
     expect([
       said.name,
       said.colors,
-      said.ending!.line,
+      said.ending!.lines?.[0],
       said.ending!.spread,
     ]).toEqual([FENCE.name, FENCE.colors, "TEA", FENCE.ending!.spread]);
     expect(said.ending!.steps).toEqual(FENCE.ending!.steps);
@@ -218,10 +222,29 @@ describe("laying a described look", () => {
     expect(look.wears).toBeUndefined();
     expect(look.things.map(({ drawn }) => drawn)).not.toContain("river");
   });
+  it("lights the first line that the grid can spell, and with none has no line and no time for one", () => {
+    const lit = (lines: string[]) =>
+      lay({
+        ...FENCE,
+        ending: {
+          lines,
+          steps: [
+            { what: "pattern", ms: 2000 },
+            { what: "line", ms: 3000 },
+          ],
+        },
+      });
+    const some = lit(["QUIZ NIGHT", "TEN CATS", "TEA"]);
+    expect(Looks.litOf(Looks.flatOf(some, 1))!.line).toBe("TEN CATS");
+    expect(some.boards[1]!.ms).toBe(5000);
+    const none = lit(["QUIZ NIGHT"]);
+    expect(Looks.litOf(Looks.flatOf(none, 1))).toBeNull();
+    expect(none.boards[1]!.ms).toBe(2000);
+  });
   it("makes a light the maker's own once they set it, and never takes that back", () => {
     const lit = lay({
       ...FENCE,
-      ending: { dark: true, line: "TEA", steps: [] },
+      ending: { dark: true, lines: ["TEA"], steps: [] },
     });
     const own = Looks.setOn(lit, 1, { "board/dark": 0.5 });
     const after = Looks.flatOf(
@@ -234,7 +257,7 @@ describe("laying a described look", () => {
   it("takes back the lights and the line that came with the last ending", () => {
     const before = lay({
       ...FENCE,
-      ending: { dark: true, line: "TEA", steps: [] },
+      ending: { dark: true, lines: ["TEA"], steps: [] },
     });
     const after = lay({ ...FENCE, ending: { steps: [] } }, before);
     expect(Looks.litOf(Looks.flatOf(after, 1))).toBeNull();
@@ -316,7 +339,7 @@ describe("what is pointed at", () => {
         ],
       },
       colors: ["#ffffff", "#444444", "#ff00ff", "#00ffff", "#ffcc00"],
-      ending: { dark: true, line: "HAT", steps: [] },
+      ending: { dark: true, lines: ["HAT"], steps: [] },
     };
     const next = lay(thinner, look, { part: "p1" });
     kept(next);

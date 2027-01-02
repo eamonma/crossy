@@ -41,8 +41,8 @@ export interface DescribedEnding {
   dark?: true;
   /** The letters leave. */
   hidden?: true;
-  /** What the letters light up to spell, in the maker's own words. */
-  line?: string;
+  /** What the letters may light up to spell, the best first. The first that the grid has the letters for is used. */
+  lines?: string[];
   /** One after another. Empty is the usual order and times. */
   steps: DescribedStep[];
 }

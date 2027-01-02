@@ -5,10 +5,10 @@ import { Described } from "@crossy/studio";
 import { describe, expect, it } from "vitest";
 import { REFUSED, UNKIND } from "../refusing";
 import {
-  namesToCheck,
+  wordsToCheck,
   readLookAnswer,
   whileSolving as still,
-  withNames,
+  withWords,
 } from "./answer";
 import type { LookAsk } from "./answer";
 import { lookSystem, lookUser } from "./prompts";
@@ -210,14 +210,29 @@ describe("what an answer may not do", () => {
     expect(cannot).toEqual(["ivy", "iron"]);
     expect(JSON.stringify(look)).not.toContain("lovely");
   });
-  it("lights only words that the maker typed", () => {
-    const line = (words: string, line: string) =>
+  it("offers lines of letters and spaces alone, four at most, and the maker's quotation before any", () => {
+    const lines = (words: string, offered: unknown[]) =>
       answered(
-        { line, order: ["line 2"] },
+        { lines: offered, order: ["line 2"] },
         ask({ task: "lookEnding", now: fence, words }),
-      ).look?.ending?.line;
-    expect(line("light up good fences", "GOOD FENCES")).toBe("GOOD FENCES");
-    expect(line("light up good fences", "BAD FENCES")).toBeUndefined();
+      ).look?.ending?.lines;
+    const MESSAGE = "the lights go out and a message appears";
+    expect(
+      lines(MESSAGE, [
+        "Good fences",
+        "BYE!",
+        "A B C D E F G H",
+        "X".repeat(41),
+        "http://x.y",
+        "MIND THE GATE",
+      ]),
+    ).toEqual(["GOOD FENCES", "MIND THE GATE"]);
+    expect(lines(MESSAGE, ["A", "B", "C", "D", "E"])).toHaveLength(4);
+    expect(
+      lines("then “Happy 40th, Bo!” lights up", ["MANY HAPPY RETURNS"]),
+    ).toEqual(["HAPPY 40TH, BO!", "MANY HAPPY RETURNS"]);
+    // Something in quotation marks, where no line was wanted.
+    expect(lines('ivy like in "Ivanhoe"', [])).toBeUndefined();
   });
   it("names only an answer that the maker named", () => {
     const where = (words: string) =>
@@ -255,25 +270,47 @@ describe("what an answer may not do", () => {
   });
 });
 
-describe("names", () => {
+describe("words that are not the maker's", () => {
   const look = { ...fence, name: "Good" };
   it("are looked up where the maker did not type them", () => {
-    expect(namesToCheck(fence, FENCE)).toEqual(["rails", "bars", "spikes"]);
-    expect(namesToCheck(fence, "a fence of bars, rails and spikes")).toEqual(
+    expect(wordsToCheck(fence, FENCE)).toEqual(["RAILS", "BARS", "SPIKES"]);
+    expect(wordsToCheck(fence, "a fence of bars, rails and spikes")).toEqual(
       [],
     );
   });
   it("go where they will not do, and the part stays", () => {
-    const next = withNames(fence, ask(), (name) => name !== "spikes");
+    const next = withWords(fence, ask(), (word) => word !== "SPIKES");
     expect(names(next)).toEqual(["rails", "bars"]);
     expect(next.pattern!.parts).toHaveLength(3);
   });
+  it("cost a line its place, whole, when one of them or all of them in one may not be said", () => {
+    const lit = {
+      ...fence,
+      ending: {
+        lines: ["GOOD NIGHT", "ASS EMBLED", "AN IRON FENCE"],
+        steps: [{ what: "line" as const, ms: 2000 }],
+      },
+    };
+    const may = (bad: string) =>
+      withWords(lit, ask(), (word) => word !== bad).ending;
+    expect(wordsToCheck(lit, FENCE)).toEqual(
+      expect.arrayContaining(["GOOD", "NIGHT", "GOODNIGHT", "ASSEMBLED"]),
+    );
+    expect(may("NIGHT")!.lines).toEqual(["ASS EMBLED", "AN IRON FENCE"]);
+    expect(may("ASSEMBLED")!.lines).toEqual(["GOOD NIGHT", "AN IRON FENCE"]);
+    const none = withWords(
+      { ...lit, ending: { ...lit.ending, lines: ["GOOD NIGHT"] } },
+      ask(),
+      () => false,
+    );
+    expect(none.ending).toEqual({ steps: [] });
+  });
   it("never give a pattern a word of the title, unless the maker used that word", () => {
-    expect(withNames(look, ask(), () => true).name).toBeUndefined();
+    expect(withWords(look, ask(), () => true).name).toBeUndefined();
     expect(
-      withNames(look, ask({ words: "a good fence" }), () => true).name,
+      withWords(look, ask({ words: "a good fence" }), () => true).name,
     ).toBe("Good");
-    expect(withNames(fence, ask(), () => true).name).toBe("Fence");
+    expect(withWords(fence, ask(), () => true).name).toBe("Fence");
   });
 });
 
