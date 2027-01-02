@@ -367,6 +367,44 @@ describe("INV-5: a save that is tried again", () => {
   });
 });
 
+describe("INV-5: a room that is put to sleep", () => {
+  it("stays awake when somebody came, typed and left while the last of it was being written", async () => {
+    const gameId = await room();
+    const process = new ActorRegistry(
+      pool,
+      () => new Date(),
+      { flushIntervalMs: 600_000, stayFlushMs: 600_000 },
+      undefined,
+      undefined,
+      0,
+    );
+    const actor = await loaded(process, gameId);
+    const visitor = somebody(ana);
+    // A visit to be written, which putting the room to sleep waits for.
+    actor.addConnection(visitor);
+    actor.removeConnection(visitor);
+    const client = await admin.connect();
+    await client.query("begin");
+    await client.query("lock table room_stays");
+    const swept = process.sweep();
+    await vi.waitFor(async () => {
+      const waiting = await admin.query(
+        "select from pg_locks where not granted and relation = 'room_stays'::regclass",
+      );
+      expect(waiting.rows).toHaveLength(1);
+    });
+    actor.addConnection(visitor);
+    await actor.submit(visitor, letter(0, "A"));
+    actor.removeConnection(visitor);
+    await client.query("rollback");
+    client.release();
+
+    expect(await swept).toBe(0);
+    expect(await process.sweep()).toBe(1);
+    expect((await kept(gameId)).letters[0]).toBe("A");
+  });
+});
+
 /** A socket on a server, once it is open. */
 async function socketOn(server: SessionServer, gameId: string) {
   const socket = new WebSocket(`${server.url}/games/${gameId}/ws`);

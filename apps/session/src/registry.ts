@@ -183,8 +183,8 @@ export class ActorRegistry {
   /**
    * Evict one idle actor, preserving the single writer (INV-7): drain the pending tail
    * through the mailbox first (a flush fault aborts and leaves the actor for the next
-   * sweep, buffer intact), then SYNCHRONOUSLY recheck that no socket attached during the
-   * drain, mark the actor evicted, and drop the map entry. No await separates the recheck
+   * sweep, buffer intact), then SYNCHRONOUSLY recheck that nobody came during the drain, or came,
+   * typed and left, mark the actor evicted, and drop the map entry. No await separates the recheck
    * from the delete, so an attach can land before it (aborting the eviction) or after the
    * mark (refused, and the handshake re-resolves), never between.
    */
@@ -201,7 +201,7 @@ export class ActorRegistry {
     }
     // Any stay still waiting (D41). It never faults, and an open one stays open: somebody may have come in.
     await actor.writeStays();
-    if (actor.connectionCount > 0) return false;
+    if (actor.connectionCount > 0 || actor.pendingFlushCount > 0) return false;
     if (this.actors.get(gameId) !== entry) return false;
     actor.markEvicted();
     this.actors.delete(gameId);
