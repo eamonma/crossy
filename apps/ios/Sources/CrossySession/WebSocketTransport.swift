@@ -13,14 +13,14 @@ import Foundation
 
 /// Why an attempt failed before the socket was live.
 public enum WebSocketTransportError: Error {
-    /// The token provider returned nil (or threw): signed out. Dialing would only earn
-    /// UNAUTHORIZED, so the caller stops rather than redials (the web transport's
-    /// posture, mirrored: a throwing provider folds to signed-out there too).
+    /// The token provider returned nil: signed out. Dialing would only earn UNAUTHORIZED, so
+    /// the caller stops rather than redials.
     case signedOut
     /// `connect()` on a transport that already dialed or was closed. One value, one
     /// attempt (Ports.swift); redialing means a fresh transport.
     case alreadyUsed
-    /// The dial or the hello send failed; retryable through the store's backoff walk.
+    /// The token could not be read, or the dial or the hello send failed; retryable through
+    /// the store's backoff walk.
     case dialFailed(underlying: any Error)
 }
 
@@ -108,8 +108,16 @@ public actor WebSocketTransport: Transport {
         guard state == .idle else { throw WebSocketTransportError.alreadyUsed }
         state = .dialing
 
-        // The web transport folds a throwing provider into signed-out; mirrored.
-        let token = try? await tokenProvider()
+        // A provider that throws could not say who this is, for now: only nil is a sign-out
+        // (INV-11; the web transport's rule).
+        let token: String?
+        do {
+            token = try await tokenProvider()
+        } catch {
+            state = .closed
+            deliveries.finish()
+            throw WebSocketTransportError.dialFailed(underlying: error)
+        }
         guard let token else {
             state = .closed
             deliveries.finish()

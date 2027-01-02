@@ -617,16 +617,17 @@ DESIGN.md §10, INV-10), the duplicated web + iOS surface where drift is most ex
   closed after a fatal error or transport drop; backoff runs and the reconnect
   `welcome` snapshot reconciles, PROTOCOL.md §7, §11).
 - `when` is the ordered stimulus. Each step is a flat object with `source: "local"`
-  (the user acted, `type` is `placeLetter` or `clearCell`) or `source: "server"` (a
-  frame arrived, `type` is `cellSet`, `error`, `sync`, or `welcome`); the wire message
-  fields sit inline. A `sync`/`welcome` carries a `board` with `seq`, `status`, a
-  sparse `cells` map, and `recentCommandIds`, and MAY carry `firstFillAt`. A `cellSet`
-  step MAY carry `firstFillAt`, present only on the first fill (PROTOCOL.md §6).
+  (the user acted, `type` is `placeLetter`, `clearCell`, `checkPuzzle`, `castCheckVote` or
+  `react`) or `source: "server"` (a frame arrived, `type` is `cellSet`, `error`, `sync`, or
+  `welcome`); the wire message fields sit inline. A `sync`/`welcome` carries a `board` with
+  `seq`, `status`, a sparse `cells` map, and `recentCommandIds`, and MAY carry `firstFillAt`
+  and `checkVote`. A `cellSet` step MAY carry `firstFillAt`, present only on the first fill
+  (PROTOCOL.md §6).
 - `then` is the store state after: `seq`, `sync`, the resulting `overlay` (send order),
   `render` (sparse map of cell index to the displayed value, string or `null`, the
   composite the user sees: sequenced `cells` painted with the overlay, most recently
   sent winning per cell), and `send`, the ordered outbound frames the store emitted
-  (`requestSync`; a re-sent command; `[]` when none). A re-sent command reconstructs
+  (`requestSync`; a command, sent or re-sent; `[]` when none). A re-sent command reconstructs
   from the overlay entry's `value`: a string re-sends `placeLetter`, `null` re-sends
   `clearCell`. `then` MAY also carry `firstFillAt` (string or `null`), the store's
   derived timer origin; it is asserted only in cases that list it (the assertion rule).
@@ -635,17 +636,20 @@ DESIGN.md §10, INV-10), the duplicated web + iOS surface where drift is most ex
   later snapshot. It is set once and a later `cellSet` without the field never moves it;
   a stale or redelivered frame does not re-apply it (the §7 seq gate); and a snapshot's
   `board.firstFillAt` agrees with the value the delta established.
-- Overlay lifecycle (INV-10, PROTOCOL.md §8): a local command adds an entry and sends
-  it; a `cellSet` echo (`commandId` match) clears it; a non-fatal `error` for that
-  `commandId` clears it (the immortal-overlay case, the cell's true value is never
-  masked); an unrelated echo or error leaves it untouched; a fatal `error` clears
-  nothing but goes `reconnecting`, preserving the overlay so §8 can re-send it.
+- Overlay lifecycle (INV-10, PROTOCOL.md §8): a local write adds an entry and sends
+  it, or adds it alone while `reconnecting`; a `cellSet` echo (`commandId` match) clears it;
+  a non-fatal `error` for that `commandId` clears it (the immortal-overlay case, the cell's
+  true value is never masked); an unrelated echo or error leaves it untouched; a fatal
+  `error` clears nothing but goes `reconnecting`, preserving the overlay so §8 can re-send it.
 - Snapshot reconciliation runs identically for `sync`, `welcome`, and a crash-rollback
   snapshot (PROTOCOL.md §7, §8). Per still-pending command: if its `commandId` is in
   the snapshot's `recentCommandIds` it is confirmed and dropped (no re-send); else if
   live it is re-added and re-sent; else if `agedOut` it is dropped without re-send. A
   crash-rollback snapshot has `board.seq` lower than `given.seq`; the store MUST accept
   it and roll back (PROTOCOL.md §7, INV-5), never refuse.
+- `reconnecting.json` pins that nothing goes out before the welcome (PROTOCOL.md §8). `send` is
+  empty in the cases of a check, a ballot and a reaction, so its first case sends all three on a
+  live connection: a runner that ignored those steps would fail there.
 
 These cases pin store semantics, not literal wire bytes. The stimuli are sparse: a
 `cellSet` step lists only the fields the transition turns on, and a `sync`/`welcome`

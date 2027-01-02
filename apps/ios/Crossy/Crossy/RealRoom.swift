@@ -310,7 +310,7 @@ final class RealRoom {
                 party.route(
                     WebSocketTransport(
                         url: wsURL,
-                        tokenProvider: { try await tokenProvider.currentToken() },
+                        tokenProvider: { try await tokenProvider.tokenIfSignedIn() },
                         resumeFromSeq: store.seq == 0 ? nil : store.seq))
             })
         // Run the driver's loop inline, exactly as DemoRoom awaits its mailbox. The
@@ -412,7 +412,7 @@ final class RealRoom {
 
     /// The endgame's two reads (design/post-game/ENDGAME.md section 7; ROADMAP 18.5), each one
     /// attempt mapped to the answer CrossyUI waits on: a body, a 403 (a later joiner on the
-    /// keystrokes, an ordinary answer), a 404 (the completion race, asked again), or a failure.
+    /// keystrokes, an ordinary answer), one that may pass (asked again), or a failure.
     /// The surface owns the retry and the state the two answers add up to (EndgameRoute).
     var endgameSource: EndgameSource {
         let api = api
@@ -426,11 +426,11 @@ final class RealRoom {
         do {
             return .ok(try await read())
         } catch CrossyAPIError.api(let status, _) {
-            switch status {
-            case 403: return .forbidden
-            case 404: return .notFound
-            default: return .failed
-            }
+            return .refusal(status: status)
+        } catch CrossyAPIError.invalidResponse(let status?) {
+            return .refusal(status: status)
+        } catch CrossyAPIError.invalidResponse, CrossyAPIError.transport {
+            return .notYet
         } catch {
             return .failed
         }

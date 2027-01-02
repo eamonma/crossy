@@ -13,11 +13,14 @@
 
 package crossy.store
 
+import crossy.protocol.CastCheckVoteMessage
 import crossy.protocol.Cell
+import crossy.protocol.CheckPuzzleMessage
 import crossy.protocol.ClearCellMessage
 import crossy.protocol.ClientMessage
 import crossy.protocol.PlaceLetterMessage
 import crossy.protocol.ProtocolJson
+import crossy.protocol.ReactMessage
 import crossy.protocol.RequestSyncMessage
 import crossy.protocol.ServerMessage
 import crossy.protocol.ServerMessageSerializer
@@ -135,7 +138,7 @@ internal object ClientStoreVectors {
 // --- Expansion: vector encoding to full wire frames, through the real codec ---
 
 /** Expand the vector's abbreviated board (sparse cells map; only seq / status / firstFillAt /
- * cells / recentCommandIds) into the full PROTOCOL.md §4 payload the codec requires. Geometry
+ * cells / recentCommandIds / checkVote) into the full PROTOCOL.md §4 payload the codec requires. Geometry
  * comes from the case's `given`. */
 private fun expandBoard(board: JsonObject, cols: Int, rows: Int): JsonObject = buildJsonObject {
     put("seq", board["seq"]!!.jsonPrimitive.int)
@@ -168,6 +171,7 @@ private fun expandBoard(board: JsonObject, cols: Int, rows: Int): JsonObject = b
     putJsonArray("recentCommandIds") {
         board["recentCommandIds"]?.jsonArray?.forEach { add(it) }
     }
+    put("checkVote", board["checkVote"] ?: JsonNull)
     put("stats", JsonNull)
 }
 
@@ -236,6 +240,17 @@ private fun expectedFrame(frame: JsonObject): ClientMessage =
         "clearCell" -> ClientMessage.ClearCell(
             ClearCellMessage(frame["commandId"]!!.jsonPrimitive.content, frame["cell"]!!.jsonPrimitive.int),
         )
+        "checkPuzzle" -> ClientMessage.CheckPuzzle(CheckPuzzleMessage(frame["commandId"]!!.jsonPrimitive.content))
+        "castCheckVote" -> ClientMessage.CastCheckVote(
+            CastCheckVoteMessage(
+                frame["commandId"]!!.jsonPrimitive.content,
+                frame["voteSeq"]!!.jsonPrimitive.int,
+                frame["approve"]!!.jsonPrimitive.boolean,
+            ),
+        )
+        "react" -> ClientMessage.React(
+            ReactMessage(frame["emoji"]!!.jsonPrimitive.content, frame["cell"]!!.jsonPrimitive.int),
+        )
         else -> throw IllegalStateException("then.send frame \"$type\" is missing fields or unhandled; widen the runner")
     }
 
@@ -254,7 +269,7 @@ private val KNOWN_THEN_KEYS = setOf("seq", "sync", "overlay", "render", "send", 
 
 /**
  * Executes one case against the real GameStore, exactly as the web and iOS runners bind it:
- * `given` seeds the store, local steps call placeLetter/clearCell with the case's commandId, server
+ * `given` seeds the store, local steps call the store's own intents with the case's commandId, server
  * steps decode through the codec into receive(_), and `then` reads the published render model plus
  * the outbox. The assertion rule (vectors/README.md) holds: an expected object constrains exactly
  * the fields it lists.
@@ -309,6 +324,13 @@ internal fun runClientStoreCase(case: ClientStoreCase) {
                     step["cell"]!!.jsonPrimitive.int,
                     step["commandId"]!!.jsonPrimitive.content,
                 )
+                "checkPuzzle" -> store.checkPuzzle(step["commandId"]!!.jsonPrimitive.content)
+                "castCheckVote" -> store.castCheckVote(
+                    approve = step["approve"]!!.jsonPrimitive.boolean,
+                    commandId = step["commandId"]!!.jsonPrimitive.content,
+                    voteSeq = step["voteSeq"]!!.jsonPrimitive.int,
+                )
+                "react" -> store.react(step["emoji"]!!.jsonPrimitive.content, step["cell"]!!.jsonPrimitive.int)
                 else -> throw IllegalStateException("unhandled stimulus local/$type; widen the runner")
             }
             "server" -> store.receive(decodeServerStimulus(step, cols, rows))
