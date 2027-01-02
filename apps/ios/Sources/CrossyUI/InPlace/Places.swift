@@ -58,6 +58,8 @@ public struct PlaceMessage: Equatable, Identifiable, Sendable {
     var way: String?
     /// Its button does more than lead somewhere, so a small one is the words again and not the button.
     var opensFirst = false
+    /// Its button is held, and a short press on it does nothing.
+    var isHeld = false
 
     var hasButton: Bool { hasUndo || way != nil }
 }
@@ -153,13 +155,15 @@ public final class Places {
             Ends(time: .seconds(Self.waySeconds), act: onWay, leavesRoom: false))
     }
 
-    /// The same in a place of its own, for as long as whoever says it does not withdraw it.
+    /// The same in a place of its own, for as long as whoever says it does not withdraw it. `isHeld`: the button
+    /// asks other people, so it is held.
     func offer(
-        _ text: String, at place: Place, way: String, onWay: @escaping () -> Void, gone: @escaping () -> Void
+        _ text: String, at place: Place, way: String, isHeld: Bool = false, onWay: @escaping () -> Void,
+        gone: @escaping () -> Void
     ) {
         count += 1
         say(
-            PlaceMessage(id: count, text: text, way: way, opensFirst: true), at: place,
+            PlaceMessage(id: count, text: text, way: way, opensFirst: true, isHeld: isHeld), at: place,
             Ends(time: .owners { _ in }, act: onWay, gone: gone, leavesRoom: false))
     }
 
@@ -191,6 +195,11 @@ public final class Places {
 
     /// The message goes, and nobody is told: whoever said it knows.
     func withdraw(_ place: Place) { if said[place] != nil { take(place) } }
+
+    /// Whoever the button asks has come, or the last of them has gone.
+    func isHeld(_ place: Place, _ isHeld: Bool) {
+        if let now = said[place]?.isHeld, now != isHeld { said[place]?.isHeld = isHeld }
+    }
 
     func isTooLate(_ place: Place) { if said[place]?.isTooLate == false { said[place]?.isTooLate = true } }
 

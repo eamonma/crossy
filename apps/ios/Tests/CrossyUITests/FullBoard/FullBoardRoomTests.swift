@@ -29,9 +29,10 @@
         /// The room with a letter in every square but one.
         private func nearlyFull(
             on phone: AskRoomRig.Phone = .proMax, ground: GridGround = .studio, type: DynamicTypeSize = .large,
-            role: Role = .host, roster: [Participant]? = nil
+            role: Role = .host, roster: [Participant]? = nil, wide: WideLayout? = nil
         ) async -> (rig: AskRoomRig, last: Int) {
-            let rig = await AskRoomRig(on: phone, ground: ground, roster: roster, role: role, type: type).settled()
+            let rig = await AskRoomRig(on: phone, ground: ground, roster: roster, role: role, type: type, wide: wide)
+                .settled()
             let open = openSquares(rig)
             for cell in open.dropLast() { letter(rig, cell, ["A", "E", "R", "S", "T"][cell % 5]) }
             await rig.frame()
@@ -57,6 +58,7 @@
             await rig.until("it is said") { said(rig) != nil }
             XCTAssertEqual(said(rig)?.text, Copy.check.full.notRight)
             XCTAssertEqual(said(rig)?.way, Copy.check.action)
+            XCTAssertEqual(said(rig)?.isHeld, true, "there is somebody to ask")
             XCTAssertNil(said(rig)?.text.rangeOfCharacter(from: .decimalDigits), "INV-6: neither which squares nor how many")
             rig.notice.places.press(.fullBoard("rig"))
             XCTAssertEqual(proposals(rig), 1)
@@ -64,6 +66,42 @@
             opened(rig, by: "me", ["ana", "me"])
             for _ in 0..<3 { await rig.frame() }
             XCTAssertNil(said(rig))
+        }
+
+        /// Where Check puzzle is in the bar.
+        private func button(_ rig: AskRoomRig) -> CGPoint {
+            CGPoint(x: rig.layout.clueSlot.maxX - 50, y: rig.layout.clueSlot.midY)
+        }
+
+        func testAShortPressAsksNobody_andAHoldAsksTheRoomOnce() async throws {
+            let (rig, last) = await nearlyFull()
+            letter(rig, last, "Q", isWrong: true)
+            await rig.until("it is said") { said(rig) != nil }
+            _ = await rig.settled()
+            let rests = rig.ink(in: rig.layout.clueSlot)
+            rig.finger(.leftMouseDown, at: button(rig))
+            await rig.until("the fill has begun") { rig.ink(in: rig.layout.clueSlot) != rests }
+            rig.finger(.leftMouseUp, at: button(rig))
+            await rig.until("the fill has gone") { rig.ink(in: rig.layout.clueSlot) == rests }
+            XCTAssertEqual(proposals(rig), 0)
+            XCTAssertNotNil(said(rig), "the words stay, whole")
+
+            rig.finger(.leftMouseDown, at: button(rig))
+            await rig.until("the room is asked") { proposals(rig) == 1 }
+            rig.finger(.leftMouseUp, at: button(rig))
+            for _ in 0..<3 { await rig.frame() }
+            XCTAssertEqual(proposals(rig), 1)
+            XCTAssertNil(said(rig))
+        }
+
+        func testTheButtonIsHeldOnlyWhileThereIsSomebodyToAsk() async {
+            let (rig, last) = await nearlyFull(roster: AskRoomRig.roster(here: ["me", "ana"]))
+            letter(rig, last, "Q", isWrong: true)
+            await rig.until("it is said") { said(rig) != nil }
+            let id = said(rig)?.id
+            rig.store.receive(.playerDisconnected(PlayerDisconnectedMessage(userId: "ana")))
+            await rig.until("it is pressed") { said(rig)?.isHeld == false }
+            XCTAssertEqual(said(rig)?.id, id, "the same words, and not said again")
         }
 
         func testARightBoardSaysNothing_howeverLongTheFinishTakes() async {
@@ -116,6 +154,7 @@
             let (rig, last) = await nearlyFull(roster: alone)
             letter(rig, last, "Q", isWrong: true)
             await rig.until("it is said") { said(rig) != nil }
+            XCTAssertEqual(said(rig)?.isHeld, false)
             rig.notice.places.press(.fullBoard("rig"))
             for _ in 0..<3 { await rig.frame() }
             XCTAssertEqual(proposals(rig), 0)
@@ -144,6 +183,28 @@
                 let (rig, last) = await nearlyFull(on: phone, ground: ground, type: type)
                 _ = await rig.settled()
                 try save(rig, "\(name)-before")
+                letter(rig, last, "Q", isWrong: true)
+                await rig.until("it is said") { said(rig) != nil }
+                _ = await rig.settled()
+                try save(rig, "\(name)-says")
+                rig.finger(.leftMouseDown, at: button(rig))
+                for _ in 0..<12 { await rig.frame() }
+                try save(rig, "\(name)-held")
+                rig.finger(.leftMouseUp, at: button(rig))
+                rig.chrome.scriptDeckTouch(.letter("K"), down: true)
+                _ = await rig.settled()
+                try save(rig, "\(name)-small")
+            }
+            // A tablet whole, on its side and upright, and its halves and a third with another app beside it.
+            func split(_ width: CGFloat) -> AskRoomRig.Phone {
+                AskRoomRig.Phone(name: "split", size: CGSize(width: width, height: 834), safe: AskRoomRig.Phone.pad.safe)
+            }
+            for (pad, wide, name) in [
+                (AskRoomRig.Phone.pad, WideLayout.lists, "pad-lists"), (.pad, .ways, "pad-ways"),
+                (.padUpright, .lists, "pad-upright-lists"), (.padUpright, .ways, "pad-upright-ways"),
+                (split(600), .lists, "pad-half"), (split(375), .lists, "pad-third"),
+            ] {
+                let (rig, last) = await nearlyFull(on: pad, wide: wide)
                 letter(rig, last, "Q", isWrong: true)
                 await rig.until("it is said") { said(rig) != nil }
                 _ = await rig.settled()

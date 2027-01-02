@@ -46,11 +46,31 @@ struct PlaceButton: View {
     let font: Font
     /// False for a finger that has moved the message with the button under it.
     var isPress: () -> Bool = { true }
+    /// What Hold is set in, on a button that is held.
+    var holdFont = PlaceType.note
+    /// Drawn in place of the button's words, which are still what is read out.
+    var mark: String?
     @Environment(\.gridGround) private var ground
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        if said.isHeld, let way = said.way {
+            HoldToProposeButton(title: way, ground: ground, reduceMotion: reduceMotion, inLine: (font, holdFont), mark: mark) {
+                if isPress() { places.press(place) }
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            .frame(minHeight: 44)
+            .standsWhileFocused(places, place)
+        } else {
+            pressed
+        }
+    }
+
+    private var pressed: some View {
         Button { if isPress() { places.press(place) } } label: {
-            Text(verbatim: said.way ?? place.undo)
+            Group {
+                if let mark { Image(systemName: mark) } else { Text(verbatim: said.way ?? place.undo) }
+            }
                 .font(font).lineLimit(1).fixedSize()
                 .foregroundStyle(ground.crewQuiet)
                 .padding(.horizontal, 14).frame(minWidth: 44, minHeight: 44)
@@ -60,6 +80,7 @@ struct PlaceButton: View {
         .disabled(places.said[place]?.isTooLate == true)
         .opacity(places.said[place]?.isTooLate == true ? 0.4 : 1)
         .standsWhileFocused(places, place)
+        .accessibilityLabel(Text(verbatim: said.way ?? place.undo))
         // Several messages can stand at once.
         .accessibilityHint(Text(verbatim: said.text))
     }

@@ -15,14 +15,17 @@ final class FullBoardWords {
     @ObservationIgnored private var now = FullBoard.quiet
 
     /// The room is as it reads here. Nil for whoever only watches, who is not told. `onCheck` is the press on the
-    /// button, which takes the words with it.
-    func read(_ reading: FullBoardReading?, in notice: RoomNoticeModel, onCheck: @escaping () -> Void = {}) {
+    /// button, which takes the words with it: held where there is somebody to ask.
+    func read(
+        _ reading: FullBoardReading?, in notice: RoomNoticeModel, isAlone: Bool = true,
+        onCheck: @escaping () -> Void = {}
+    ) {
         let was = now
         now = reading.map(was.reading) ?? .quiet
         guard (now == .says) != (was == .says) else { return }
         let place = Place.fullBoard(notice.gameId)
         guard now == .says else { return notice.places.withdraw(place) }
-        notice.places.offer(Copy.check.full.notRight, at: place, way: Copy.check.action) { [weak self] in
+        notice.places.offer(Copy.check.full.notRight, at: place, way: Copy.check.action, isHeld: !isAlone) { [weak self] in
             self?.now = .over
             onCheck()
         } gone: { [weak self] in
@@ -47,10 +50,11 @@ struct FullBoardSays: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onChange(of: reading, initial: true) { _, reading in
-                words.read(reading, in: notice) {
+                words.read(reading, in: notice, isAlone: vote.isAlone) {
                     if vote.isAlone { words.isConfirming = true } else { check() }
                 }
             }
+            .onChange(of: vote.isAlone) { _, isAlone in notice.places.isHeld(.fullBoard(notice.gameId), !isAlone) }
             .onDisappear { words.read(nil, in: notice) }
             .checkConfirmation(isPresented: $words.isConfirming, onCheck: check)
     }

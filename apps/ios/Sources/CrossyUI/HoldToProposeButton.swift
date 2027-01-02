@@ -2,8 +2,8 @@
 // press-and-hold (~600 ms) with a fill that grows under the finger; releasing early cancels,
 // so a check is never proposed by a stray tap. The completed hold is the proposal. Solo rooms
 // keep the plain confirm dialog (the caller decides which control to mount), since there is no
-// room to interpose on an auto-pass. The button says Hold beside its title, so that a short press
-// is not met with nothing.
+// room to interpose on an auto-pass. The button says Hold beside its title, or small under it in a
+// line of words, so that a short press is not met with nothing.
 //
 // Accessibility: the timed hold is not reachable by VoiceOver, so an accessibility activation
 // path fires the proposal directly (the `.accessibilityAction`), and the label says what the
@@ -23,6 +23,12 @@ public struct HoldToProposeButton: View {
     /// Fired as the fill begins, for the call haptic/ring pulse (the first of the five beats).
     private let onHoldBegan: () -> Void
     private let onHoldCancelled: () -> Void
+    /// In a line of words the title and Hold under it are the line's size, and a finger that goes on to
+    /// move the line lets the button go.
+    private var line: (title: Font, cue: Font)?
+    /// Drawn in place of the title where the line has no width for both.
+    private var mark: String?
+    private var reach: CGFloat { line == nil ? 40 : 8 }
 
     @State private var fill: CGFloat = 0
     @State private var pressing = false
@@ -60,6 +66,16 @@ public struct HoldToProposeButton: View {
         self.onHoldCancelled = onHoldCancelled
     }
 
+    init(
+        title: String, ground: GridGround, reduceMotion: Bool, inLine line: (title: Font, cue: Font),
+        mark: String? = nil,
+        onPropose: @escaping () -> Void
+    ) {
+        self.init(title: title, ground: ground, reduceMotion: reduceMotion, onPropose: onPropose)
+        self.line = line
+        self.mark = mark
+    }
+
     private var gold: Color { Color(rgb: AnalysisPalette.gold(ground)) }
     private var ink: Color { Color(rgb: ground.tokens.ink) }
 
@@ -72,7 +88,11 @@ public struct HoldToProposeButton: View {
                     // `fill` is set by the quarter stepper (no sweep, honest progress).
                     .frame(width: geo.size.width * fill)
             }
-            HoldLabel(title: title, ground: ground, enabled: enabled)
+            if let line {
+                HoldUnder(title: title, mark: mark, ground: ground, titleFont: line.title, cueFont: line.cue)
+            } else {
+                HoldLabel(title: title, ground: ground, enabled: enabled)
+            }
         }
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous).fill(ink.opacity(0.08)))
@@ -82,7 +102,7 @@ public struct HoldToProposeButton: View {
         .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .opacity(enabled ? 1 : 0.6)
         .onLongPressGesture(
-            minimumDuration: Self.holdDuration, maximumDistance: 40,
+            minimumDuration: Self.holdDuration, maximumDistance: reach,
             perform: {
                 guard enabled else { return }
                 onPropose()
@@ -185,5 +205,27 @@ struct HoldLabel: View {
             .font(cueFont.weight(.medium))
             .foregroundStyle(ink.opacity(0.65))
             .fixedSize()
+    }
+}
+
+/// The title with Hold small under it, as wide as the title: the words beside the button keep their room.
+@available(iOS 17.0, macOS 14.0, *)
+private struct HoldUnder: View {
+    let title: String
+    let mark: String?
+    let ground: GridGround
+    let titleFont: Font
+    let cueFont: Font
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Group { if let mark { Image(systemName: mark) } else { Text(verbatim: title) } }
+                .font(titleFont).foregroundStyle(Color(rgb: ground.tokens.ink))
+            Text(verbatim: Copy.check.hold.cue).font(cueFont)
+                .foregroundStyle(Color(rgb: ground.tokens.ink).opacity(0.65))
+        }
+        .fixedSize()
+        .padding(.horizontal, 10)
+        .frame(minWidth: 44, maxHeight: .infinity)
     }
 }
