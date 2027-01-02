@@ -6,6 +6,9 @@
 // The clues are set at the largest size that fits them and dealt whole: none is ever cut, and a heading
 // never ends a column. Nothing here touches the page: how tall words are is asked of `Measure`.
 //
+// The answers, for whoever made the puzzle, are a plan of their own: the same lists with each answer where
+// its clue would be.
+//
 // INV-6: a plan is made from the puzzle as the room was sent it. No letter anybody typed comes in here.
 import type { Direction } from "@crossy/engine";
 import type { Clue, Puzzle } from "../domain/types";
@@ -398,6 +401,65 @@ export function planPages(
       },
     ],
   };
+}
+
+/** The answers' grid takes this share of the page's width, and no more than this of what is under the title. */
+const ANSWERS_WIDE = 0.62;
+const ANSWERS_TALL = 0.6;
+
+/**
+ * The answers: the grid with its letters at the head of a sheet and the two lists under it, on one sheet but
+ * for a puzzle whose lists are too long. `answers` is the puzzle with each answer as the text of its clue.
+ */
+export function planAnswers(
+  answers: Puzzle,
+  paper: Paper,
+  measure: Measure,
+): Plan {
+  const { cols, rows } = answers;
+  const { margin } = paper;
+  const width = paper.width - 2 * margin;
+  const header: Box = {
+    x: margin,
+    y: margin,
+    width,
+    height: measure.header(width),
+  };
+  const under = margin + header.height + UNDER_TITLE;
+  const foot = paper.height - margin;
+  const square = Math.min(
+    (width * ANSWERS_WIDE) / cols,
+    ((foot - under) * ANSWERS_TALL) / rows,
+    SQUARE_MAX,
+  );
+  const grid = {
+    x: margin,
+    y: under,
+    width: square * cols,
+    height: square * rows,
+    square,
+    number: Math.min(numberFor(square), square * 0.9),
+  };
+  const gap = 6;
+  const each = (width - gap * 3) / 4;
+  const top = under + grid.height + OVER_GRID;
+  const dealt = dealAll(answers, measure, 4, each, foot - top, 9, 5.5);
+  const sheet: Sheet = {
+    columns: dealt === null ? [] : columnsAt(dealt, margin, top, each, gap),
+    header,
+    grid,
+    aside: null,
+    copyright: null,
+    runs: false,
+  };
+  if (dealt !== null) return { paper, pt: dealt.pt, sheets: [sheet] };
+  const own = clueSheets(answers, paper, measure, {
+    header,
+    under,
+    foot,
+    copyright: null,
+  });
+  return { paper, pt: own.pt, sheets: [sheet, ...own.sheets] };
 }
 
 /** The clues on sheets of their own. */

@@ -9,6 +9,7 @@ package crossy.app
 import android.app.Activity
 import android.app.Application
 import android.os.Bundle
+import crossy.api.PictureShelf
 import crossy.api.PushRegistrar
 import crossy.api.forgetDevice
 import crossy.api.registerDevice
@@ -53,6 +54,9 @@ class CrossyApplication : Application() {
         AppSession(AppConfig.urls(), AppConfig.supabase(), http, tokenStore = KeystoreTokenStore(this), onIdentityChanged = analytics::identityChanged)
             .also { it.restore() }
     }
+
+    /** The pictures of puzzles this account's rooms have shown. */
+    val pictures: PictureShelf by lazy { PictureShelf(File(cacheDir, "puzzle-pictures")) }
 
     val front = InFront()
 
@@ -106,6 +110,8 @@ class CrossyApplication : Application() {
         }
         notifications.start()
         liveRooms.start()
+        // They were read as a member of a room, and go with whoever that was.
+        scope.launch { session.user.collect { if (it == null) pictures.forget() } }
     }
 }
 

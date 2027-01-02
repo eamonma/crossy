@@ -168,6 +168,11 @@ public class CrossyApiClient(
     public suspend fun endgamePicksBody(gameId: String): String =
         perform(Endpoint("GET", listOf("games", gameId, "picks"))).first.decodeToString()
 
+    /** `GET /games/{id}/pictures/{hash}`: the bytes of a picture on the puzzle's board (section 12, "A picture on the
+     *  board"). [PictureShelf] keeps them. */
+    public suspend fun gamePicture(gameId: String, hash: String): ByteArray =
+        perform(Endpoint("GET", listOf("games", gameId, "pictures", hash))).first
+
     /** `POST /games/{id}/role`: self role change. The only server-supported transition is spectator
      *  to solver; any other target is refused `VALIDATION`, and a guest is refused
      *  `FULL_ACCOUNT_REQUIRED`. */

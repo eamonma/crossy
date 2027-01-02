@@ -138,9 +138,18 @@ export function Problems({ Foot, ...props }: PanelProps) {
           </section>
         )}
       </div>
-      {Foot !== undefined && (
-        <div className="sw-foot">
-          <Foot {...props} />
+      {(Foot !== undefined || props.layout.openExport !== undefined) && (
+        <div className="sw-foot sw-foot-last">
+          {Foot !== undefined && <Foot {...props} />}
+          {props.layout.openExport !== undefined && (
+            <Button
+              variant="secondary"
+              size="lg"
+              onClick={props.layout.openExport}
+            >
+              {Copy.studioFiles.export.show}
+            </Button>
+          )}
         </div>
       )}
     </div>

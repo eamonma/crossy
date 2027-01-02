@@ -82,6 +82,7 @@ class MainActivity : ComponentActivity() {
                 phone = NotificationsInApp(app.notifications, app.phone),
                 away = LiveRoomsInApp(app.liveRooms, app.liveRoomPhone),
                 files = app.files,
+                pictures = app.pictures,
             )
         }
     }

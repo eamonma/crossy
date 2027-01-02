@@ -77,6 +77,7 @@ import crossy.api.CrossyApiClient
 import crossy.api.AuthProvider
 import crossy.api.CrossyApiError
 import crossy.api.EndgameRoutes
+import crossy.api.PictureShelf
 import crossy.api.ShareCard
 import crossy.app.files.rememberFileChooser
 import crossy.app.liveroom.LiveRoomsInApp
@@ -358,6 +359,7 @@ fun CrossyApp(
     phone: NotificationsInApp,
     away: LiveRoomsInApp,
     files: PuzzleFilesModel,
+    pictures: PictureShelf,
 ) {
     // The colours (Settings, Colours), one store for the whole app: Appearance's mode and the day or
     // night theme it picks build the shell's ground, CrossyTheme provides it to every screen, and a
@@ -873,6 +875,7 @@ fun CrossyApp(
                     is Screen.Room -> RoomHost(
                         session = session,
                         factory = factory,
+                        pictures = pictures,
                         puzzle = s.puzzle,
                         roomName = s.name,
                         selfUserId = session.selfUserId ?: "you",
@@ -1926,6 +1929,7 @@ private fun CreateHost(
 private fun RoomHost(
     session: AppSession,
     factory: RoomTransportFactory,
+    pictures: PictureShelf,
     puzzle: ClientPuzzle,
     roomName: String?,
     selfUserId: String,
@@ -2143,6 +2147,7 @@ private fun RoomHost(
             },
             crewFinish = remember(crewFinish, crewInvite?.crew) { crewFinish?.of(crewInvite?.crew) },
             landing = landing,
+            dressing = rememberRoomDressing(gameId, session.api, pictures, navPrefs),
             me = selfUserId,
             endingUnsaid = ending == GameEnding.Unsaid,
             asks = roomAsks,
