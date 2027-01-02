@@ -196,6 +196,57 @@ describe("who has the step", () => {
   });
 });
 
+describe("a step's key", () => {
+  /** Of the commands a box lists, those that open a step: its name, and its key as the box says it. */
+  const keysIn = (rows: string, caps: string): string[][] =>
+    [...document.querySelectorAll(rows)].flatMap((row) => {
+      const step = /(Theme|Fill|Clues|Look|Review) (?:layout|step)/.exec(
+        row.textContent ?? "",
+      );
+      const said = row.querySelector(caps)?.textContent ?? "";
+      return step === null ? [] : [[step[1]!, said.replace(/\W/g, "")]];
+    });
+  it.each([
+    { who: "with Look", may: true, row: "Theme Fill Clues Look Review" },
+    { who: "without it", may: false, row: "Theme Fill Clues Review" },
+  ])(
+    "is its place in the row a maker sees, $who",
+    async ({ may, row: names }) => {
+      const row = names.split(" ");
+      const pressNumber = (n: number) =>
+        key("x", document.body, { altKey: true, code: `Digit${n}` });
+      const step = (name: string) =>
+        named("radio", new RegExp(`^(Current layout: )?${name}`));
+      const each = row.map((name, i) => [name, `Alt${i + 1}`]);
+      await open({}, may);
+      // Pressed, and in the step's tip.
+      for (const [i, name] of row.entries()) {
+        await pressNumber(i + 1);
+        expect(step(name).getAttribute("aria-checked"), name).toBe("true");
+        await act(async () => step(name).focus());
+        expect(document.querySelector(".st-tip kbd")!.textContent).toBe(
+          `Alt+${i + 1}`,
+        );
+        await act(async () => step(name).blur());
+      }
+      await pressNumber(row.length + 1);
+      expect(step("Review").getAttribute("aria-checked")).toBe("true");
+      // In the list of keys, in the same order.
+      await key("/", document.body, { ctrlKey: true });
+      // The box comes in a file of its own.
+      await vi.waitFor(() =>
+        expect(keysIn(".st-keys li", ".sr-only")).toEqual(each),
+      );
+      await key("Escape", document.querySelector('[role="dialog"]')!);
+      // Among the commands.
+      await press("button", "Commands");
+      expect(keysIn("[cmdk-item]", "[data-slot=command-shortcut]")).toEqual(
+        each,
+      );
+    },
+  );
+});
+
 describe("a look", () => {
   it("dresses the whole board with one press, and one Undo takes all of it back", async () => {
     await inLook();

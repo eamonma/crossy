@@ -42,7 +42,6 @@ import {
   writeClue,
   isOfLook,
 } from "@crossy/studio-desk";
-import { LOOK_KEY } from "../layout/presets";
 import { BOOK, panelTitle } from "../panels";
 import { AutofillOptions } from "../panels/AutofillOptions";
 import { ProblemsAnnouncer } from "../panels/Problems";
@@ -312,6 +311,10 @@ export function Editor({
         timeline,
         layouts,
         roomy: () => !isPhone(),
+        look: {
+          has: () => latestLook.current.has,
+          open: () => latestLook.current.open,
+        },
         rename: () => {
           titleField.current?.focus();
           titleField.current?.select();
@@ -322,19 +325,6 @@ export function Editor({
         shortcuts: () => setDialog("shortcuts"),
       }),
     );
-    made.add([
-      {
-        id: "layout.use.look",
-        title: Copy.studioLook.show,
-        group: "layout",
-        target: "layout",
-        keys: [LOOK_KEY],
-        applies: () => latestLook.current.has,
-        enabled: () => true,
-        checked: () => latestLook.current.open,
-        run: ({ layout }) => layout.openLook?.(),
-      },
-    ]);
     made.add(motionActions());
     made.add(gridActions({ touch: isPhone }));
     return made;
