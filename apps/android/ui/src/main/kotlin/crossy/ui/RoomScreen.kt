@@ -85,7 +85,6 @@ import crossy.store.BoardNavigation
 import crossy.store.GameStore
 import crossy.store.RenderModel
 import crossy.store.SyncState
-import crossy.store.endgame.EndgameData
 import crossy.store.endgame.RoomOpening
 import crossy.ui.asks.width
 import crossy.ui.inplace.ClueBarSays
@@ -132,7 +131,6 @@ import crossy.ui.asks.rememberRoomAsking
 import crossy.ui.hands.HandAsked
 import crossy.ui.hands.HandReading
 import crossy.ui.hands.HandReadingLayer
-import crossy.ui.hands.LocalFinishedHands
 import crossy.ui.hands.roomHands
 import crossy.ui.copy.Copy
 import crossy.ui.ending.SolvedBoard
@@ -144,8 +142,6 @@ import crossy.ui.vote.rememberRoomVote
 import crossy.ui.crews.CrewFinishRoom
 import crossy.ui.crews.LocalCrewAvatars
 import crossy.ui.crews.LocalCrewsWaiting
-import crossy.ui.crews.rememberFinishStand
-import crossy.ui.personalities.PersonalitiesStaging
 import crossy.ui.pictures.BoardPictures
 import crossy.ui.pictures.BoardReach
 import crossy.ui.pictures.RoomDressing
@@ -449,8 +445,7 @@ fun RoomScreen(
     }
 
     val roomStatus = RoomStatus.from(render.status)
-    // The finish's titles ceremony holds the room: the bar takes no touch while it plays.
-    var ceremony by remember(puzzle) { mutableStateOf(false) }
+    val page = remember(puzzle) { FinishedPage() }
     val wake = rememberRoomWake(store, geometry, gameId, reduceMotion)
 
     // The endgame (Wave 18.6), once completed.
@@ -479,19 +474,6 @@ fun RoomScreen(
     }
     val art = if (isDressed) pictures.art(ground) else null
     val reach = if (isDressed) pictures.reach else BoardReach.NONE
-    // The roster as the endgame reads it: names and wire colours, so a presence change rebuilds
-    // nothing under a play in progress.
-    val endgameRoster = remember(render.participants) {
-        render.participants.map { EndgamePerson(it.userId, it.displayName, it.color) }
-    }
-    val personalities = remember(answers.people, reader, render.completedAt, finish.isLive) {
-        PersonalitiesStaging(answers.people, reader, render.completedAt, live = finish.isLive)
-    }
-    var titlesRun by remember(puzzle) { mutableStateOf(true) }
-    // What the finish offers its people, who are known by the welcome or by an answer before it that names them all.
-    val finishStand = rememberFinishStand(
-        crewFinish, puzzle, isOver = finished && (isWelcomed || opened.firstAnswerSaidWho), render.completedAt, render.participants, isPlaying = titlesRun,
-    )
     // The board's haptic moments (iOS observeHaptics): the same (filled, selection) the grid draws
     // feeds the fold, and the one moment it derives plays. Keyed on both plus the status so it fires on
     // either change and stays silent in a frozen room (a finished board is an object, not a solve). The
@@ -899,7 +881,7 @@ fun RoomScreen(
             onStepBack = if (ongoing && stepping.canStep) ({ if (aroundClear) stepping.toggle() }) else null,
             // The finish's titles ceremony holds the room: the bar's exit and share wait until it is over.
             modifier = Modifier.onSizeChanged { roomBarHeight = it.height }
-                .then(if (ceremony) Modifier.swallowTouches() else Modifier),
+                .then(if (page.holdsRoom) Modifier.swallowTouches() else Modifier),
         )
         // The room-facts sheet (iOS RoomFactsSheet), presented off the time pill's tap while ongoing:
         // the room name, the live clock, and the host's End game under a two-beat confirm. A
@@ -943,86 +925,11 @@ fun RoomScreen(
                 onPlainGrid = dressing.onPlain,
             )
         }
-        // A completed room draws the endgame: the board where it stood, the record in the space the
-        // keyboard left.
-        if (finished) CompositionLocalProvider(LocalFinishedHands provides hands) {
-            EndgameRoom(
-                puzzle = puzzle,
-                speedMemory = endgame.speedMemory,
-                data = if (opened.boardWaits) EndgameData.Loading else opened.drawn,
-                roster = endgameRoster,
-                letters = finishedLetters,
-                ground = ground,
-                reduceMotion = reduceMotion,
-                // A live finish's bloom plays on the uncovered board first; the log appears, at rest,
-                // once it settles (at once on a room opened already solved).
-                settled = finish.isSettled,
-                onStepTick = { haptics.keyTick() },
-                shareCard = shareCard,
-                reactionEmojis = reactionEmojis,
-                onReact = if (render.selfUserId != null) reactions::send else null,
-                boardOverlay = {
-                    ReactionStickerLayer(
-                        stickers = reactions.stickers,
-                        geometry = geometry,
-                        camera = null,
-                        reduceMotion = reduceMotion,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                    BoardWakeLayer(wake, geometry, ground, Modifier.matchParentSize(), fitBoard = finish.isSettled)
-                },
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                opening = endgame.opening,
-                // The phone remote for the room's shared replay, once this member is known.
-                remote = render.selfUserId?.let { me ->
-                    remember(store, me) {
-                        EndgameRemote(
-                            me = me,
-                            frames = store.partyFrames,
-                            now = { crossy.store.PartyFrame.Snapshot(store.render.value.playback, store.render.value.screens) },
-                            send = store::movePlayback,
-                            nameOf = { id -> store.render.value.participants.firstOrNull { it.userId == id }?.displayName },
-                        )
-                    }
-                },
-                onReplayFinish = wake::replayed,
-                titles = answers.titles?.let { titles ->
-                    TitlesStaging(
-                        titles = titles,
-                        scene = finish.scene,
-                        me = reader,
-                        solveSeconds = answers.solveSeconds,
-                        finishAt = finish.countsFrom,
-                    )
-                },
-                owners = answers.owners,
-                onCeremony = { held -> ceremony = held },
-                onTitles = { titlesRun = it },
-                personalities = personalities,
-                ending = ending,
-                waits = finish.stage == FinishStage.Waits,
-                after = finishStand?.rows.orEmpty(),
-                bloomBoard = { boardModifier ->
-                    FinishBloom(finish, render, endgameRoster, answers.owners, values, geometry, ground, reduceMotion, boardModifier) { mosaic ->
-                        CrossyGrid(
-                            geometry = geometry,
-                            values = values,
-                            hands = hands,
-                            selection = null,
-                            activeWord = emptySet(),
-                            presence = emptyMap(),
-                            ground = ground,
-                            cursorTint = cursorTint,
-                            flashes = flashes,
-                            mosaic = mosaic,
-                            art = art,
-                            reduceMotion = reduceMotion,
-                            gridContentDescription = gridA11yLabel,
-                            markStyle = markStyle,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-                },
+        if (finished) {
+            FinishedPageLayer(
+                page, finish, answers, opened, ending, wake, reactions, puzzle, geometry, store, render, reader, finishedLetters,
+                BoardAsSolved(hands, art, flashes, cursorTint, markStyle), endgame, crewFinish, shareCard, reactionEmojis, haptics, ground, reduceMotion,
+                Modifier.weight(1f).fillMaxWidth(),
             )
         } else {
             // Home Row (design/solve/UX.md): every band and key frame from one pure function of the solve

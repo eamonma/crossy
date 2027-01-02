@@ -4,6 +4,7 @@
 package crossy.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -12,14 +13,15 @@ import crossy.design.IdentityRoster
 import crossy.protocol.Participant
 import crossy.protocol.Role
 import crossy.store.RenderModel
+import crossy.ui.copy.Copy
 
 /** The board until the page stands. Each letter takes the colour of whoever was right first ([owners]), or until that is
  *  known of whoever wrote it. Where there is something to say first, of the titles or by a TV, it turns to bisque
- *  instead and says nobody (ENDGAME.md section 5.9). [board] is the room's own, which wears what it is given. */
+ *  instead and says nobody (ENDGAME.md section 5.9). Before that it is as it was [solved]. */
 @Composable
 internal fun FinishBloom(
-    finish: RoomFinish, room: RenderModel, roster: List<EndgamePerson>, owners: Map<Int, String>?, letters: Map<Int, String>, geometry: GridGeometry, ground: GridGround,
-    reduceMotion: Boolean, modifier: Modifier = Modifier, board: @Composable (MosaicWash?) -> Unit,
+    finish: RoomFinish, room: RenderModel, roster: List<EndgamePerson>, owners: Map<Int, String>?, letters: Map<Int, String>, solved: BoardAsSolved,
+    geometry: GridGeometry, ground: GridGround, reduceMotion: Boolean, modifier: Modifier = Modifier,
 ) {
     val startedAt = (finish.stage as? FinishStage.Blooms)?.startedAt?.takeIf { AttributionSwitches.completionMosaicEnabled }
     if (startedAt != null && finish.saysNobody) {
@@ -29,7 +31,25 @@ internal fun FinishBloom(
     val wash = remember(room.cells, room.participants, ground, startedAt, owners) {
         startedAt?.let { MosaicWash(GridMosaic.colors(owners ?: sequencedWriters(room.cells), room.participants, ground), it) }
     }
-    Box(modifier) { board(wash) }
+    Box(modifier) {
+        CrossyGrid(
+            geometry = geometry,
+            values = letters,
+            hands = solved.hands,
+            selection = null,
+            activeWord = emptySet(),
+            presence = emptyMap(),
+            ground = ground,
+            cursorTint = solved.cursorTint,
+            flashes = solved.flashes,
+            mosaic = wash,
+            art = solved.art,
+            reduceMotion = reduceMotion,
+            gridContentDescription = Copy.solve.grid.name(cols = geometry.cols, rows = geometry.rows),
+            markStyle = solved.markStyle,
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
 }
 
 /** It falls between the room and whatever is over it, in the colours of whoever plays, and no touch lands on it. */

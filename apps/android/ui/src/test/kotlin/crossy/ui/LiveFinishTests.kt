@@ -30,6 +30,7 @@ import crossy.protocol.Clue
 import crossy.protocol.Clues
 import crossy.protocol.EndgameKeystroke
 import crossy.protocol.GameCompletedMessage
+import crossy.protocol.GameEnding
 import crossy.protocol.GameStatus
 import crossy.protocol.KeystrokesResponse
 import crossy.protocol.Participant
@@ -195,6 +196,22 @@ class LiveFinishTests {
         fun says(words: String) = listOf(hasContentDescription(words, substring = true), hasText(words, substring = true)).any { compose.onAllNodes(it, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         until { says(Copy.endgame.reveal.closing.solo) || says(Copy.endgame.reveal.closing.room) }
         assertTrue(says(Copy.endgame.reveal.closing.solo))
+    }
+
+    /** The first answer said that the room was over, and the welcome that it was not. What the page offered then is not
+     *  there when the finish comes, until its titles have been given. */
+    @Test
+    fun aFirstWordThatWasWrongOffersNothingOverTheFinish_INV3() {
+        picks.complete(titled())
+        played = RouteResult.Ok(whole())
+        open(first = GameEnding.Completed("2026-12-22T19:58:00.000Z"))
+        step(1_000)
+        assertTrue("as a room that is over does", isOffered())
+        compose.runOnIdle { store.receive(welcome(GameStatus.ONGOING)) }
+        step(600)
+        finish()
+        ending.complete(null)
+        isGivenWithACeremony()
     }
 
     /** They saw it and left, and the room is as it came to rest. */
@@ -589,12 +606,16 @@ class LiveFinishTests {
 
     // MARK: Harness
 
-    private fun open(again: Boolean = false, filled: IntRange = 0..24, screens: Int = 0, opening: RoomOpening = RoomOpening.ROOM) {
+    private fun open(again: Boolean = false, filled: IntRange = 0..24, screens: Int = 0, opening: RoomOpening = RoomOpening.ROOM, first: GameEnding? = null) {
         scenario?.close()
         if (!again) {
             games += 1
             seq = 1
-            store = GameStore().also { it.receive(welcome(GameStatus.ONGOING, filled, screens)) }
+            store = GameStore()
+            if (first == null) store.receive(welcome(GameStatus.ONGOING, filled, screens)) else {
+                store.seedRoster(seats())
+                store.seed(first)
+            }
         }
         val crews = CrewsModel(CrewsStandIn(), scope).also {
             it.stand(CrewsScreen.Room("g"))
@@ -631,11 +652,13 @@ class LiveFinishTests {
                 seq = seq, status = status, firstFillAt = null, completedAt = completedAt, abandonedAt = null,
                 cells = List(25) { if (it in filled && it != block && (it != LAST || status == GameStatus.COMPLETED)) Cell("A", if (it % 5 < 2) "ann" else "bo") else Cell(null, null) },
                 checkedWrongCells = emptyList(), checkCount = 0,
-                participants = people.mapIndexed { i, (id, name) -> Participant(id, name, RoomColour.wire(i * 5), Role.SOLVER, connected = true) },
+                participants = seats(),
                 cursors = emptyList(), recentCommandIds = emptyList(), stats = null, screens = screens,
             ),
         ),
     )
+
+    private fun seats() = people.mapIndexed { i, (id, name) -> Participant(id, name, RoomColour.wire(i * 5), Role.SOLVER, connected = true) }
 
     private fun now() = Instant.now().toString()
 
