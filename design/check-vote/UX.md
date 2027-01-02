@@ -117,6 +117,24 @@ VoiceOver, TalkBack); the ring is decorative and hidden from assistive tech; ver
 are labeled and reachable; the hold gesture has an accessible activation path;
 reduced-motion signals honored everywhere motion is specified.
 
+**U12 A full board that is wrong.** Somebody fills the last square and the puzzle does not end. They are told
+once, quietly: `check.full.notRight`, with Check puzzle beside the words. Nothing says which squares or how
+many, on the screen, aloud or in what is logged (INV-6).
+
+- **When** is `vectors/full-board/says.json`, on every platform. The server says that the board is wrong with
+  the letter that fills it (`fullButWrong`, PROTOCOL.md section 6), so the words never come over a finish.
+  They go as soon as a square is cleared, and with the letter that puts the board right. They come again only
+  for another full board. Coming into a room whose board is full and wrong says it too.
+- **Where.** On the website over the reactions, after a lost connection, a call and a vote, and before an ask
+  (`ASKING.md` A27). On a phone in the clue bar.
+- **How it makes way.** The first letter or move gives the clue and the reactions back. What is left is small:
+  beside the reactions on the website, where a press opens the line again, and at the end of the clue bar on a phone.
+- **The button** asks with one press, as Check puzzle does in the command menu: the words have just said why,
+  and the button is there for that alone. With others it asks the room. Somebody alone is asked first, as
+  anywhere (`check.confirm`). The control that is always there is still held (U3).
+- **Who.** Anybody who can solve. Whoever watches is not told, and a TV says nothing.
+- **Aloud** once, politely, as it comes.
+
 **U11 The two keys (the phones).** `apps/ios/Sources/CrossyUI/Vote/` and Android's `crossy/ui/vote/`.
 
 - **The turn.** The letters' keys gather into two, in the keyboard's own frame. It begins once
