@@ -178,6 +178,18 @@ class RoomVoteTests {
         assertEquals(listOf(id to true), ballots())
     }
 
+    /** A server that lost its last moments takes up a vote that had closed here. */
+    @Test
+    fun aVoteTheServerTakesUpAgainCanBeAnswered() = room {
+        val id = open()
+        close(id, "failed", "REJECTED")
+        welcome(found = CheckVoteSnapshot(id, "mara", listOf("leon", "mara", "me"), listOf("mara"), emptyList(), 2, time(20)))
+        runCurrent()
+        assertNull(vote.result)
+        vote.keys.give(true)
+        assertEquals(listOf(id to true), ballots())
+    }
+
     @Test
     fun everyBallotIsFeltOnce() = room {
         val id = open()
