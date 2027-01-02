@@ -88,7 +88,7 @@ import { isHost } from "./ui/roomAdmin";
 import { useStepBack } from "./around/useStepBack";
 import { pencilCells, pencilOffered } from "./input/pencil";
 import {
-  ActiveClueHeader,
+  DynamicClueBar,
   ClueBar,
   ClueColumns,
   ClueColumnsLoading,
@@ -2359,7 +2359,7 @@ export function LiveGame({
             >
               <div data-place="band">
                 <CheckVoteSurface view={voteView} />
-                <ActiveClueHeader
+                <DynamicClueBar
                   clue={activeClue}
                   note={puzzle.note}
                   completed={boardCompleted}

@@ -420,9 +420,10 @@ export function ClueBar({
   );
 }
 
-/** The responsive active-clue chrome. It is deliberately status-stable: completing a room freezes
- * mutations, not clue navigation, so neither the desktop strip nor mobile bar is unmounted. */
-export function ActiveClueHeader({
+/** The dynamic clue bar: the clue is its content, and everything else is a guest, which here stands elsewhere
+ * (design/solve/ASKING.md A27). A band on a desk, a bar on a phone. It is deliberately status-stable: completing a
+ * room freezes mutations, not clue navigation, so neither is unmounted. */
+export function DynamicClueBar({
   clue,
   note,
   completed,

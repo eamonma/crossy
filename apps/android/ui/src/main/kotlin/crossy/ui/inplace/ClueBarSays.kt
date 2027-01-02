@@ -76,9 +76,10 @@ import crossy.ui.fixedSp
 import crossy.ui.toColor
 import kotlin.math.abs
 
-/** Who has the clue bar's words, and what stands small at its end. */
+/** The dynamic clue bar: the clue is its content, and everything else is a guest (design/solve/ASKING.md A27). Who has
+ *  its words, and what stands small at its end. */
 @Stable
-internal class ClueBarState {
+internal class DynamicClueBar {
     /** A message has the words. */
     var hasMessage by mutableStateOf(false)
         private set
@@ -168,7 +169,7 @@ internal fun tagType(type: SlotTypeScale): TextStyle = TextStyle(fontSize = fixe
  *  does, and whoever cannot see Undo has no time to press it. [onGoOn]: the words were pressed, for the clue under them. */
 @Composable
 internal fun ClueBarSays(
-    places: Places, gameId: String, bar: ClueBarState, type: SlotTypeScale, ground: GridGround, avatars: RosterAvatars, end: Dp, isAside: Boolean,
+    places: Places, gameId: String, bar: DynamicClueBar, type: SlotTypeScale, ground: GridGround, avatars: RosterAvatars, end: Dp, isAside: Boolean,
     onAsk: (RosterMember, RoomCalled) -> Unit, onGoOn: () -> Unit, modifier: Modifier = Modifier,
 ) {
     val now = places.heading(gameId)
@@ -195,7 +196,7 @@ internal fun ClueBarSays(
 
 @Composable
 private fun Words(
-    places: Places, place: Place, said: PlaceMessage, bar: ClueBarState, type: SlotTypeScale, ground: GridGround, avatars: RosterAvatars, onAsk: (RosterMember, RoomCalled) -> Unit,
+    places: Places, place: Place, said: PlaceMessage, bar: DynamicClueBar, type: SlotTypeScale, ground: GridGround, avatars: RosterAvatars, onAsk: (RosterMember, RoomCalled) -> Unit,
     onGoOn: () -> Unit,
 ) {
     val density = LocalDensity.current.density
@@ -218,12 +219,12 @@ private fun Words(
 }
 
 @Composable
-private fun Tile(places: Places, place: Place, said: PlaceMessage, bar: ClueBarState, type: SlotTypeScale, ground: GridGround) {
+private fun Tile(places: Places, place: Place, said: PlaceMessage, bar: DynamicClueBar, type: SlotTypeScale, ground: GridGround) {
     val ink = ground.tokens.ink.toColor()
     val label = said.button(place)
     val spoken = label?.let { "$it. ${said.text}" } ?: said.text
     Column(
-        Modifier.width(ClueBarState.SMALL).fillMaxHeight().clip(RoundedCornerShape(SLOT_CORNER_RADIUS.dp - 5.dp))
+        Modifier.width(DynamicClueBar.SMALL).fillMaxHeight().clip(RoundedCornerShape(SLOT_CORNER_RADIUS.dp - 5.dp))
             .background(ink.copy(alpha = if (ground.isDark) 0.14f else 0.08f))
             .standsWhileFocused(places, place)
             .clickable(enabled = !said.isTooLate, role = Role.Button) { if (said.hasButton) places.press(place) else bar.open(said) }

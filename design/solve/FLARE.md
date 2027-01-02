@@ -141,7 +141,7 @@ or a fade of 150 ms or less, and leave the same way.
 **F18 Spoken.** VoiceOver and TalkBack speak `room.flare.announce` ("Mara is here, on 12 Across:
 Giver, no strings") at low priority, queued behind and never over the person's own typing, the
 same priority as reactions (`design/solve/ACCESSIBILITY.md`). The line is reachable in the
-reading order after the clue slot, with its go, back and dismiss actions. A joined flare (F14)
+reading order after the dynamic clue bar, with its go, back and dismiss actions. A joined flare (F14)
 speaks once more with the new names.
 
 ### On the room's TV

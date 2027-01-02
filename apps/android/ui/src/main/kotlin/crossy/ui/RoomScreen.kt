@@ -105,7 +105,7 @@ import crossy.store.endgame.picksOnly
 import crossy.ui.asks.width
 import crossy.ui.finishsound.rememberFinishSound
 import crossy.ui.inplace.ClueBarSays
-import crossy.ui.inplace.ClueBarState
+import crossy.ui.inplace.DynamicClueBar
 import crossy.ui.inplace.Place
 import crossy.ui.inplace.Places
 import crossy.ui.inplace.RoomSays
@@ -428,7 +428,7 @@ fun RoomScreen(
     // words.
     val noticeScope = rememberCoroutineScope()
     val roomNotices = remember(puzzle, notices) { notices ?: RoomNoticeModel(Places(noticeScope, announce = ::announceVote), gameId.orEmpty()) }
-    val clueBar = remember(puzzle) { ClueBarState() }
+    val clueBar = remember(puzzle) { DynamicClueBar() }
     // The person went on with the puzzle, and has the clue.
     fun goOnFromMessage() {
         val (place, said) = roomNotices.places.heading(roomNotices.gameId) ?: return

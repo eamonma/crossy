@@ -630,7 +630,7 @@ together.
   watching and joining in, who is solving now, reactions, and how a room ends for a person.
   Reactions stay here (seven keys, too few for a surface, and they are a thing the room does).
 - `copy/solve.yaml`, 37 keys: the clues and the keys. Direction words, clue labels visible and
-  spoken, the clue bar and list, the iOS clue slot's VoiceOver value, the board's spoken labels,
+  spoken, the clue bar and list, the iOS dynamic clue bar's VoiceOver value, the board's spoken labels,
   the deck's word keys and rebus entry. Its `banned` list holds the solver's words: square, not
   cell; never slot; direction, not axis.
 - `copy/check.yaml`, 45 keys: the Check puzzle control, the solo confirmation, and the vote with

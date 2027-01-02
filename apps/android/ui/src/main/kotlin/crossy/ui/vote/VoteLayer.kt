@@ -60,7 +60,7 @@ import crossy.ui.copy.Copy
 import crossy.ui.crews.CrewColors
 import crossy.ui.crews.isLargeText
 import crossy.ui.fittedStyle
-import crossy.ui.inplace.ClueBarState
+import crossy.ui.inplace.DynamicClueBar
 import crossy.ui.inplace.clueType
 import crossy.ui.inplace.placeTurn
 import crossy.ui.layoutFrame
@@ -76,7 +76,7 @@ private class Drawn(val people: List<Voter>, val question: String)
  *  facts are what the hands are on. [member]: with no name for somebody who has left. [announce]: what a screen reader is told. [onTurn]: the letters are about to go. */
 @Composable
 internal fun VoteLayer(
-    keys: VoteKeys, turn: KeyTurn, bar: ClueBarState, layout: SolveLayout, ground: GridGround, avatars: RosterAvatars, vote: VoteView?, act: CheckVoteAct, me: String?, isBusy: Boolean,
+    keys: VoteKeys, turn: KeyTurn, bar: DynamicClueBar, layout: SolveLayout, ground: GridGround, avatars: RosterAvatars, vote: VoteView?, act: CheckVoteAct, me: String?, isBusy: Boolean,
     reduceMotion: Boolean, member: (String) -> RosterMember, announce: (String) -> Unit, onTurn: () -> Unit,
 ) {
     val hasReader = rememberTouchExploration()
@@ -172,7 +172,7 @@ private fun TurnedKeys(
 /** What the vote came to, said by the clue bar on its own paper, and there until the person does something in the room,
  *  so that whoever looked away reads it when they look back. */
 @Composable
-private fun Result(act: CheckVoteAct, isOpen: Boolean, bar: ClueBarState, layout: SolveLayout, ground: GridGround, modifier: Modifier) {
+private fun Result(act: CheckVoteAct, isOpen: Boolean, bar: DynamicClueBar, layout: SolveLayout, ground: GridGround, modifier: Modifier) {
     var said by remember { mutableStateOf<VoteCameTo?>(null) }
     var actsBefore by remember { mutableIntStateOf(0) }
     fun clear() {

@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { Copy } from "@crossy/copy/web";
 import { describe, expect, it, vi } from "vitest";
 import type { Clue } from "../domain/types";
-import { ActiveClueHeader, ClueStrip, fitBand } from "./Clues";
+import { DynamicClueBar, ClueStrip, fitBand } from "./Clues";
 
 const clue: Clue = {
   number: 18,
@@ -14,7 +14,7 @@ const clue: Clue = {
 
 function header(c: Clue | undefined, completed: boolean): string {
   return renderToStaticMarkup(
-    createElement(ActiveClueHeader, {
+    createElement(DynamicClueBar, {
       clue: c,
       completed,
       onOpen: vi.fn(),
@@ -24,7 +24,7 @@ function header(c: Clue | undefined, completed: boolean): string {
   );
 }
 
-describe("ActiveClueHeader", () => {
+describe("DynamicClueBar", () => {
   it("keeps both responsive clue bars after completion (INV-4; DESIGN.md section 5)", () => {
     const html = header(clue, true);
     expect(html.match(/Capital of France/g)).toHaveLength(2);

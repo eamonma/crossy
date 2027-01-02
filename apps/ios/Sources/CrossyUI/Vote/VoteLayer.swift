@@ -79,7 +79,7 @@ struct VoteCameTo: Equatable {
 struct VoteLayer: View {
     let keys: VoteKeys
     let turn: KeyTurn
-    let bar: ClueBarState
+    let bar: DynamicClueBar
     let layout: SolveLayout
     let ground: GridGround
     let model: CheckVoteModel?
@@ -224,7 +224,7 @@ private struct VoteResult: View {
     let ground: GridGround
     let act: CheckVoteAct
     let isOpen: Bool
-    let bar: ClueBarState
+    let bar: DynamicClueBar
     let isListOpen: Bool
     @State private var said: VoteCameTo?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

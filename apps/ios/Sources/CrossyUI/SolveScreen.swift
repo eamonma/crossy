@@ -242,7 +242,7 @@ public struct SolveScreen: View {
     @Environment(\.roomEnding) private var roomEnding
     @Environment(\.displayScale) private var displayScale
     /// Who has the clue bar's words (InPlace/ClueBarSays.swift).
-    @State private var clueBar = ClueBarState()
+    @State private var clueBar = DynamicClueBar()
     /// A clue's menu asked for by name (A5).
     @State private var askByName: AskMenuRequest?
     /// Asks that have come in and not been read yet, as `arrivedFlares` are.

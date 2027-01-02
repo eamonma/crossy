@@ -7,10 +7,11 @@ import CrossyDesign
 import CrossyProtocol
 import SwiftUI
 
-/// Who has the clue bar's words, and what stands small at its end.
+/// The dynamic clue bar: the clue is its content, and everything else is a guest (design/solve/ASKING.md A27). Who
+/// has its words, and what stands small at its end.
 @MainActor
 @Observable
-final class ClueBarState {
+final class DynamicClueBar {
     /// A message has the words.
     private(set) var hasMessage = false
     /// What a check vote came to has them.
@@ -76,7 +77,7 @@ final class ClueBarState {
 struct ClueBarSays: View {
     let places: Places
     let gameId: String
-    let bar: ClueBarState
+    let bar: DynamicClueBar
     let slot: CGRect
     let slotType: SlotTypeScale
     /// What else stands at the bar's end.
@@ -95,7 +96,7 @@ struct ClueBarSays: View {
     var body: some View {
         let now = places.heading(inRoom: gameId)
         let small = CGRect(
-            x: slot.maxX - 5 - end - ClueBarState.small, y: slot.minY + 5, width: ClueBarState.small,
+            x: slot.maxX - 5 - end - DynamicClueBar.small, y: slot.minY + 5, width: DynamicClueBar.small,
             height: slot.height - 10)
         let isSmall = now.map { bar.isSmall($0.said) } ?? false
         let frame = isSmall ? small : slot
