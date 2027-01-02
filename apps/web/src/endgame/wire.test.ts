@@ -251,64 +251,66 @@ describe("fetching", () => {
     expect(calls).toBe(1);
   });
 
-  it("retries a 404, which a live finish meets for a beat, then gives up quietly", async () => {
-    let calls = 0;
-    const flaky = (input: string, init?: RequestInit): Promise<Response> => {
-      calls += 1;
-      return calls < 3
-        ? respond(404, { error: "GAME_NOT_FOUND" })(input, init)
-        : respond(200, { pickerVersion: 0, picks: [PICK] })(input, init);
+  /** A route that gives these answers in turn, the last one for good, and what was asked of it. */
+  const route = (...answers: (() => Promise<Response>)[]) => {
+    const waits: number[] = [];
+    let asked = 0;
+    return {
+      waits,
+      asked: () => asked,
+      options: {
+        fetch: () => answers[Math.min(asked++, answers.length - 1)]!(),
+        sleep: (ms: number) => {
+          waits.push(ms);
+          return Promise.resolve();
+        },
+      },
     };
-    expect(
-      await fetchPicks("https://api", "g1", bearer, {
-        fetch: flaky,
-        sleep: noSleep,
-      }),
-    ).toEqual({
-      status: "ok",
-      data: { picks: [PICK], titles: [], personalities: [] },
-    });
-    expect(calls).toBe(3);
+  };
+  const answer = (status: number, body: unknown) => () =>
+    respond(status, body)("");
+  const offline = () => Promise.reject(new TypeError("offline"));
+  const picks = answer(200, { pickerVersion: 0, picks: [PICK] });
+  const read = { picks: [PICK], titles: [], personalities: [] };
 
-    calls = 0;
-    const never = (input: string, init?: RequestInit): Promise<Response> => {
-      calls += 1;
-      return respond(404, {})(input, init);
-    };
-    expect(
-      await fetchPicks("https://api", "g1", bearer, {
-        fetch: never,
-        sleep: noSleep,
-      }),
-    ).toEqual({ status: "absent" });
-    expect(calls).toBe(3);
+  it.each([
+    ["a 404, which a live finish meets for a beat", answer(404, {})],
+    ["a server error", answer(503, {})],
+    ["a request that never arrived", offline],
+  ])("asks again after %s", async (_, fails) => {
+    const { options, asked } = route(fails, fails, picks);
+    expect(await fetchPicks("https://api", "g1", bearer, options)).toEqual({
+      status: "ok",
+      data: read,
+    });
+    expect(asked()).toBe(3);
   });
 
-  it("a failed fetch, a server error and a malformed body are all absent", async () => {
-    const thrown = await fetchKeystrokes("https://api", "g1", bearer, {
-      fetch: () => Promise.reject(new Error("offline")),
-      sleep: noSleep,
+  it("waits longer each time, then gives up quietly", async () => {
+    const { options, asked, waits } = route(offline);
+    expect(await fetchPicks("https://api", "g1", bearer, options)).toEqual({
+      status: "absent",
     });
-    const broken = await fetchKeystrokes("https://api", "g1", bearer, {
-      fetch: respond(500, {}),
-      sleep: noSleep,
-    });
-    const odd = await fetchKeystrokes("https://api", "g1", bearer, {
-      fetch: respond(200, { events: 3 }),
-      sleep: noSleep,
-    });
-    expect([thrown, broken, odd]).toEqual([
+    expect(asked()).toBe(4);
+    expect(waits).toEqual([700, 1400, 2800]);
+  });
+
+  it.each([
+    ["a refusal that asking again cannot change", answer(400, {})],
+    ["a body this build cannot read", answer(200, { events: 3 })],
+  ])("takes %s as the answer", async (_, says) => {
+    const { options, asked } = route(says);
+    expect(await fetchKeystrokes("https://api", "g1", bearer, options)).toEqual(
       { status: "absent" },
-      { status: "absent" },
-      { status: "absent" },
-    ]);
+    );
+    expect(asked()).toBe(1);
   });
 
   it("asks each route by its path", async () => {
     const seen: string[] = [];
     const spy = (input: string, init?: RequestInit): Promise<Response> => {
       seen.push(input);
-      return respond(500, {})(input, init);
+      return respond(403, {})(input, init);
     };
     await fetchKeystrokes("https://api", "a b", bearer, {
       fetch: spy,
