@@ -205,6 +205,9 @@ outlives the screens over it, so turning the phone closes no puzzle; `StudioPuzz
 the page that keeps it. A letter is drawn, then written down, and only then is the next press taken, so an app that is killed
 can lose the letter that is being written and no other. `KilledAppTests` kills one twelve times to hold that, on an emulator, and
 twelve times more with a save to the account on its way.
+`StudioPuzzle` has the press of Publish too, as `OpenPublishing` keeps it, and says what came of one that is answered while the
+maker is at another step. `standingOf` is the one place that says where a puzzle stands and what comes next, and offers no press
+the desk calls not ready: the desk knows errors, such as those of a look, that `:studio` does not.
 The grid draws from a `GridScene`, which `GridMotion` moves: autofill's letters become the puzzle's when the last of them is in
 the grid, or at once when nobody is looking any more.
 The keys are `:ui`'s own, at the solving room's frames on a phone that stands; `StudioLayout` has the grid beside the panel on a

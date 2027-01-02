@@ -297,6 +297,21 @@ class ReadAloudTests {
         assertEquals(listOf("empty"), did)
     }
 
+    /** The desk answers a moment after the step is on screen, and what it says stands over what is there. */
+    @Test
+    fun whatThereIsToDoIsInSight_thoughItComesAfterTheFields() {
+        RuntimeEnvironment.setQualifiers("w360dp-h400dp")
+        var review by mutableStateOf<DeskReview?>(null)
+        show {
+            ReviewStep(
+                review, PuzzleLines("", "", "", false), PublishView.NotReady(emptyList()), PublishingState(), now = 0, said = null, paint, isTyping = false,
+                ReviewWays({}, {}, {}, {}, {}, {}, {}, {}, AccountWays({}, {}, {}, {}, {})),
+            )
+        }
+        review = toDo
+        compose.waitUntil(WAIT) { spoken().any { it.words == "The ending takes 40 seconds." } }
+    }
+
     /** The desk knows errors the phone does not, such as those of a look. */
     @Test
     fun thePressIsNeverOfferedForWhatTheDeskCallsNotReady() {

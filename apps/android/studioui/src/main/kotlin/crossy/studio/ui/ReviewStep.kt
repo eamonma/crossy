@@ -107,8 +107,9 @@ internal fun ReviewStep(
     val rooms = roomRows(view, publishing, standing.next, ways)
     var showsIgnored by rememberSaveable { mutableStateOf(false) }
     val list = rememberLazyListState()
-    // The rooms come in over what is in the list, which would keep its place and hide them.
-    LaunchedEffect(rooms.size) { list.scrollToItem(0) }
+    // The rooms, and what there is to do, come in over the fields: a moment after them, and as the keyboard goes. A list keeps its
+    // place, and would hide them.
+    LaunchedEffect(rooms.size, groups.isEmpty(), isTyping) { if (!isTyping) list.scrollToItem(0) }
     val fields = remember { mapOf(Field.TITLE to FocusRequester(), Field.BYLINE to FocusRequester()) }
     val scope = rememberCoroutineScope()
     fun goTo(row: DeskReview.Row) {
