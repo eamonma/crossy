@@ -28,6 +28,8 @@ struct AroundOne: Equatable, Sendable, Identifiable {
 @Observable
 final class AroundModel {
     private(set) var isOpen = false
+    /// As it was when a pinch took hold.
+    @ObservationIgnored private var wasOpen = false
     /// Longer than `isOpen`: until the board is back at its size.
     private(set) var isShown = false
     /// Whose place is pressed.
@@ -209,6 +211,7 @@ final class AroundModel {
             isShown = true
         }
         isFelt = false
+        wasOpen = isOpen
         motion.hold(ratio: ratio, at: clock())
         run()
     }
@@ -218,6 +221,16 @@ final class AroundModel {
         guard isBack != isOpen else { return }
         isOpen = isBack
         if !isBack { picked = nil }
+        turnColours()
+    }
+
+    /// The fingers did not mean it: everybody goes back to where the pinch had them from.
+    func takeBack() {
+        guard motion.isHeld else { return }
+        _ = motion.release(at: clock())
+        isOpen = wasOpen
+        if !isOpen { picked = nil }
+        motion.go(toBoard: !isOpen, still: reduceMotion, at: clock())
         turnColours()
     }
 

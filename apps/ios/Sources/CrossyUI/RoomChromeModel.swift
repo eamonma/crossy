@@ -268,6 +268,8 @@ public final class RoomChromeModel {
     /// the pen the way the Pencil's touches are given.
     public private(set) var penRequest = 0
     private(set) var penScript: [PenScript] = []
+    /// Pieces of writing that are done: the pen has just been lifted from the last line of each.
+    public internal(set) var penDone = 0
 
     /// A word written by nobody, a letter in each of these squares, or a square scribbled out where the letter is nil.
     public func scriptPen(_ letters: [(letter: Character?, cell: Int)]) {

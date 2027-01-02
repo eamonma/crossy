@@ -121,20 +121,13 @@ public struct CrossyGridView: View {
 
     /// nil until the first layout pass sizes the initial camera.
     @State private var camera: GridCamera?
-    /// The camera frozen at gesture start, so a pinch or drag composes against a
-    /// stable base instead of its own partial output. One base for both, because
-    /// pinch and pan are one gesture now (they solve together, not in a race).
-    @State private var dragBase: GridCamera?
-    /// The pinch centroid at gesture start, in `boardSpace`. A live pinch pins
-    /// the board point under this to the drifting live centroid (Photos/Maps),
-    /// so the two-finger drag pans the zoom instead of racing it. nil when no
-    /// pinch is live; set by whichever of magnify/drag fires first.
-    @State private var pinchStartCentroid: CGPoint?
-    /// Whose this pinch is, settled as it begins: the camera's, or the stepping back's, which takes one
-    /// that gets smaller from the whole board. From close up a pinch stops at the whole board, and a new
-    /// one goes on.
-    @State private var pinchOwner: PinchOwner?
-    private enum PinchOwner { case camera, around }
+    /// The fingers' hold on the camera: what a pan or a pinch is measured from, and where the camera goes back to if it is
+    /// taken away. One for both, because pinch and pan are one gesture (they solve together, not in a race).
+    @State private var grip = CameraGrip()
+    /// Fingers are panning or pinching. It resets on a system cancel too, where a gesture's end never runs.
+    @GestureState private var isGripping = false
+    /// How much a pinch changes before it is one, where a hand rests to write: 24 points between two fingers 200 apart.
+    private static let pinchWaits: CGFloat = 0.12
     /// Two fingers are down. It resets on a system cancel too, where a gesture's end never runs.
     @GestureState private var isPinching = false
     @State private var flashes = FlashBook()
@@ -483,23 +476,29 @@ public struct CrossyGridView: View {
                     .simultaneously(
                         with: DragGesture(
                             minimumDistance: 1, coordinateSpace: .named(Self.boardSpace)))
+                    .updating($isGripping) { _, gripping, _ in gripping = true }
                     .updating($isPinching) { value, pinching, _ in pinching = value.first != nil }
                     .updating($isMoving) { value, moving, _ in
                         moving = moving || Self.isMove(value.second?.translation)
                     }
                     .onChanged { value in
                         // The held finger is on its way to an item of the menu, and the pen's hand moves nothing.
-                        guard !menuIsUp, !penHasTheBoard else { return }
-                        if let magnify = value.first, takesPinch(magnify.magnification, camera: camera, limits: limits) {
-                            around?.model.pinch(magnify.magnification)
+                        guard !menuIsUp else { return }
+                        guard !isPenDown else { return grip.isRefused() }
+                        var magnification: CGFloat?
+                        if let magnify = value.first {
+                            magnification = grip.pinches(magnify.magnification, waits: pen?.writes == true ? Self.pinchWaits : 0)
+                            guard magnification != nil else { return }
+                        }
+                        if let magnification, takesPinch(magnification, camera: camera, limits: limits) {
+                            around?.model.pinch(magnification)
                             return
                         }
                         // Away from the board one finger moves nothing.
                         if picture != nil { return }
+                        guard let base = grip.holds(camera) else { return }
                         stopFollowing()
-                        let base = dragBase ?? camera
-                        dragBase = base
-                        if let magnify = value.first {
+                        if let magnify = value.first, let magnification {
                             // A pinch: pin the board point under the start centroid
                             // to the live centroid at the new scale, so a drifting
                             // centroid pans and the zoom anchors on the fingers
@@ -508,25 +507,22 @@ public struct CrossyGridView: View {
                             // in `boardSpace`; the magnify's own start location
                             // (same origin, that space is on this view) fills the
                             // first frame before the drag clears its 1 pt slop.
-                            let start = pinchStartCentroid
+                            let start = grip.centroid
                                 ?? value.second?.startLocation ?? magnify.startLocation
-                            pinchStartCentroid = start
+                            grip.centroid = start
                             let centroid = value.second?.location ?? start
                             self.camera = limits.pinched(
-                                base, by: magnify.magnification, from: start, to: centroid)
+                                base, by: magnification, from: start, to: centroid)
                         } else if let drag = value.second {
                             // One finger, no scale: a plain pan.
                             self.camera = limits.panned(base, by: drag.translation)
                         }
                     }
                     .onEnded { value in
-                        let base = dragBase
-                        let owner = pinchOwner
-                        dragBase = nil
-                        pinchStartCentroid = nil
-                        pinchOwner = nil
+                        let owner = grip.owner
+                        let base = grip.lifts()
                         around?.model.release()
-                        guard owner != .around, picture == nil, !penHasTheBoard else { return }
+                        guard owner != .around, picture == nil else { return }
                         // A drag the camera spent is a pan; only a one-finger drag
                         // the clamp held inert (the board fits the viewport) reads
                         // as a swipe, so pan and swipe never double-fire. A pinch
@@ -548,11 +544,19 @@ public struct CrossyGridView: View {
                         onSwipe(intent)
                     }
             )
-            // A pinch the system took away, and one whose first finger has lifted.
+            // A pinch whose first finger has lifted.
             .onChange(of: isPinching) { _, pinching in
-                guard !pinching else { return }
-                pinchOwner = nil
+                guard !pinching, isGripping else { return }
+                grip.owner = nil
                 around?.model.release()
+            }
+            // One that ended by itself has let go by now, and the system took any other, as it takes a palm's.
+            .onChange(of: isGripping) { _, gripping in
+                guard !gripping else { return }
+                putBack(grip.isTakenAway())
+            }
+            .background {
+                if let pen { PenDown(pen: pen.pen) { putBack(grip.penComesDown()) } }
             }
             // The window changes only with real layout: a turn, a window dragged to another size, the keys going
             // or coming back, a terminal reshape.
@@ -560,7 +564,7 @@ public struct CrossyGridView: View {
                 self.camera = self.camera.map {
                     next.refitted(
                         $0, from: was, rows: puzzle.rows, cols: puzzle.cols, reach: heldReach,
-                        isHeld: dragBase != nil)
+                        isHeld: grip.isHeld)
                 }
             }
             // Plain grid, a finish, or a picture that did not come: the camera goes to where the
@@ -569,7 +573,7 @@ public struct CrossyGridView: View {
                 stopFollowing()
                 let target = limits.landing(camera, in: self.limits(viewport, next))
                 guard next != heldReach else { return }
-                guard dragBase == nil, target != camera else {
+                guard !grip.isHeld, target != camera else {
                     heldReach = next
                     if self.camera != nil { self.camera = target }
                     return
@@ -592,7 +596,7 @@ public struct CrossyGridView: View {
             // returns nil from `following`, and a live pinch or drag owns the
             // camera unchallenged.
             .onChange(of: selection) { _, next in
-                guard let next, dragBase == nil,
+                guard let next, !grip.isHeld,
                     let target = limits.following(
                         camera,
                         word: puzzle.wordCells(
@@ -608,7 +612,7 @@ public struct CrossyGridView: View {
             // frame ticks through the bar's own spring, so each tick re-aims
             // the walk and the pan rides the growth.
             .onChange(of: keepClear) { _, _ in
-                guard let selection, dragBase == nil,
+                guard let selection, !grip.isHeld,
                     let target = limits.following(
                         camera, word: [selection.cell], cursor: selection.cell, keepClear: keepClear)
                 else { return }
@@ -651,6 +655,7 @@ public struct CrossyGridView: View {
                     )
                     .padding(.bottom, occlusion.bottom)
             }
+            .modifier(penSurface(camera: drawn, picture: picture, limits: limits, canPress: canPress(camera)))
             .overlay {
                 if let pen {
                     // layer: letter, pencilLetter
@@ -711,8 +716,7 @@ public struct CrossyGridView: View {
     /// A tap: on the board at its own size a square; away from it whoever is under the finger, and
     /// anywhere else the way back. The squares are too small there to aim at, so none is chosen.
     private func tapped(_ point: CGPoint, camera: GridCamera, picture: AroundPicture?, limits: BoardLimits) {
-        // The pen's own press comes another way (PenLayer).
-        guard !penHasTheBoard else { return }
+        guard !isPenDown else { return }
         if let around, let picture, around.model.isOpen {
             around.press(point, in: picture)
             return
@@ -728,24 +732,46 @@ public struct CrossyGridView: View {
         onPlaceCursor(cell)
     }
 
-    /// The pen writes and presses, and the hand that holds it may rest here. Neither moves the board.
-    private var penHasTheBoard: Bool { pen?.writes == true && pen?.pen.hasTheBoard() == true }
+    /// What the Pencil writes on. Stepped back from, the squares are too small for it: a line brings the board back, and a press
+    /// is anybody's.
+    private func penSurface(
+        camera: GridCamera, picture: AroundPicture?, limits: BoardLimits, canPress: Bool
+    ) -> PenWritesHere {
+        let side = camera.scale * GridModule.unit
+        return PenWritesHere(
+            on: pen,
+            measure: { (Double(($0.x - camera.offset.x) / side), Double(($0.y - camera.offset.y) / side)) },
+            far: picture == nil && canPress
+                ? nil
+                : { point, isPress in
+                    if isPress { tapped(point, camera: camera, picture: picture, limits: limits) } else { pen?.comeBack() }
+                })
+    }
+
+    /// A hand that writes may rest here, and starts nothing while it does.
+    private var isPenDown: Bool { pen?.pen.isDown == true }
+
+    /// The camera, and the stepping back, as they were before fingers that did not mean it.
+    private func putBack(_ camera: GridCamera?) {
+        if let camera { self.camera = camera }
+        around?.model.takeBack()
+    }
 
     /// Whether this pinch is the stepping back's, asked once, as it begins to go one way.
     private func takesPinch(_ magnification: CGFloat, camera: GridCamera, limits: BoardLimits) -> Bool {
-        if let pinchOwner { return pinchOwner == .around }
+        if let owner = grip.owner { return owner == .around }
         guard magnification != 1 else { return false }
         guard let around, let back = around.model.back else {
-            pinchOwner = .camera
+            grip.owner = .camera
             return false
         }
         // With all of a picture in the window the board can be as small already as it is stepped back.
         let isLarger = limits.reach == .none || around.model.isShown || camera.ratio(to: back, cols: puzzle.cols) < 0.95
         let isTaken = isLarger && around.model.takesPinch(
             smaller: magnification < 1, fromWholeBoard: camera.scale <= limits.minScale * 1.005)
-        pinchOwner = isTaken ? .around : .camera
+        grip.owner = isTaken ? .around : .camera
         guard isTaken else { return false }
-        dragBase = nil
+        grip.isArounds()
         stopFollowing()
         around.model.hold(ratio: camera.ratio(to: back, cols: puzzle.cols))
         return true
@@ -770,6 +796,7 @@ public struct CrossyGridView: View {
             BoardHoldView(
                 hold: isOn ? hold : nil, ground: ground, avatars: avatarCache,
                 cell: { point in
+                    guard !isPenDown else { return nil }
                     let on = CGPoint(x: point.x + leading, y: point.y)
                     return camera.cell(at: on, rows: puzzle.rows, cols: puzzle.cols)
                 },
@@ -777,7 +804,7 @@ public struct CrossyGridView: View {
                 onMenu: { isUp in
                     menuIsUp = isUp
                     // The finger is the menu's: a pan it had begun, by a point or two, is over.
-                    if isUp { (dragBase, pinchStartCentroid, pinchOwner) = (nil, nil, nil) }
+                    if isUp { _ = grip.lifts() }
                 }
             )
             .allowsHitTesting(isOn && hold != nil)

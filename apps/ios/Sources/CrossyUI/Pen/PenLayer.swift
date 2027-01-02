@@ -13,8 +13,35 @@ struct PenOnBoard {
     let writes: Bool
     /// A line on a board that is stepped back from.
     let comeBack: () -> Void
-    /// A fingertip on this square while the pen was out.
-    let onFinger: (Int) -> Void
+}
+
+/// The board as what the Pencil writes on.
+struct PenWritesHere: ViewModifier {
+    let on: PenOnBoard?
+    let measure: (CGPoint) -> (x: Double, y: Double)
+    let far: ((CGPoint, Bool) -> Void)?
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+            if let on {
+                content.gesture(PenSurface(pen: on.pen, writes: on.writes, measure: measure, far: far))
+            } else {
+                content
+            }
+        #else
+            content
+        #endif
+    }
+}
+
+/// Told as the Pencil comes down. A view of its own, so that the board is not drawn again for it.
+struct PenDown: View {
+    let pen: BoardPen
+    let onDown: () -> Void
+
+    var body: some View {
+        Color.clear.onChange(of: pen.isDown) { _, isDown in if isDown { onDown() } }
+    }
 }
 
 struct PenLayer: View {
@@ -44,17 +71,6 @@ struct PenLayer: View {
         }
         ZStack(alignment: .topLeading) {
             Color.clear.allowsHitTesting(false)
-            #if os(iOS)
-                if on.writes {
-                    PenTouches(
-                        pen: pen, camera: camera, puzzle: puzzle, window: window, row: row,
-                        comeBack: isNear ? nil : on.comeBack)
-                    if pen.isOut, isNear {
-                        HandRest { press($0, at: $1) }
-                            .stands(in: board.intersection(window))
-                    }
-                }
-            #endif
             PenInk(pen: pen, camera: camera, ground: ground)
             ForEach(pen.fading) { one in
                 FadingInk(path: one.path.applying(place), color: color(isGuess: one.isGuess), isStill: reduceMotion)
@@ -77,20 +93,6 @@ struct PenLayer: View {
     }
 
     private func color(isGuess: Bool) -> Color { Color(rgb: isGuess ? ground.board.graphite : ground.tokens.ink) }
-
-    /// A fingertip, from the corner of what of the board is in the window.
-    private func press(_ point: CGPoint, at time: Double) {
-        guard pen.isClear(at: time) else { return }
-        let corner = board.intersection(window).origin
-        let at = CGPoint(x: point.x + corner.x, y: point.y + corner.y)
-        guard let cell = camera.cell(at: at, rows: puzzle.rows, cols: puzzle.cols), !puzzle.blocks.contains(cell) else {
-            return
-        }
-        // A written square says what it was read as, so it cannot also put the pen away.
-        if pen.ask(cell) { return }
-        pen.putAway()
-        on.onFinger(cell)
-    }
 }
 
 /// The letters not yet read, and the one being written.
