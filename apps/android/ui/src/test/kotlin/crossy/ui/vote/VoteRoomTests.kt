@@ -684,6 +684,19 @@ class VoteRoomTests {
         assertEquals(1, ballots().size)
     }
 
+    /** With the app behind another nothing is drawn, so the whole of a vote can go by between two frames. */
+    @Test
+    fun aVoteOpensAndEndsWhileNothingIsDrawn() {
+        room()
+        scenario!!.moveToState(Lifecycle.State.CREATED)
+        close(open(), "failed", "EXPIRED")
+        scenario!!.moveToState(Lifecycle.State.RESUMED)
+        step(1_500)
+        letter("Q").assertExists()
+        answer(CHECK).assertDoesNotExist()
+        text(Copy.check.vote.ended(reason = "expired")).assertExists()
+    }
+
     // MARK: Beside what else the clue bar says
 
     @Test

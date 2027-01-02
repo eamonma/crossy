@@ -554,6 +554,9 @@ fun RoomScreen(
         // completion or the room's end has its own words. The render still holds the vote as it was.
         store.onVoteClosed = { closed ->
             val vote = store.render.value.checkVote
+            // Here and not only as the render is drawn: with the app behind another nothing is drawn, and a vote that
+            // opened and ended there would keep the letters away for good.
+            voteKeys.stand(null)
             if (vote != null && !vote.isSolo) {
                 val role = CheckVoteModel.of(vote, store.render.value.selfUserId, ::nameInRoom).viewerRole
                 voteAct = CheckVoteAct.ofClose(closed.outcome, closed.reason, role, vote.approvals.size, vote.needed)
