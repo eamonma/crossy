@@ -1,6 +1,6 @@
 // Clue markup translator: the one seam where an external clue's HTML markup becomes structured
 // runs (owner ruling 2026-07-12; PROTOCOL.md section 12; DESIGN.md section 7, D13). The external
-// format is translated exactly once, here at ingest; formatting is CAPTURED as runs and rendered
+// format is translated exactly once, here; formatting is CAPTURED as runs and rendered
 // downstream, never stripped and never sent as raw HTML on the wire (INV-6 is untouched: runs are
 // clue prose, never solution data). Every translator in the registry (xwordinfo, nyt, amuselabs,
 // guardian, cells-words) funnels its raw clue string through `parseClueRuns`, so the markup rule applies
@@ -9,7 +9,7 @@
 // The output is `{ text, runs? }`: `text` is the plain projection (concatenation of every run's
 // text equals it exactly) and `runs` is the styled decomposition, OMITTED when the whole clue is
 // unstyled so an all-plain clue stays a bare string on the wire. The canonical-form laws this
-// module implements (each has at least one test in clue-runs.test.ts):
+// module implements (each has at least one test in clueRuns.test.ts):
 //
 //  1. Plain projection: the concatenation of runs' `t` equals `text` exactly.
 //  2. `runs` is omitted when the whole clue is unstyled (never an all-plain runs array).
@@ -34,8 +34,7 @@
 //     order-independent.
 //
 // This module reuses the shared entity decoder (the same one-pass decode the strip-only seam
-// used), applied per run AFTER the tags are parsed off the raw string (law 8). The decoder lives in
-// the leaf entities.ts, not ingest.ts, so ingest.ts can depend on this translator without a cycle.
+// used), applied per run AFTER the tags are parsed off the raw string (law 8).
 import { decodeEntities } from "./entities";
 
 /** The style vocabulary a run may carry (law 7). A superset would need a protocol change. */

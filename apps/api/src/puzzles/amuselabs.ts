@@ -388,7 +388,7 @@ export function translateAmuseLabs(body: unknown): IngestResult {
       const word = bySlot.get(`${direction}:${run.cells[0]}`);
       if (word === undefined) return null;
       // Funnel the raw clue through the shared markup seam so PuzzleMe clues capture their
-      // {text, runs} uniformly (clue-runs.ts); entities decode there too.
+      // {text, runs} uniformly (clueRuns.ts); entities decode there too.
       clues.push(buildRunClue(run.number, word.clue, run.cells));
     }
     return clues;

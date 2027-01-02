@@ -16,7 +16,7 @@
 // Nothing in the format is known to mark a barred or diagramless grid, so a `type` other than
 // "locked" is rejected rather than guessed at.
 //
-// Clues are PLAIN TEXT carrying raw `&` and `<`, where the shared markup seam (clue-runs.ts)
+// Clues are PLAIN TEXT carrying raw `&` and `<`, where the shared markup seam (clueRuns.ts)
 // expects HTML: handed over raw, `a<b and c>d` would lose the span it reads as a <b> tag. So
 // clues are escaped on the way in and the seam's own decode restores them literally. An empty
 // clue is accepted and stays empty: real puzzles leave a slot unclued.
