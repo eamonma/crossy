@@ -9,6 +9,10 @@ const screens = [
     file: "apps/web/src/LiveApp.tsx",
     lines: 2609,
   },
+  {
+    file: "apps/android/ui/src/main/kotlin/crossy/ui/RoomScreen.kt",
+    lines: 2124,
+  },
 ];
 
 for (const { file, lines } of screens) {
