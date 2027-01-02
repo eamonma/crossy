@@ -47,4 +47,6 @@ export interface LayoutControls {
   readonly openLook?: (board?: string) => void;
   /** Open the ways to take the puzzle out of the Studio. Absent where there is no open puzzle. */
   readonly openExport?: () => void;
+  /** Open Puzzle settings. Absent where there is no open puzzle. */
+  readonly openSettings?: () => void;
 }

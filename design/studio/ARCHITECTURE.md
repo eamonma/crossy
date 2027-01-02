@@ -185,6 +185,7 @@ interface StudioDocument {
   autofill: AutofillSettings;
   look?: Look; // how it is dressed (3.8); absent for a plain puzzle
   notes?: string; // the maker's private notes; never published
+  kept?: KeptFile; // parts of the file it was opened from that the Studio has no use for (6.4)
 }
 
 type Square =
@@ -236,8 +237,10 @@ type CluePart =
 interface Meta {
   title: string;
   byline: string;
+  bylineFrom?: "file"; // still the one in the file it was opened from (6.4)
   editor?: string;
   copyright?: string;
+  copyrightFrom?: "file";
   blurb?: string; // a note shown to solvers
   date?: string; // ISO date
 }
@@ -734,6 +737,7 @@ transaction the API:
    | `CLUE_REFERENCE_MISSING`                                   | a clue names an entry that has gone                      |
    | `ANSWER_FORM_GUESSED`                                      | counts are on and a written answer is only a guess       |
    | `TITLE_MISSING`                                            | no title                                                 |
+   | `NAME_FROM_FILE`                                           | the byline or the copyright line is still a file's (6.4) |
    | `NOT_PLAYABLE_BARS`, `NOT_PLAYABLE_GIVEN`, `OVERSIZE_GRID` | a room cannot play it yet                                |
    | `LOOK_LINE_NOT_IN_GRID`                                    | the line it is to end with cannot be read in its letters |
    | `LOOK_TOO_LONG`, `LOOK_TOO_MUCH`                           | the ending is over a limit every player holds it to      |
@@ -1002,7 +1006,7 @@ suggested, locked and given need a fill (D3); a run names an existing autofill r
 has an open square on both sides (D5); an answer key is valid letters and its written form spells
 it (D6); clue ids are unique, a final clue exists and is accepted, a maker's clue is accepted
 (D7); clue parts follow run laws 3 to 5 of PROTOCOL.md section 12 (D8), while the space laws wait
-for publishing, so a space just typed is kept; lists are sorted and unique, no record is empty (D9); sizes are within limits (D10). A look has two to six boards, ids for its things, and values its keys can have (D11).
+for publishing, so a space just typed is kept; lists are sorted and unique, no record is empty (D9); sizes are within limits (D10). A look has two to six boards, ids for its things, and values its keys can have (D11). What is kept of a file is within its limit and no deeper than it can be read (D12).
 
 ## 9. Tables and operations
 

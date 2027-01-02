@@ -1,4 +1,4 @@
-// Puzzle settings: title, byline, size, symmetry and the maker's own notes. Nothing changes until
+// Puzzle settings: the lines printed with the puzzle, size, symmetry and the maker's own notes. Nothing changes until
 // Save, which is one undo step. A smaller size says first what it would cut off.
 import { useId, useMemo, useState } from "react";
 import { apply, warnings } from "@crossy/studio";
@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { words } from "../actions/words";
 import type { StudioStore, Symmetry } from "../contracts";
 import {
@@ -25,6 +26,7 @@ import {
 import { Select } from "../Select";
 import {
   cutBy,
+  hasFileName,
   readSettings,
   saveSettings,
   settingsCommands,
@@ -71,6 +73,9 @@ function Form({
   const [typed, setTyped] = useState({
     title: was.title,
     byline: was.byline,
+    copyright: was.copyright,
+    blurb: was.blurb,
+    mine: was.mine,
     notes: was.notes,
     cols: String(was.cols),
     rows: String(was.rows),
@@ -111,7 +116,7 @@ function Form({
         onClose();
       }}
     >
-      {(["title", "byline"] as const).map((name) => (
+      {(["title", "byline", "copyright"] as const).map((name) => (
         <div key={name} className="flex flex-col gap-1">
           <Label htmlFor={`${id}-${name}`}>{setup[name]}</Label>
           <Input
@@ -126,6 +131,27 @@ function Form({
           />
         </div>
       ))}
+      {hasFileName(document, typed) && (
+        <div className="flex items-center justify-between gap-3">
+          <Label htmlFor={`${id}-mine`}>{setup.mine}</Label>
+          <Switch
+            id={`${id}-mine`}
+            checked={typed.mine}
+            onCheckedChange={(mine) => set({ mine })}
+          />
+        </div>
+      )}
+      <div className="flex flex-col gap-1">
+        <Label htmlFor={`${id}-blurb`}>{setup.solversNote}</Label>
+        <textarea
+          id={`${id}-blurb`}
+          className="field st-textarea"
+          rows={2}
+          maxLength={5000}
+          value={typed.blurb}
+          onChange={(e) => set({ blurb: e.target.value })}
+        />
+      </div>
       <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
         <legend className="mb-1 p-0 text-ui font-medium">{setup.size}</legend>
         <div className="grid grid-cols-2 gap-3">

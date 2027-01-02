@@ -1,9 +1,10 @@
-// Whether a JSON value is a sound document: the checks D1 to D11 of ARCHITECTURE.md, section 8.
+// Whether a JSON value is a sound document: the checks D1 to D12 of ARCHITECTURE.md, section 8.
 // Every command keeps them (INV-S4), so a break means a damaged file or a bug, never something a
 // maker did. What a maker still has to do before publishing is `check`.
 import type {
   AutofillRun,
   Clue,
+  KeptFile,
   Letters,
   Place,
   WordListRef,
@@ -35,7 +36,9 @@ export type DocumentRule =
   /** Sizes are within limits, and fields have the right types. */
   | "D10"
   /** A look has two boards or more, each thing in it has an id, and each key of a board a value it can have. */
-  | "D11";
+  | "D11"
+  /** What is kept of a file says what kind of file, is within its limit, and each part is what its name says. */
+  | "D12";
 
 export interface Violation {
   readonly rule: DocumentRule;
@@ -175,6 +178,27 @@ function clueRule(clue: unknown): DocumentRule | null {
 export const isClue = (value: unknown): value is Clue =>
   clueRule(value) === null;
 
+/** Whether a value goes no deeper than this. Asked before anything that walks the whole of it. */
+export const isShallow = (value: unknown, depth: number): boolean =>
+  typeof value !== "object" ||
+  value === null ||
+  (depth > 0 &&
+    Object.values(value).every((part) => isShallow(part, depth - 1)));
+
+const isAllObjects = (value: unknown): boolean =>
+  isObject(value) && Object.values(value).every(isObject);
+/** Check D12. What is in the parts is a stranger's, and may be anything else. */
+const isKeptFile = (value: unknown): value is KeptFile =>
+  isObject(value) &&
+  value.from === "ipuz" &&
+  isShallow(value, LIMITS.keptDepth) &&
+  optional(value.fields, isObject) &&
+  optional(value.extensions, isAllObjects) &&
+  optional(value.squares, isAllObjects) &&
+  optional(value.clues, isAllObjects) &&
+  optional(value.was, isObject) &&
+  JSON.stringify(value).length <= LIMITS.kept;
+
 /** A record with nothing the maker said in it. Where they last worked on it does not count. */
 export const isEmptyRecord = (record: object): boolean =>
   Object.entries(record).every(
@@ -198,6 +222,8 @@ export function validate(value: unknown): Violation[] {
     breaks("D10", "notes");
   if (value.look !== undefined)
     for (const at of brokenIn(value.look)) breaks("D11", at);
+
+  if (!optional(value.kept, isKeptFile)) breaks("D12", "kept");
 
   if (!isObject(rules)) breaks("D10", "rules");
   else
@@ -317,6 +343,8 @@ export function validate(value: unknown): Violation[] {
     for (const key of ["editor", "copyright", "date"])
       if (!optional(meta[key], isLine)) breaks("D10", `meta/${key}`);
     if (!optional(meta.blurb, isParagraph)) breaks("D10", "meta/blurb");
+    for (const key of ["bylineFrom", "copyrightFrom"])
+      if (!optional(meta[key], isOneOf("file"))) breaks("D10", `meta/${key}`);
   }
 
   if (!isObject(autofill)) breaks("D10", "autofill");

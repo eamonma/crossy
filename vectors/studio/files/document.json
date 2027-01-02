@@ -1,0 +1,140 @@
+[
+  {
+    "name": "a difficulty rating, another program's field, a mark in a square and a picture in a clue are kept as they were",
+    "given": {
+      "grid": ["CAT"],
+      "kept": {
+        "from": "ipuz",
+        "fields": {
+          "difficulty": "Hard"
+        },
+        "extensions": {
+          "com.example:timer": {
+            "value": [
+              1,
+              {
+                "a": null
+              }
+            ],
+            "goesWith": "*"
+          }
+        },
+        "squares": {
+          "0/1": {
+            "cell": {
+              "style": {
+                "mark": {
+                  "TR": "x"
+                }
+              }
+            }
+          }
+        },
+        "clues": {
+          "c1": {
+            "image": "https://example.com/cat.png"
+          }
+        },
+        "was": {
+          "puzzle": "abc"
+        }
+      }
+    },
+    "then": []
+  },
+  {
+    "name": "D12: it is an object",
+    "given": {
+      "grid": ["CAT"]
+    },
+    "edit": [
+      {
+        "at": ["kept"],
+        "value": ["ipuz"]
+      }
+    ],
+    "then": [
+      {
+        "rule": "D12",
+        "at": "kept"
+      }
+    ]
+  },
+  {
+    "name": "D12: it says what kind of file",
+    "given": {
+      "grid": ["CAT"],
+      "kept": {
+        "from": "ipuz",
+        "fields": {
+          "difficulty": "Hard"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["kept", "from"]
+      }
+    ],
+    "then": [
+      {
+        "rule": "D12",
+        "at": "kept"
+      }
+    ]
+  },
+  {
+    "name": "D12: nothing in it is deeper than it can be read",
+    "given": {
+      "grid": ["CAT"],
+      "kept": {
+        "from": "ipuz",
+        "fields": {
+          "a": [[[[[[[[[[[[1]]]]]]]]]]]]
+        }
+      }
+    },
+    "then": [
+      {
+        "rule": "D12",
+        "at": "kept"
+      }
+    ]
+  },
+  {
+    "name": "D12: a part is what its name says",
+    "given": {
+      "grid": ["CAT"],
+      "kept": {
+        "from": "ipuz",
+        "squares": {
+          "0/1": "x"
+        }
+      }
+    },
+    "then": [
+      {
+        "rule": "D12",
+        "at": "kept"
+      }
+    ]
+  },
+  {
+    "name": "D10: a name came from a file, or nothing is said of where it came from",
+    "given": {
+      "grid": ["CAT"],
+      "meta": {
+        "byline": "Ada Vale",
+        "bylineFrom": "file",
+        "copyright": "© Ada Vale",
+        "copyrightFrom": "friend"
+      }
+    },
+    "then": [
+      {
+        "rule": "D10",
+        "at": "meta/copyrightFrom"
+      }
+    ]
+  }
+]

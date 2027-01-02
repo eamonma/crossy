@@ -3080,6 +3080,21 @@ export const studioControls = {
      */
     bylinePlaceholder: "Your name",
     /**
+     * Copyright line
+     * Note: Label of the field for the line that says whose the puzzle is, as in © 2026 Ada Vale.
+     */
+    copyright: "Copyright line",
+    /**
+     * I made the puzzle, alone or with others
+     * Note: Switch under the byline and the copyright line, there only while one of them is still as it was in the file the puzzle was opened from. Until the switch is on or the line is changed, the puzzle can't be published.
+     */
+    mine: "I made the puzzle, alone or with others",
+    /**
+     * Note to solvers
+     * Note: Label of the field for what the maker writes to whoever solves the puzzle.
+     */
+    solversNote: "Note to solvers",
+    /**
      * Size
      * Note: Heading over the fields for columns and rows.
      */
@@ -6984,6 +6999,16 @@ export const studioWords = {
        */
       titleMissing: "The puzzle needs a title.",
       /**
+       * The byline, {name}, came with the file you opened.
+       * Note: Something to finish, when the puzzle was opened from a file and its byline is still the file's.
+       */
+      bylineFromFile: (args: { name: string }): string => "The byline, " + args.name + ", came with the file you opened.",
+      /**
+       * The copyright line, {line}, came with the file you opened.
+       * Note: The same, when only the copyright line is still the file's. line is the line itself, as in © 2026 Ada Vale.
+       */
+      copyrightFromFile: (args: { line: string }): string => "The copyright line, " + args.line + ", came with the file you opened.",
+      /**
        * {count, plural, one {# square has a bar.} other {# squares have bars.}}
        * Note: An error.
        */
@@ -7029,6 +7054,11 @@ export const studioWords = {
       lookTooMuch: "More is drawn on the board than a room can show.",
     },
     fix: {
+      /**
+       * If you made the puzzle, say so in Puzzle settings, or put your own byline. Somebody else's puzzle can be edited and exported, but not published.
+       * Note: Under the lines for bylineFromFile and copyrightFromFile: what to do. Puzzle settings is the name of a dialog.
+       */
+      nameFromFile: "If you made the puzzle, say so in Puzzle settings, or put your own byline. Somebody else’s puzzle can be edited and exported, but not published.",
       /**
        * The grid doesn't have enough {letters}. Change the line in Look.
        * Note: Under the line for studioWords.problems.error.lookLine: what to do. letters is a list: H, Q. Look is a step of making a puzzle.
