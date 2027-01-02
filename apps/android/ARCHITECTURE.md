@@ -28,6 +28,21 @@ iOS log as AAD-n (Android Architecture Decision).
 - Testing (§9): client-store vectors against `:store`, contract snapshots against
   `packages/protocol` fixtures, integration harness against the local stack.
 
+## Building from a clone
+
+JDK 21, the Android SDK (`ANDROID_HOME`, or `sdk.dir` in `apps/android/local.properties`) and the Node of `.node-version`,
+which Gradle has to find on its `PATH`. Then:
+
+```sh
+corepack pnpm install
+cd apps/android
+./gradlew :app:assembleProdDebug
+```
+
+Node is for the Studio, whose program Gradle builds from `packages/` (`studioProgram`) and builds again when anything there
+changes. Run the first line again after a pull that changes `pnpm-lock.yaml`. Without node or that line, the build stops and
+says what to run.
+
 ## Module graph (AAD-1, mirrors AD-2)
 
 Gradle modules; arrows point inward only. An undeclared module dependency is an
@@ -54,6 +69,7 @@ dependency block is the dependency-cruiser, exactly as `Package.swift` is on iOS
 | `:boards`        | domain           | kotlinx.ser                                                                                 | `CrossyBoards`        | yes      |
 | `:stage`         | domain           | boards                                                                                      | `CrossyStage`         | yes      |
 | `:showsound`     | domain           | stage                                                                                       | `CrossyShowSound`     | yes      |
+| `:studiodesk`    | adapter          | studio, coroutines, androidx.javascriptengine                                               | `CrossyStudioDesk`    | no       |
 | `:ui`            | adapter          | store, design, party, crews, slop, floor, longplayer, finishsound, boards, stage, showsound | `CrossyUI`            | no       |
 | `:app`           | composition root | everything                                                                                  | app target            | no       |
 
@@ -151,8 +167,7 @@ sound document is, opening an old one, two devices' changes as one, what stops a
 string that tells whether a published one has changed. A document is the JSON it came as, so a field this app does not know
 goes back as it was written (INV-S15). Every other rule is the desk's (`design/studio/DESK.md`), which the app runs and does
 not port: `studio/vectors.skip.json` lists those files of `vectors/studio` with the reason for each, and
-`ProgramVectorTests` plays every file, those included, against the program the app ships with. Its tests need node and
-`pnpm install`, since Gradle's `studioProgram` task builds that program from `packages/studio-desk`.
+`ProgramVectorTests` plays every file, those included, against the program the app ships with, which node runs for it.
 
 `:studioaccount` keeps a maker's puzzles on the phone and in step with their account, and publishes them (sections 4.3 and 5
 of the same document). `PuzzleDatabase` is one SQLite file, written at every change before anything is sent and only from the
@@ -163,6 +178,25 @@ key outlives the app. Everything but the storage runs on one thread, the scope i
 one and not the immediate one. SQLite comes with the app (`BundledSQLiteDriver`): undo steps run to megabytes, and the
 phone's own reads no row past two. `:api`'s `StudioAccountHttp` fills both ports over the routes of PROTOCOL.md section 12c.
 Nothing here needs the desk: the list, saving and syncing work on a phone that cannot run it.
+
+`:studiodesk` runs the open puzzle: `packages/studio-desk` itself (`design/studio/DESK.md`), in Android's JavaScript sandbox,
+which is V8 out of the phone's WebView in a process of its own. `StudioDesk` carries messages, timers and ids and decides
+nothing. Everything asked of it waits in one line, and leaves the line once it is answered and its document is the
+listener's. So when the system ends the process, what was being done is done again in a new one on the last document there
+was: no letter is lost and none is typed twice. Three things hold this up:
+
+- `SandboxHost` is the only owner of the sandbox, and never closes an engine in it by itself. Closing one while another is
+  open crashed the process in more than half of the tries. It ends the whole sandbox, which never did.
+- It needs WebView 113 (2023), and asks the sandbox what it can do, not which version it is. An older one is
+  `EngineTrouble.OLD_WEBVIEW`, for a screen to say; the puzzles, their saving and syncing need none of this.
+- The word list and searches take most of the memory, and only ending the process gives it back: with a 21, 45 MB for the
+  desk, 70 with the words, 108 after a search. So when nobody fills for 30 seconds the process goes, and the next press
+  starts one again with the desk alone.
+
+The program and the word list are assets the build makes (`studioAssets`), so there is no copy of either to keep in step. `ScenarioTests`
+plays every scenario of `vectors/studio/desk` with node for an engine, and `SandboxTests` plays them in the sandbox, kills its
+process in the middle of presses, a search and a save, and logs times and sizes. That one needs an emulator, and CI does not
+run it: `./gradlew :studiodesk:connectedDebugAndroidTest`.
 
 `:ui`'s `crossy.ui.floor` draws the floor in OpenGL ES 3, with no library, on a surface under the page.
 `FloorStage` has the floor and belongs to the page: `:app` keeps it in `Screen.CrewFloor`, so a room opened over
