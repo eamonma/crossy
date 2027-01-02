@@ -157,12 +157,14 @@ struct ClueBarSays: View {
 
     private func tile(_ said: PlaceMessage, _ place: Place) -> some View {
         Button {
-            if said.hasButton { places.press(place) } else { bar.open(said) }
+            if said.hasButton, !said.opensFirst { places.press(place) } else { bar.open(said) }
         } label: {
             VStack(spacing: 2) {
                 Image(
                     systemName: said.hasUndo
-                        ? "arrow.uturn.backward" : said.way != nil ? "arrow.right" : "exclamationmark.triangle.fill")
+                        ? "arrow.uturn.backward"
+                        : said.opensFirst
+                            ? "checkmark.circle" : said.way != nil ? "arrow.right" : "exclamationmark.triangle.fill")
                 if said.hasUndo { Text(verbatim: place.undo) }
             }
             .font(PlaceType.tag(slotType))
@@ -178,8 +180,9 @@ struct ClueBarSays: View {
         .disabled(said.isTooLate)
         .opacity(said.isTooLate ? 0.4 : 1)
         .standsWhileFocused(places, place)
-        .accessibilityLabel(Text(verbatim: said.way ?? (said.hasUndo ? place.undo : said.text)))
-        .accessibilityHint(Text(verbatim: said.hasButton ? said.text : ""))
+        .accessibilityLabel(
+            Text(verbatim: said.opensFirst ? said.text : said.way ?? (said.hasUndo ? place.undo : said.text)))
+        .accessibilityHint(Text(verbatim: said.hasButton && !said.opensFirst ? said.text : ""))
     }
 
     // MARK: - A finger on the words

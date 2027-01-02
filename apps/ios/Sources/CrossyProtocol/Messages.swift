@@ -406,6 +406,9 @@ public struct CellSetMessage: Sendable, Equatable, Codable {
     /// The written value's hand, as its placeLetter carried it (§6; D54). Nil on a typed letter
     /// and on every clear, so a write without one takes away the hand that was there.
     public let hand: String?
+    /// The letter leaves the board full and wrong in a game that goes on (§6, §10). Present on the wire only
+    /// as `true`, and never on the letter that finishes the game. It names no square (INV-6).
+    public let fullButWrong: Bool
 
     public init(
         seq: Int,
@@ -416,7 +419,8 @@ public struct CellSetMessage: Sendable, Equatable, Codable {
         at: String,
         firstFillAt: String? = nil,
         pencil: Bool = false,
-        hand: String? = nil
+        hand: String? = nil,
+        fullButWrong: Bool = false
     ) {
         self.seq = seq
         self.cell = cell
@@ -427,6 +431,7 @@ public struct CellSetMessage: Sendable, Equatable, Codable {
         self.firstFillAt = firstFillAt
         self.pencil = pencil
         self.hand = hand
+        self.fullButWrong = fullButWrong
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -440,6 +445,7 @@ public struct CellSetMessage: Sendable, Equatable, Codable {
         case firstFillAt
         case pencil
         case hand
+        case fullButWrong
     }
 
     public init(from decoder: any Decoder) throws {
@@ -455,6 +461,8 @@ public struct CellSetMessage: Sendable, Equatable, Codable {
         firstFillAt = try container.decodeIfPresent(String.self, forKey: .firstFillAt)
         pencil = try decodePencilFlag(container, .pencil)
         hand = decodeHand(container, .hand)
+        // Anything but a yes reads as absent, so that it never costs the letter.
+        fullButWrong = (try? container.decode(Bool.self, forKey: .fullButWrong)) ?? false
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -469,6 +477,7 @@ public struct CellSetMessage: Sendable, Equatable, Codable {
         try container.encodeIfPresent(firstFillAt, forKey: .firstFillAt)
         if pencil { try container.encode(true, forKey: .pencil) }
         try container.encodeIfPresent(hand, forKey: .hand)
+        if fullButWrong { try container.encode(true, forKey: .fullButWrong) }
     }
 }
 

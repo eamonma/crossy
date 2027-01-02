@@ -32,6 +32,8 @@ public enum Place: Hashable, Sendable {
     case room(String)
     /// A crew that is about to be invited to a room's puzzle, by game: the room's clue bar too.
     case inviting(String)
+    /// That a room's board is full and wrong, by game: the room's clue bar too.
+    case fullBoard(String)
     /// The heading of whatever page the person is on.
     case heading
 }
@@ -54,6 +56,8 @@ public struct PlaceMessage: Equatable, Identifiable, Sendable {
     var away: Away?
     /// What to press instead of Undo: where the message leads.
     var way: String?
+    /// Its button does more than lead somewhere, so a small one is the words again and not the button.
+    var opensFirst = false
 
     var hasButton: Bool { hasUndo || way != nil }
 }
@@ -149,6 +153,16 @@ public final class Places {
             Ends(time: .seconds(Self.waySeconds), act: onWay, leavesRoom: false))
     }
 
+    /// The same in a place of its own, for as long as whoever says it does not withdraw it.
+    func offer(
+        _ text: String, at place: Place, way: String, onWay: @escaping () -> Void, gone: @escaping () -> Void
+    ) {
+        count += 1
+        say(
+            PlaceMessage(id: count, text: text, way: way, opensFirst: true), at: place,
+            Ends(time: .owners { _ in }, act: onWay, gone: gone, leavesRoom: false))
+    }
+
     /// A finger or the focus is on the message, or has gone from it. Its time starts again then.
     func hold(_ place: Place, _ isHeld: Bool, by hold: Hold) {
         guard var one = ends[place], one.holds.contains(hold) != isHeld else { return }
@@ -236,7 +250,7 @@ public final class Places {
 
     /// What the heading of a page says. In a room that is the clue bar, which the room's own things share.
     func heading(inRoom gameId: String?) -> (place: Place, said: PlaceMessage)? {
-        let all: [Place] = [.heading] + (gameId.map { [.room($0), .inviting($0)] } ?? [])
+        let all: [Place] = [.heading] + (gameId.map { [.room($0), .inviting($0), .fullBoard($0)] } ?? [])
         return all.compactMap { place in said[place].map { (place, $0) } }.max { $0.1.id < $1.1.id }
     }
 

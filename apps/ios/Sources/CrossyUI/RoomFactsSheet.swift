@@ -520,18 +520,7 @@ struct RoomFactsSheet: View {
         }
         .buttonStyle(.plain)
         .disabled(!check.isEnabled)
-        .confirmationDialog(
-            Copy.check.confirm.title,
-            isPresented: $confirmingCheck,
-            titleVisibility: .visible
-        ) {
-            Button(Copy.check.confirm.action, action: onCheckPuzzle)
-            Button(Copy.check.confirm.cancel, role: .cancel) {}
-        } message: {
-            // Word-for-word the web dialog's body: the permanence disclosure (D27's
-            // permanent count) reaches every platform the same way.
-            Text(verbatim: Copy.check.confirm.body)
-        }
+        .checkConfirmation(isPresented: $confirmingCheck, onCheck: onCheckPuzzle)
     }
 
     private func operationRow(

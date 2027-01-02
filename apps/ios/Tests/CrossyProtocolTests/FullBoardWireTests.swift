@@ -4,7 +4,7 @@ import XCTest
 import CrossyProtocol
 
 // A letter that leaves the board full and wrong (PROTOCOL.md section 6), in the frames of
-// vectors/full-board/receive.json. Whatever a frame says of the board, its letter is read as any other.
+// vectors/full-board/receive.json.
 
 final class FullBoardWireTests: XCTestCase {
     private struct NotALetter: Error {}
@@ -25,7 +25,7 @@ final class FullBoardWireTests: XCTestCase {
         return letter
     }
 
-    func test_theFieldNeverCostsTheLetter_section6() throws {
+    func test_itIsReadAndNeverCostsTheLetter_section6() throws {
         let data = try Data(contentsOf: Self.vectors)
         let cases = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [[String: Any]])
         XCTAssertFalse(cases.isEmpty)
@@ -34,7 +34,13 @@ final class FullBoardWireTests: XCTestCase {
             let frame = try XCTUnwrap(item["frame"] as? [String: Any])
             var plain = frame
             plain["fullButWrong"] = nil
-            XCTAssertEqual(try letter(frame), try letter(plain), name)
+            let then = try XCTUnwrap(item["then"] as? [String: Any])
+            let read = try letter(frame)
+            XCTAssertEqual(read.fullButWrong, then["fullButWrong"] as? Bool, name)
+            // Whatever it says of the board, the letter is read as any other.
+            if !read.fullButWrong { XCTAssertEqual(read, try letter(plain), name) }
+            XCTAssertEqual([read.value, read.commandId], [try letter(plain).value, try letter(plain).commandId], name)
+            XCTAssertEqual(read, try JSONDecoder().decode(CellSetMessage.self, from: JSONEncoder().encode(read)), name)
         }
     }
 }
