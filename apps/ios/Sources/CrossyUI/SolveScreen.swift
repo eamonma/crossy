@@ -348,6 +348,15 @@ public struct SolveScreen: View {
         return room
     }
 
+    /// What a reaction is felt by.
+    private var senses = RoomSenses()
+
+    func sensing(_ senses: RoomSenses) -> SolveScreen {
+        var room = self
+        room.senses = senses
+        return room
+    }
+
     /// The same room with calls the caller holds, to feel and hear them from outside.
     func calling(_ flare: RoomFlare) -> SolveScreen {
         var room = self
@@ -2104,7 +2113,7 @@ public struct SolveScreen: View {
                 at: Date().timeIntervalSinceReferenceDate)
         else { return }
         store.react(emoji: emoji, cell: cell)
-        SolveHaptics.shared.play(.reactionSent)
+        senses.feel(.reactionSent)
     }
 
     /// A scripted fan step (the demo's `-demoFanScript`, evidence only): the model call
@@ -2167,7 +2176,7 @@ public struct SolveScreen: View {
                 ReactionProximity.landsNearActiveWord(
                     cell: notice.cell, selection: model.selection, puzzle: puzzle)
             {
-                SolveHaptics.shared.play(.reactionLanded)
+                senses.feel(.reactionLanded)
             }
         }
     }

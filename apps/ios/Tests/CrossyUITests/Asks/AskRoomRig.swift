@@ -25,7 +25,7 @@
         let puzzle: GridPuzzle
         let clues: ClueBook
         private(set) var said: [String] = []
-        /// What a vote, a call or an ask did to the hand and said aloud.
+        /// What a vote, a call, an ask or a reaction did to the hand and said aloud.
         final class Senses {
             var felt: [SolveHaptic] = []
             var heard: [String] = []
@@ -49,7 +49,8 @@
             on phone: Phone = .proMax, ground: GridGround = .studio, roster: [Participant]? = nil,
             status: GameStatus = .ongoing, role: Role = .host, type: DynamicTypeSize = .large,
             crews: [Crew] = [], waits: [ClueAsk] = [], landing: ClueName? = nil, isStill: Bool = true,
-            finish: CrewFinishRoom? = nil, invite: CrewInviteModel? = nil, wide: WideLayout? = nil
+            finish: CrewFinishRoom? = nil, invite: CrewInviteModel? = nil, wide: WideLayout? = nil,
+            five: ReactionSetStore? = nil
         ) {
             self.phone = phone
             let fixture = EndgameFixtures.room("five")
@@ -78,9 +79,10 @@
             flare = RoomFlare(store: store, selection: selection, notice: notice, senses: sensed)
             let room = SolveScreen(
                 store: store, puzzle: puzzle, clues: clues, roomName: "Tuesday", model: selection, chrome: chrome,
-                notice: notice
+                reactionSets: five, notice: notice
             )
             .voting(vote)
+            .sensing(sensed)
             .calling(flare)
             .environment(\.askRoom, asks)
             .environment(\.crewFinish, finish)
