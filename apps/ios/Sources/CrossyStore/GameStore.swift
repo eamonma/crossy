@@ -271,6 +271,7 @@ public final class GameStore {
 
     /// Somebody asked this person about a clue (PROTOCOL.md section 12h). The onFlare pattern: no snapshot
     /// carries one, so the room's view layer holds what waits (design/solve/ASKING.md A14, A15).
+    /// One listener (CrossyUI's RoomAsking).
     @ObservationIgnored public var onAsked: (@MainActor (AskedNotice) -> Void)?
 
     /// How many times a `welcome` has landed. What a snapshot does not carry is read again after each.

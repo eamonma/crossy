@@ -96,6 +96,9 @@ extension RosterMember {
 }
 
 extension GameStore {
+    /// Everybody of the room, in the order they joined.
+    var members: [RosterMember] { participants.map { RosterMember($0) } }
+
     func member(_ userId: String) -> RosterMember {
         participants.first { $0.userId == userId }.map { RosterMember($0) } ?? .departed(userId)
     }

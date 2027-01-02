@@ -57,6 +57,9 @@ public final class AskRoomModel {
     /// Whether a clue is filled in on the room's live board. Nil for one it does not have.
     @ObservationIgnored var isFilled: (ClueName) -> Bool? = { _ in nil }
 
+    /// What an ask is felt and heard by.
+    @ObservationIgnored var senses = RoomSenses.quiet
+
     @ObservationIgnored private let port: any AskPort
     @ObservationIgnored private let clock: () -> TimeInterval
     /// When this app last asked each person (A10).
@@ -110,7 +113,7 @@ public final class AskRoomModel {
         let label = AskWords.label(clue)
         switch await port.ask(person.userId, about: clue, filled: isFilled(clue)) {
         case .success:
-            SolveHaptics.shared.play(.asked)
+            senses.feel(.asked)
             say(.asked(name: person.displayName, label: label))
         case .failure(let failure):
             askedAt[person.userId] = had
