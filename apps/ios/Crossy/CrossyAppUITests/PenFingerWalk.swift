@@ -20,7 +20,7 @@ final class PenFingerWalk: XCTestCase {
 
     private var pen: String { directory.appending(path: "pen").path }
 
-    private func open(_ layout: String, upright: Bool) throws {
+    private func open(_ layout: String, upright: Bool, penIsFinger: Bool = false) throws {
         guard let path = ProcessInfo.processInfo.environment["CROSSY_STILLS_DIR"] else {
             throw XCTSkip("set CROSSY_STILLS_DIR to walk")
         }
@@ -32,7 +32,7 @@ final class PenFingerWalk: XCTestCase {
         rig = RoomRig(
             [
                 "-demoRoom", "-demoBoard", "15", "-room.wideLayout", layout, "-finishSound.on", "NO", "-demoPenAsks", pen,
-            ], probe: false)
+            ] + (penIsFinger ? ["-penIsFinger"] : []), probe: false)
         app.launch()
         XCTAssertTrue(rig.key("Back").waitForExistence(timeout: 90), "no room")
         sleep(2)
@@ -171,6 +171,91 @@ final class PenFingerWalk: XCTestCase {
 
     func test_1_lists() throws { for upright in [false, true] { try walk("lists", upright: upright) } }
     func test_2_ways() throws { for upright in [false, true] { try walk("ways", upright: upright) } }
+
+    /// A line, by the script or by the finger that is a pen, and the next touch is on a control. Each does its thing.
+    func test_3_everyControlStraightAfterALine() throws {
+        for (layout, upright) in [("lists", false), ("lists", true), ("ways", false), ("ways", true)] {
+            for isPen in [false, true] {
+                try open(layout, upright: upright, penIsFinger: isPen)
+                when = "\(layout) \(upright ? "up" : "side") by \(isPen ? "the pen" : "a finger")"
+                let (from, to) = (square(93).withOffset(CGVector(dx: 0, dy: -12)), square(93).withOffset(CGVector(dx: 0, dy: 14)))
+                func line() {
+                    guard isPen else { return write(then: 0) }
+                    from.press(forDuration: 0, thenDragTo: to, withVelocity: 300, thenHoldForDuration: 0)
+                }
+                func press(_ name: String, _ place: XCUICoordinate, _ isDone: () -> Bool) {
+                    line()
+                    place.tap()
+                    let limit = Date().addingTimeInterval(3)
+                    while !isDone(), Date() < limit { usleep(150_000) }
+                    check(isDone(), name)
+                }
+                func away() {
+                    at(rig.screen.midX, rig.screen.height - 4).tap()
+                    usleep(700_000)
+                }
+                let keys = (
+                    next: middle(rig.key("Next clue")), previous: middle(rig.key("Previous clue")),
+                    guess: middle(app.switches["Pencil"].firstMatch), react: middle(rig.key("React")),
+                    layouts: middle(rig.key("Layout")), share: middle(rig.key("Share")), names: middle(button("Roster")),
+                    time: middle(button("Shared time")), show: middle(rig.key("Show keys"))
+                )
+                line()
+                usleep(600_000)
+                let here = clue
+                press("next", keys.next) { !clue.isEmpty && clue != here }
+                press("previous", keys.previous) { !clue.isEmpty && clue != here }
+                let was = app.switches["Pencil"].firstMatch.value as? String
+                press("guesses", keys.guess) { app.switches["Pencil"].firstMatch.value as? String != was }
+                press("react", keys.react) { rig.key("React").value as? String == "Open" }
+                keys.react.tap()
+                usleep(600_000)
+                press("layouts", keys.layouts) { button("Both lists").exists }
+                away()
+                press("share", keys.share) { button("Copy link").exists }
+                away()
+                press("show keys", keys.show) { rig.key("Q").exists }
+                rig.press("Hide keys")
+                sleep(1)
+                press("the time", keys.time) { !rig.key("Next clue").isHittable }
+                app.terminate()
+            }
+        }
+    }
+
+    /// The rows of an open menu, pressed as soon as it is there and a while after, straight after a line.
+    func test_5_theRowsOfAnOpenMenu() throws {
+        for isPen in [false, true] {
+            for wait in [0, 1.0] {
+                try open("lists", upright: false, penIsFinger: isPen)
+                when = "\(wait) s open, by \(isPen ? "the pen" : "a finger")"
+                let (from, to) = (square(93).withOffset(CGVector(dx: 0, dy: -12)), square(93).withOffset(CGVector(dx: 0, dy: 14)))
+                func row(_ menu: String, _ name: String) {
+                    let place = middle(rig.key(menu))
+                    if isPen {
+                        from.press(forDuration: 0, thenDragTo: to, withVelocity: 300, thenHoldForDuration: 0)
+                    } else {
+                        write(then: 0)
+                    }
+                    place.tap()
+                    let one = app.buttons.matching(NSPredicate(format: "label == %@", name)).firstMatch
+                    guard one.waitForExistence(timeout: 4) else { return check(false, "\(menu) did not open") }
+                    usleep(UInt32(wait * 1_000_000))
+                    one.tap()
+                }
+                row("Layout", "Both ways")
+                sleep(1)
+                check(rig.key("Layout").value as? String == "Both ways", "the row Both ways")
+                row("Share", "Copy link")
+                // It says so for a second and a half, which is over before a walk can look. The link is on the pasteboard.
+                check(!button("Copy link").exists, "the row Copy link")
+                sleep(3)
+                row("Share", "Show QR code")
+                check(app.descendants(matching: .any)["QR code to join this room"].waitForExistence(timeout: 3), "the row Show QR code")
+                app.terminate()
+            }
+        }
+    }
 
     /// Presses by a finger with a letter written between every few of them, on squares in turn.
     func test_4_aHundred() throws {
