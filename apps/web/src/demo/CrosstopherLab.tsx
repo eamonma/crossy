@@ -6,6 +6,7 @@
 // pointer over this page.
 //
 //   ?demo=crosstopher&theme=dark&lamp=bright&expr=curious&cell=40
+import { Select } from "@/components/ui/select";
 import type { CSSProperties } from "react";
 import { useMemo, useState } from "react";
 import Crosstopher from "../crosstopher/Crosstopher";
@@ -98,9 +99,8 @@ export default function CrosstopherLab({
             {v}
           </button>
         ))}
-        <select
+        <Select
           aria-label="Expression"
-          style={button}
           value={expr}
           onChange={(e) => {
             const v = e.target.value;
@@ -110,7 +110,7 @@ export default function CrosstopherLab({
           {EXPRESSIONS.map((n) => (
             <option key={n}>{n}</option>
           ))}
-        </select>
+        </Select>
       </div>
 
       <Crosstopher

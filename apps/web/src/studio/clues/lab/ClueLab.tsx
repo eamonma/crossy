@@ -3,7 +3,7 @@ import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useIsMobile } from "../../../hooks/use-mobile";
-import { Segmented } from "../../../ui/settings/layout";
+import { Segmented } from "@/components/ui/segmented";
 import { ThemeProvider } from "../../../ui/useTheme";
 import { useSession, useStudio, type StudioStore } from "../../contracts";
 import {

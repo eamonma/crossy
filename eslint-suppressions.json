@@ -179,7 +179,7 @@
   },
   "apps/web/src/ui/settings/layout.tsx": {
     "shadcn/no-arbitrary-values": {
-      "count": 3
+      "count": 1
     }
   }
 }
